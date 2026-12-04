@@ -234,7 +234,8 @@ export function OefeningDetail() {
           }}
           className="grid gap-4"
         >
-          <Kaart className="space-y-3 lg:max-w-3xl">
+          <Kaart className="grid gap-x-6 gap-y-3 lg:grid-cols-2">
+            <div className="space-y-3">
             <div>
               <label className="label" htmlFor="titel">Titel</label>
               <input id="titel" required value={bewerken.titel} onChange={(e) => zet({ titel: e.target.value })} className="veld" />
@@ -272,26 +273,32 @@ export function OefeningDetail() {
                 ))}
               </div>
             </fieldset>
-            <div>
-              <label className="label" htmlFor="materiaal">Materiaal</label>
-              <input id="materiaal" value={bewerken.materiaal} onChange={(e) => zet({ materiaal: e.target.value })} className="veld" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="materiaal">Materiaal</label>
+                <input id="materiaal" value={bewerken.materiaal} onChange={(e) => zet({ materiaal: e.target.value })} className="veld" />
+              </div>
+              <div>
+                <label className="label" htmlFor="doel">Doel</label>
+                <input id="doel" value={bewerken.doel} onChange={(e) => zet({ doel: e.target.value })} className="veld" />
+              </div>
             </div>
-            <div>
-              <label className="label" htmlFor="doel">Doel</label>
-              <input id="doel" value={bewerken.doel} onChange={(e) => zet({ doel: e.target.value })} className="veld" />
             </div>
+            <div className="space-y-3">
             <div>
               <label className="label" htmlFor="beschrijving">Beschrijving en organisatie</label>
-              <textarea id="beschrijving" rows={4} value={bewerken.beschrijving} onChange={(e) => zet({ beschrijving: e.target.value })} className="veld" />
+              <textarea id="beschrijving" rows={5} value={bewerken.beschrijving} onChange={(e) => zet({ beschrijving: e.target.value })} className="veld" />
             </div>
             <div>
               <label className="label" htmlFor="coaching">Coachingspunten <span className="font-normal text-gedempt">(één per lijn)</span></label>
-              <textarea id="coaching" rows={3} value={bewerken.coaching} onChange={(e) => zet({ coaching: e.target.value })} className="veld" />
+              <textarea id="coaching" rows={4} value={bewerken.coaching} onChange={(e) => zet({ coaching: e.target.value })} className="veld" />
             </div>
+            </div>
+            <div className="flex flex-wrap items-end gap-3 lg:col-span-2">
             {r.goedkeuren && (
               <div>
                 <label className="label" htmlFor="ostatus">Status</label>
-                <select id="ostatus" value={bewerken.status} onChange={(e) => zet({ status: e.target.value as Oefening['status'] })} className="veld">
+                <select id="ostatus" value={bewerken.status} onChange={(e) => zet({ status: e.target.value as Oefening['status'] })} className="veld w-auto! min-w-40">
                   <option value="concept">concept</option>
                   <option value="goedgekeurd">goedgekeurd</option>
                 </select>
@@ -302,6 +309,7 @@ export function OefeningDetail() {
               <Knop type="button" variant="secundair" onClick={() => (nieuw ? navigate('/training/oefeningen') : setConcept(null))}>
                 Annuleren
               </Knop>
+            </div>
             </div>
           </Kaart>
           <Kaart>
