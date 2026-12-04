@@ -1,28 +1,10 @@
+import { leegSchets } from './schets'
 import { describe, expect, it } from 'vitest'
-import { filterOefeningen, leesBlokken, leesSchets, minutenTussen, oefeningZichtbaar, schetsNaarTekst, telAanwezig, totaleDuur, verplaats, type Oefening } from './training'
+import { filterOefeningen, leesBlokken, minutenTussen, oefeningZichtbaar, telAanwezig, totaleDuur, verplaats, type Oefening } from './training'
 
 const oef = (v: Partial<Oefening>): Oefening => ({
   id: '1', titel: 'Rondo 4v1', categorie: 'positiespel', leeftijden: ['U10', 'U12'], duur: 15, spelers: '5', materiaal: '', doel: 'balbezit',
-  beschrijving: '', coaching: '', schets: [], status: 'goedgekeurd', door: 'a@x.be', ...v,
-})
-
-describe('schets', () => {
-  it('leest geldige delen en laat ongeldige vallen', () => {
-    const s = leesSchets(JSON.stringify([
-      { t: 'rood', x: 10, y: 10 },
-      { t: 'pass', x: 10, y: 10, x2: 50, y2: 30 },
-      { t: 'pass', x: 10, y: 10 }, // pijl zonder einde
-      { t: 'tank', x: 1, y: 1 },
-      { t: 'bal', x: 500, y: 1 },
-      { t: 'kegel', x: 5, y: 5, extra: '<script>' },
-    ]))
-    expect(s).toEqual([{ t: 'rood', x: 10, y: 10 }, { t: 'pass', x: 10, y: 10, x2: 50, y2: 30 }, { t: 'kegel', x: 5, y: 5 }])
-    expect(leesSchets('geen json')).toEqual([])
-    expect(leesSchets('{"t":"bal"}')).toEqual([])
-  })
-  it('rondt af bij bewaren', () => {
-    expect(schetsNaarTekst([{ t: 'bal', x: 1.234, y: 2.25 }])).toBe('[{"t":"bal","x":1.2,"y":2.3}]')
-  })
+  beschrijving: '', coaching: '', schets: leegSchets(), status: 'goedgekeurd', door: 'a@x.be', ...v,
 })
 
 describe('oefeningen', () => {

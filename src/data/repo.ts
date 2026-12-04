@@ -4,7 +4,8 @@ import { leesRechten } from './rechten'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
-import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesSchets, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
+import { leesSchets } from './schets'
+import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
 

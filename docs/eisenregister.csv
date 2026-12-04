@@ -28,7 +28,7 @@ E26;Datamodel;blauwdruk 5;alle;1;klaar;src/data/schema.ts
 E33;Alle gegevens in SharePoint-map RacingWaregem/Algemeen/Soccer app;club;alle;1;klaar;src/config.ts, store.test.ts
 E27;GDPR: DPIA, verwerkingsregister, verwerkersovereenkomsten, toestemmingen;blauwdruk 10;alle;1;gepland;club (juridisch)
 E28;Wireframes fase 2;blauwdruk 12;Planning, Training, Opleidingsplan;2;gepland;
-E29;Trainingsbibliotheek en tekentool met animaties (migratie prototype);prototype;Trainingsmanagement;2;deels getest;bibliotheek en tekentool klaar (training.test.ts, e2e training); animaties nog niet
+E29;Trainingsbibliotheek en tekentool met animaties (migratie prototype);prototype;Trainingsmanagement;2;getest;schets.test.ts, e2e training (tekenen, stap, afspelen, opslaan)
 E30;Jaarplannen U10-U17 gekoppeld aan weken (migratie prototype);prototype;Opleidingsplan;2;gepland;
 E31;Weekkalender trainingen en wedstrijden;prototype;Planning en kalender;2;getest (demo);Planning.tsx, planning.test.ts, e2e planning
 E34;Enkel coordinatoren, TVJO en administratoren plannen (toevoegen, wijzigen, verwijderen);club;Planning en kalender;2;getest;startgegevens.ts, e2e planning
@@ -38,3 +38,5 @@ E32;PSD: toegelaten export of API schriftelijk bevestigd;blauwdruk 11;Import;1;g
 E37;Voorbereiding per training met blokken, duur en afdrukbare fiche;voorstel;Trainingsmanagement;2;getest;training.test.ts, e2e training
 E38;Aanwezigheden per training met percentage;voorstel;Trainingsmanagement;2;getest;training.test.ts, e2e training
 E39;Oefeningen van trainers als concept, goedkeuring door coördinator of TVJO;voorstel;Trainingsmanagement;2;getest;e2e training
+E40;Schets als afbeelding en video exporteren en delen;gebruiker;Trainingsmanagement;2;getest;e2e training (PNG en MP4)
+E41;Oefening kopiëren om aan te passen;gebruiker;Trainingsmanagement;2;getest;e2e training

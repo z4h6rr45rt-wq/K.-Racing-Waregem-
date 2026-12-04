@@ -15,7 +15,8 @@ import {
 } from '../../data/training'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { bibliotheekRechten } from './Oefeningen'
-import { SchetsBeeld } from './Schets'
+import { heeftInhoud } from '../../data/schets'
+import { SchetsSpeler } from './schets/Speler'
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
 
@@ -357,13 +358,13 @@ export function TrainingDetail() {
             </div>
           )}
           {/* Schetsen van de gekozen oefeningen (ook op papier) */}
-          {huidig.blokken.some((b) => oefMap.get(b.oefeningId)?.schets.length) && (
+          {huidig.blokken.some((b) => (oefMap.get(b.oefeningId)?.schets.items.length ?? 0) > 0) && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {huidig.blokken.map((b, i) => {
                 const o = oefMap.get(b.oefeningId)
-                return o?.schets.length ? (
+                return o && heeftInhoud(o.schets) ? (
                   <figure key={i}>
-                    <SchetsBeeld items={o.schets} />
+                    <SchetsSpeler schets={o.schets} titel={o.titel} compact />
                     <figcaption className="mt-1 text-xs text-gedempt">{i + 1}. {o.titel}</figcaption>
                   </figure>
                 ) : null

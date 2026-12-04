@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
 import { map } from '../../data/repo'
-import { CATEGORIEEN, filterOefeningen, oefeningZichtbaar, schetsNaarTekst, type Oefening, type SchetsItem } from '../../data/training'
+import { CATEGORIEEN, filterOefeningen, oefeningZichtbaar, type Oefening } from '../../data/training'
+import { heeftInhoud, isAnimatie, leegSchets, schetsNaarTekst } from '../../data/schets'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLaden } from '../../ui'
-import { SchetsBeeld, SchetsEditor } from './Schets'
+import { SchetsEditor } from './schets/Editor'
+import { SchetsSpeler } from './schets/Speler'
+import { SchetsSvg } from './schets/Teken'
 
 /** Rechten in de bibliotheek. Goedkeuren: standaard coordinatoren en TVJO. */
 export function bibliotheekRechten(s: Sessie) {
@@ -76,8 +79,15 @@ export function Oefeningen() {
           {lijst.map((o) => (
             <Link key={o.id} to={`/training/oefeningen/${o.id}`} aria-label={o.titel}>
               <Kaart className="h-full p-3 hover:border-rood">
-                {o.schets.length > 0 ? (
-                  <SchetsBeeld items={o.schets} className="mb-2" />
+                {heeftInhoud(o.schets) ? (
+                  <div className="relative mb-2">
+                    <SchetsSvg schets={o.schets} metSporen className="block w-full rounded" label={`Schets: ${o.titel}`} />
+                    {isAnimatie(o.schets) && (
+                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+                        ▶ animatie · {o.schets.stappen.length} stappen
+                      </span>
+                    )}
+                  </div>
                 ) : (
                   <div className="mb-2 flex aspect-[100/64] items-center justify-center rounded bg-zinc-500/10 text-xs text-gedempt">geen schets</div>
                 )}
@@ -108,7 +118,7 @@ const LEEG: Omit<Oefening, 'id'> = {
   doel: '',
   beschrijving: '',
   coaching: '',
-  schets: [],
+  schets: leegSchets(),
   status: 'concept',
   door: '',
 }
@@ -120,6 +130,7 @@ export function OefeningDetail() {
   const navigate = useNavigate()
   const actie = useActie()
   const nieuw = id === 'nieuw'
+  const kopieVan = (useLocation().state as { kopie?: Omit<Oefening, 'id'> } | null)?.kopie
   const { data, fout, herlaad } = useLaden(
     async () => (nieuw ? null : ((await s.repo.lijst('oefeningen', map.oefening)).find((o) => o.id === id) ?? false)),
     [s, id],
@@ -131,7 +142,7 @@ export function OefeningDetail() {
   const o = data || null
   if (!nieuw && (!o || !r.zien(o))) return <p className="text-sm text-rood">Oefening niet gevonden of geen toegang.</p>
   if (nieuw && !r.aanmaken) return <p className="text-sm text-rood">U mag geen oefeningen toevoegen.</p>
-  const bewerken = concept ?? (nieuw ? { ...LEEG, door: s.email } : null)
+  const bewerken = concept ?? (nieuw ? (kopieVan ?? { ...LEEG, door: s.email }) : null)
   const zet = (v: Partial<Omit<Oefening, 'id'>>) => setConcept({ ...(bewerken ?? LEEG), ...v })
 
   function opslaan() {
@@ -186,7 +197,7 @@ export function OefeningDetail() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/training/oefeningen" className="text-sm text-gedempt hover:text-rood">← Bibliotheek</Link>
-          <h1 className="text-2xl font-bold">{nieuw ? 'Nieuwe oefening' : o!.titel}</h1>
+          <h1 className="text-2xl font-bold">{nieuw ? (kopieVan ? 'Kopie van een oefening' : 'Nieuwe oefening') : o!.titel}</h1>
           {o && (
             <p className="text-sm text-gedempt">
               {o.status === 'concept' ? <Badge kleur="geel">concept</Badge> : <Badge kleur="groen">goedgekeurd</Badge>} · door {o.door || 'onbekend'}
@@ -197,6 +208,18 @@ export function OefeningDetail() {
           <div className="flex flex-wrap gap-2">
             {r.goedkeuren && o.status === 'concept' && <Knop onClick={goedkeuren} disabled={actie.bezig}>Goedkeuren</Knop>}
             {r.wijzigen(o) && <Knop variant="secundair" onClick={() => setConcept({ ...o })}>Wijzigen</Knop>}
+            {r.aanmaken && (
+              <Knop
+                variant="secundair"
+                onClick={() => {
+                  const { id: _id, ...rest } = o
+                  void _id
+                  navigate('/training/oefeningen/nieuw', { state: { kopie: { ...rest, titel: `${o.titel} (kopie)`, status: 'concept', door: s.email } } })
+                }}
+              >
+                Kopie maken
+              </Knop>
+            )}
             {r.verwijderen(o) && <Knop variant="gevaar" onClick={verwijderen} disabled={actie.bezig}>Verwijderen</Knop>}
           </div>
         )}
@@ -209,9 +232,9 @@ export function OefeningDetail() {
             e.preventDefault()
             opslaan()
           }}
-          className="grid gap-4 lg:grid-cols-[1fr_1.2fr]"
+          className="grid gap-4"
         >
-          <Kaart className="space-y-3">
+          <Kaart className="space-y-3 lg:max-w-3xl">
             <div>
               <label className="label" htmlFor="titel">Titel</label>
               <input id="titel" required value={bewerken.titel} onChange={(e) => zet({ titel: e.target.value })} className="veld" />
@@ -283,7 +306,7 @@ export function OefeningDetail() {
           </Kaart>
           <Kaart>
             <h2 className="mb-2 font-semibold">Schets</h2>
-            <SchetsEditor waarde={bewerken.schets} onChange={(v: SchetsItem[]) => zet({ schets: v })} />
+            <SchetsEditor waarde={bewerken.schets} onChange={(v) => zet({ schets: v })} />
           </Kaart>
         </form>
       ) : (
@@ -295,7 +318,7 @@ export function OefeningDetail() {
 
 export function OefeningInfo({ o }: { o: Oefening }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
       <Kaart className="space-y-3 text-sm">
         <p className="text-gedempt">
           {o.categorie} · {o.duur} min{o.spelers ? ` · ${o.spelers} spelers` : ''}
@@ -329,7 +352,7 @@ export function OefeningInfo({ o }: { o: Oefening }) {
         )}
       </Kaart>
       <Kaart>
-        {o.schets.length ? <SchetsBeeld items={o.schets} /> : <p className="text-sm text-gedempt">Geen schets.</p>}
+        {heeftInhoud(o.schets) ? <SchetsSpeler schets={o.schets} titel={o.titel} /> : <p className="text-sm text-gedempt">Geen schets.</p>}
       </Kaart>
     </div>
   )

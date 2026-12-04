@@ -18,7 +18,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Import CSV (vanuit Excel) met voorbeeld, controle en terugdraaien | klaar, getest |
 | Eerste inrichting: mappen en bestanden aanmaken en startgegevens zetten met één knop | klaar, getest (demo) |
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
-| **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool, voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool en animaties (afspelen, video, delen), voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 | Fase 2: trainingsbibliotheek, tekentool, jaarplannen | wacht op goedkeuring fase 1 |
 
@@ -40,7 +40,17 @@ Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
 - **Trainingen:** overzicht van de komende 3 en de afgelopen 6 weken van je eigen team(s), met per training of ze voorbereid is en het aanwezigheidspercentage.
 - **Voorbereiding per training:** thema, doel, blokken (oefening uit de bibliotheek of een vrij blok) met duur en notitie, volgorde aanpassen, totale duur tegenover de duur van de training, evaluatie achteraf. Met *Afdrukken* krijg je een trainingsfiche met de schetsen.
 - **Aanwezigheden:** per speler aanwezig, afwezig, verontschuldigd of blessure. Spelers die in het medisch luik *niet beschikbaar* staan, worden aangeduid en met *Rest aanwezig* automatisch op blessure gezet. Blessures tellen niet mee in het percentage.
-- **Oefeningenbibliotheek:** oefeningen met categorie, leeftijden, duur, materiaal, doel, beschrijving, coachingspunten en een schets (spelers, tegenstanders, kegels, ballen, doelen, pass, loopactie, dribbel). Animaties zijn nog niet voorzien.
+- **Oefeningenbibliotheek:** oefeningen met categorie, leeftijden, duur, materiaal, doel, beschrijving, coachingspunten en een schets. Met *Kopie maken* neem je een bestaande oefening over om ze aan te passen (de kopie is een concept).
+- **Tekentool:**
+  - Veld: heel veld, half veld of een zone zonder lijnen.
+  - Spelers in hesjes (8 kleuren, met nummer of letter), keeper, trainer.
+  - Materiaal: bal, kegel, hoedje, hoepel, slalompaal, loopladder, horde, pop (muur), doel, minidoel. Ladder, horde, pop en doelen kan je draaien.
+  - Lijnen: pass, loopactie (streepjes), dribbel (golflijn), schot, lijn, stippellijn. Elke lijn kan je buigen met de middelste greep.
+  - Zones (rechthoek of cirkel, met naam) en tekst.
+  - Selecteren, verslepen, dupliceren (Ctrl+D), verwijderen (Delete), verschuiven met de pijltjes, ongedaan maken en opnieuw (Ctrl+Z, Ctrl+Y).
+- **Animaties:** een schets heeft één of meer stappen. Met *+ Stap* maak je een volgende stap en sleep je spelers en bal naar hun nieuwe plaats; de app toont met een stippellijn waar ze vandaan komen. Wat je in een latere stap toevoegt (bv. een pass), verschijnt pas vanaf die stap en tekent zich tijdens het afspelen. Per stap kies je de duur van de overgang. Stappen kan je toevoegen, wijzigen en verwijderen; alles wordt bewaard met de oefening.
+- **Afspelen en delen:** afspelen (ook trager of sneller, herhalen), per stap bladeren, volledig scherm (voor tablet of tv in de kleedkamer). *Afbeelding* geeft een PNG, *Video* een MP4 (of WebM in Firefox) met het clublogo en de titel. *Delen* opent op gsm of tablet het deelmenu (WhatsApp, mail, Teams...); op een computer wordt het bestand gedownload. In de bibliotheek en op de trainingsfiche tonen animaties de looplijnen; op de fiche speel je ze af met ▶.
+- Oude schetsen worden automatisch omgezet.
 - **Wie mag wat (rechtenmatrix, module *Trainingsmanagement*):**
 
   | Rol | Rechten |

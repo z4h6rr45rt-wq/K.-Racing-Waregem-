@@ -14,38 +14,7 @@ export const CATEGORIEEN = [
 ] as const
 export type Categorie = (typeof CATEGORIEEN)[number]
 
-// ------------------------------------------------------------------ schets
-
-export const SCHETS_DELEN = ['rood', 'geel', 'kegel', 'bal', 'doel', 'loop', 'pass', 'dribbel'] as const
-export type SchetsDeel = (typeof SCHETS_DELEN)[number]
-export type SchetsItem = { t: SchetsDeel; x: number; y: number; x2?: number; y2?: number }
-export const isPijl = (t: SchetsDeel) => t === 'loop' || t === 'pass' || t === 'dribbel'
-export const SCHETS_B = 100 // breedte in schetseenheden
-export const SCHETS_H = 64
-
-/** Leest een bewaarde schets; ongeldige delen vallen weg */
-export function leesSchets(tekst: unknown): SchetsItem[] {
-  let ruw: unknown
-  try {
-    ruw = JSON.parse(String(tekst ?? '') || '[]')
-  } catch {
-    return []
-  }
-  if (!Array.isArray(ruw)) return []
-  const binnen = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max
-  return ruw
-    .filter((i): i is SchetsItem => {
-      if (!i || typeof i !== 'object') return false
-      const o = i as SchetsItem
-      if (!(SCHETS_DELEN as readonly string[]).includes(o.t) || !binnen(o.x, SCHETS_B) || !binnen(o.y, SCHETS_H)) return false
-      return !isPijl(o.t) || (binnen(o.x2, SCHETS_B) && binnen(o.y2, SCHETS_H))
-    })
-    .slice(0, 300)
-    .map((o) => (isPijl(o.t) ? { t: o.t, x: o.x, y: o.y, x2: o.x2, y2: o.y2 } : { t: o.t, x: o.x, y: o.y }))
-}
-
-export const schetsNaarTekst = (items: SchetsItem[]) =>
-  JSON.stringify(items.map((i) => Object.fromEntries(Object.entries(i).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v]))))
+import type { Schets } from './schets'
 
 // --------------------------------------------------------------- oefening
 
@@ -60,7 +29,7 @@ export type Oefening = {
   doel: string
   beschrijving: string
   coaching: string
-  schets: SchetsItem[]
+  schets: Schets
   status: 'concept' | 'goedgekeurd'
   door: string
 }

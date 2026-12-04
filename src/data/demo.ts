@@ -130,51 +130,154 @@ export function demoStartgegevens(): Record<string, Item[]> {
     nieuw({ Title: 'Trainersvergadering', Soort: 'vergadering', Datum: plusDagen(maandag, 2), Start: '20:30', Einde: '22:00', TeamIds: '', Locatie: 'Kantine', Status: 'gepland', Door: door }),
   )
 
-  // Fictieve trainingsbibliotheek
-  const S = (items: unknown[]) => JSON.stringify(items)
+  // Fictieve trainingsbibliotheek, met schetsen en animaties
+  type El = Record<string, unknown>
+  const A = (veld: string, items: El[], stappen: El[] = [{}]) => JSON.stringify({ v: 2, veld, items, stappen })
   const oef = (v: Record<string, unknown>) =>
     nieuw({ Status: 'goedgekeurd', Door: door, Materiaal: '', Coaching: '', Leeftijden: '', Spelers: '', ...v })
   const oefeningen: Item[] = [
     oef({
-      Title: 'Rondo 4 tegen 1', Categorie: 'positiespel', Leeftijden: 'U10,U12,U13', Duur: 12, Spelers: '5 per groep', Materiaal: '4 kegels, 1 bal',
+      Title: 'Rondo 4 tegen 1', Categorie: 'positiespel', Leeftijden: 'U10,U12,U13', Duur: 12, Spelers: '5 per groep', Materiaal: '4 hoedjes, 1 bal, 1 hesje',
       Doel: 'Balbezit onder druk, aanspeelbaar zijn', Beschrijving: 'Vier spelers in een vierkant van 10x10 m houden de bal bij tegen één verdediger. Wie de bal verliest, wordt verdediger.',
       Coaching: 'Open lichaamshouding\nIn twee keer raken\nBewegen na de pass',
-      Schets: S([{ t: 'kegel', x: 35, y: 17 }, { t: 'kegel', x: 65, y: 17 }, { t: 'kegel', x: 35, y: 47 }, { t: 'kegel', x: 65, y: 47 }, { t: 'rood', x: 50, y: 15 }, { t: 'rood', x: 67, y: 32 }, { t: 'rood', x: 50, y: 49 }, { t: 'rood', x: 33, y: 32 }, { t: 'geel', x: 50, y: 32 }, { t: 'bal', x: 47, y: 18 }, { t: 'pass', x: 50, y: 17, x2: 65, y2: 30 }, { t: 'pass', x: 66, y: 34, x2: 52, y2: 47 }]),
+      Schets: A('zone', [
+        { id: 'z', t: 'zone', x: 30, y: 12, x2: 70, y2: 52, k: 'wit', l: '10 x 10 m' },
+        { id: 'h1', t: 'hoedje', x: 30, y: 12 }, { id: 'h2', t: 'hoedje', x: 70, y: 12 }, { id: 'h3', t: 'hoedje', x: 30, y: 52 }, { id: 'h4', t: 'hoedje', x: 70, y: 52 },
+        { id: 'a', t: 'speler', x: 50, y: 13, l: '1' }, { id: 'b', t: 'speler', x: 69, y: 32, l: '2', r: 270 }, { id: 'c', t: 'speler', x: 50, y: 51, l: '3', r: 180 }, { id: 'd', t: 'speler', x: 31, y: 32, l: '4', r: 90 },
+        { id: 'v', t: 'speler', x: 50, y: 32, k: 'blauw', l: 'V' },
+        { id: 'bal', t: 'bal', x: 50, y: 16.5 },
+        { id: 'p1', t: 'pass', x: 51, y: 17, x2: 65.5, y2: 30, bx: 1.5, by: -1.5 },
+        { id: 'p2', t: 'pass', x: 67, y: 35, x2: 53.5, y2: 47.5, bx: 1.5, by: 1.5 },
+        { id: 'p3', t: 'pass', x: 47, y: 47.5, x2: 34.5, y2: 34, bx: -1.5, by: 1.5 },
+      ], [
+        { z: { p1: false, p2: false, p3: false } },
+        { p: { bal: { x: 65.5, y: 31 }, v: { x: 58, y: 26 } }, z: { p1: true } },
+        { p: { bal: { x: 50, y: 47.5 }, v: { x: 56, y: 40 } }, z: { p1: false, p2: true } },
+        { p: { bal: { x: 34.5, y: 32 }, v: { x: 41, y: 37 } }, z: { p2: false, p3: true } },
+      ]),
     }),
     oef({
       Title: 'Passen in driehoek', Categorie: 'passing', Leeftijden: 'U10,U12', Duur: 15, Spelers: '3 per groep', Materiaal: '3 kegels, 1 bal',
       Doel: 'Correcte passing en aanname met de verste voet', Beschrijving: 'Driehoek met zijden van 12 m. Pass en volg je bal naar de volgende kegel.',
       Coaching: 'Aanname weg van de kegel\nPass op de juiste voet',
-      Schets: S([{ t: 'kegel', x: 30, y: 50 }, { t: 'kegel', x: 70, y: 50 }, { t: 'kegel', x: 50, y: 14 }, { t: 'rood', x: 27, y: 53 }, { t: 'rood', x: 73, y: 53 }, { t: 'rood', x: 50, y: 10 }, { t: 'bal', x: 31, y: 47 }, { t: 'pass', x: 32, y: 49, x2: 67, y2: 49 }, { t: 'loop', x: 28, y: 46, x2: 46, y2: 16 }]),
+      Schets: A('zone', [
+        { id: 'k1', t: 'kegel', x: 30, y: 50 }, { id: 'k2', t: 'kegel', x: 70, y: 50 }, { id: 'k3', t: 'kegel', x: 50, y: 14 },
+        { id: 'a', t: 'speler', x: 26, y: 54, l: 'A', r: 60 }, { id: 'b', t: 'speler', x: 74, y: 54, l: 'B', r: 300 }, { id: 'c', t: 'speler', x: 50, y: 9, l: 'C', r: 180 },
+        { id: 'bal', t: 'bal', x: 29, y: 54 },
+        { id: 'p1', t: 'pass', x: 30, y: 54, x2: 70, y2: 54.5 },
+        { id: 'l1', t: 'loop', x: 25, y: 51, x2: 64, y2: 57, bx: 0, by: 4 },
+        { id: 'p2', t: 'pass', x: 72, y: 51, x2: 53, y2: 12 },
+        { id: 'l2', t: 'loop', x: 77, y: 51, x2: 56, y2: 9, bx: 4, by: -2 },
+      ], [
+        { z: { p1: false, l1: false, p2: false, l2: false } },
+        { p: { bal: { x: 71, y: 54 }, a: { x: 64, y: 57 } }, z: { p1: true, l1: true } },
+        { p: { bal: { x: 52, y: 12 }, b: { x: 56, y: 9 }, a: { x: 74, y: 54 } }, z: { p1: false, l1: false, p2: true, l2: true } },
+      ]),
     }),
     oef({
-      Title: 'Afwerken na combinatie', Categorie: 'afwerking', Leeftijden: 'U12,U13,U14,U16', Duur: 20, Spelers: '8-12', Materiaal: 'doel, 4 kegels, ballen',
-      Doel: 'Snel afwerken na een kaats', Beschrijving: 'Speler A speelt in op B, krijgt de kaats en werkt af op doel. Wissel van rij.',
-      Coaching: 'Eerste aanname richting doel\nLaag en hard in de hoek',
-      Schets: S([{ t: 'doel', x: 94, y: 32 }, { t: 'rood', x: 30, y: 32 }, { t: 'rood', x: 60, y: 20 }, { t: 'bal', x: 33, y: 33 }, { t: 'pass', x: 32, y: 31, x2: 58, y2: 21 }, { t: 'pass', x: 60, y: 23, x2: 66, y2: 34 }, { t: 'loop', x: 31, y: 35, x2: 64, y2: 36 }, { t: 'pass', x: 67, y: 35, x2: 90, y2: 30 }]),
+      Title: 'Afwerken na combinatie', Categorie: 'afwerking', Leeftijden: 'U12,U13,U14,U16', Duur: 20, Spelers: '8-12', Materiaal: 'doel, 2 poppen, kegels, ballen',
+      Doel: 'Snel afwerken na een kaats', Beschrijving: 'Speler A speelt in op B, krijgt de kaats voorbij de poppen en werkt af op doel. Wissel van rij.',
+      Coaching: 'Eerste aanname richting doel\nLaag en hard in de hoek\nTiming van de loopactie',
+      Schets: A('half', [
+        { id: 'k', t: 'keeper', x: 50, y: 6, l: '1', r: 180 },
+        { id: 'm1', t: 'pop', x: 46, y: 24 }, { id: 'm2', t: 'pop', x: 51, y: 24 },
+        { id: 'r1', t: 'kegel', x: 29, y: 59 }, { id: 'r2', t: 'kegel', x: 66, y: 36 },
+        { id: 'a', t: 'speler', x: 38, y: 53, l: 'A' }, { id: 'a2', t: 'speler', x: 33, y: 56, l: 'A' },
+        { id: 'b', t: 'speler', x: 63, y: 31, l: 'B', r: 240 },
+        { id: 'bal', t: 'bal', x: 40.5, y: 51 },
+        { id: 'p1', t: 'pass', x: 41, y: 50, x2: 60.5, y2: 33 },
+        { id: 'l1', t: 'loop', x: 38, y: 49, x2: 41, y2: 32, bx: -2, by: 0 },
+        { id: 'p2', t: 'pass', x: 61, y: 31, x2: 52, y2: 28.5, bx: 0, by: -1 },
+        { id: 's', t: 'schot', x: 51, y: 27, x2: 46, y2: 3.5 },
+      ], [
+        { z: { p1: false, l1: false, p2: false, s: false } },
+        { d: 1.2, p: { bal: { x: 60.5, y: 33.5 }, a: { x: 41, y: 33 } }, z: { p1: true, l1: true } },
+        { d: 1, p: { bal: { x: 52, y: 28.5 }, a: { x: 50.5, y: 30.5 } }, z: { p1: false, l1: false, p2: true } },
+        { d: 0.8, p: { bal: { x: 46, y: 4 }, k: { x: 48.5, y: 6 } }, z: { p2: false, s: true } },
+      ]),
     }),
     oef({
-      Title: 'Dribbelparcours', Categorie: 'techniek', Leeftijden: 'U10', Duur: 10, Spelers: 'onbeperkt', Materiaal: '6 kegels per rij',
-      Doel: 'Balvaardigheid, binnen- en buitenkant voet', Beschrijving: 'Slalom tussen de kegels, terug met een sprint zonder bal.',
-      Schets: S([...[22, 34, 46, 58, 70, 82].map((x) => ({ t: 'kegel', x, y: 32 })), { t: 'rood', x: 10, y: 32 }, { t: 'dribbel', x: 13, y: 30, x2: 86, y2: 34 }]),
+      Title: 'Coördinatie en dribbelparcours', Categorie: 'techniek', Leeftijden: 'U10,U12', Duur: 12, Spelers: '2 rijen', Materiaal: 'loopladder, 3 hoepels, 5 slalompalen, ballen',
+      Doel: 'Voetenwerk, balvaardigheid, binnen- en buitenkant voet', Beschrijving: 'Loopladder (twee voeten per vak), hoepels hinkelen, bal oppikken en slalom tussen de palen. Terug met een sprint zonder bal.',
+      Coaching: 'Op de voorvoeten\nKleine balcontacten\nKijk op tussen de palen',
+      Schets: A('zone', [
+        { id: 'lad', t: 'ladder', x: 21, y: 32 },
+        { id: 'h1', t: 'hoepel', x: 37, y: 32 }, { id: 'h2', t: 'hoepel', x: 43.5, y: 32 }, { id: 'h3', t: 'hoepel', x: 50, y: 32 },
+        ...[64, 70, 76, 82, 88].map((x, i) => ({ id: `p${i}`, t: 'paal', x, y: 32 })),
+        { id: 'kg', t: 'kegel', x: 95, y: 32 },
+        { id: 'sp', t: 'speler', x: 8, y: 32, l: '7', r: 90 }, { id: 'sp2', t: 'speler', x: 8, y: 40, l: '8', r: 90 },
+        { id: 'bal', t: 'bal', x: 58, y: 33.5 },
+        { id: 'l1', t: 'loop', x: 11, y: 29, x2: 54, y2: 29 },
+        { id: 'dr', t: 'dribbel', x: 59, y: 35, x2: 93, y2: 35, bx: 0, by: 1 },
+        { id: 'tx', t: 'tekst', x: 21, y: 26, l: 'Ladder' }, { id: 'tx2', t: 'tekst', x: 76, y: 26, l: 'Slalom' },
+      ], [
+        { z: { l1: false, dr: false } },
+        { p: { sp: { x: 33, y: 32 } }, z: { l1: true } },
+        { p: { sp: { x: 56, y: 32 } } },
+        { d: 2.5, p: { sp: { x: 92, y: 32 }, bal: { x: 94, y: 33.5 } }, z: { l1: false, dr: true } },
+      ]),
     }),
     oef({
-      Title: 'Opwarming met bal', Categorie: 'opwarming', Duur: 10, Spelers: 'hele groep', Materiaal: '1 bal per speler',
+      Title: 'Opwarming met bal', Categorie: 'opwarming', Duur: 10, Spelers: 'hele groep', Materiaal: '1 bal per speler, 4 hoedjes',
       Doel: 'Activeren, veel balcontacten', Beschrijving: 'Vrij dribbelen in een zone; op signaal van de trainer een opdracht (stop, draai, versnellen).',
+      Schets: A('zone', [
+        { id: 'z', t: 'zone', x: 20, y: 8, x2: 80, y2: 56, k: 'geel', l: '20 x 15 m' },
+        ...[[20, 8], [80, 8], [20, 56], [80, 56]].map(([x, y], i) => ({ id: `h${i}`, t: 'hoedje', x, y })),
+        ...[[32, 20, 30], [52, 16, 120], [68, 26, 200], [40, 34, 300], [60, 42, 60], [30, 46, 150], [72, 48, 240], [48, 26, 10]].flatMap(([x, y, r], i) => [
+          { id: `s${i}`, t: 'speler', x, y, r, l: String(i + 2) },
+          { id: `b${i}`, t: 'bal', x: x + 2.2 * Math.sin((r * Math.PI) / 180), y: y - 2.2 * Math.cos((r * Math.PI) / 180) },
+        ]),
+        { id: 'tr', t: 'trainer', x: 88, y: 32 },
+      ]),
     }),
     oef({
-      Title: 'Spelvorm 4 tegen 4 op 4 doeltjes', Categorie: 'spelvorm', Leeftijden: 'U10,U12,U13', Duur: 20, Spelers: '8', Materiaal: '4 kleine doeltjes, hesjes',
+      Title: 'Spelvorm 4 tegen 4 op 4 doeltjes', Categorie: 'spelvorm', Leeftijden: 'U10,U12,U13', Duur: 20, Spelers: '8', Materiaal: '4 minidoelen, hesjes',
       Doel: 'Omschakelen en breed spelen', Beschrijving: 'Veld 30x20 m. Elk team verdedigt twee doeltjes en scoort op de andere twee.',
       Coaching: 'Kijk naar de vrije kant\nNa balverlies meteen druk',
-      Schets: S([{ t: 'doel', x: 4, y: 16 }, { t: 'doel', x: 4, y: 48 }, { t: 'doel', x: 96, y: 16 }, { t: 'doel', x: 96, y: 48 }, { t: 'rood', x: 25, y: 20 }, { t: 'rood', x: 25, y: 44 }, { t: 'rood', x: 45, y: 32 }, { t: 'rood', x: 60, y: 12 }, { t: 'geel', x: 75, y: 20 }, { t: 'geel', x: 75, y: 44 }, { t: 'geel', x: 55, y: 32 }, { t: 'geel', x: 40, y: 52 }, { t: 'bal', x: 48, y: 33 }]),
+      Schets: A('zone', [
+        { id: 'z', t: 'zone', x: 6, y: 4, x2: 94, y2: 60, k: 'wit', l: '30 x 20 m' },
+        { id: 'g1', t: 'minidoel', x: 6, y: 16 }, { id: 'g2', t: 'minidoel', x: 6, y: 48 }, { id: 'g3', t: 'minidoel', x: 94, y: 16, r: 180 }, { id: 'g4', t: 'minidoel', x: 94, y: 48, r: 180 },
+        { id: 'r1', t: 'speler', x: 24, y: 20, l: '2', r: 90 }, { id: 'r2', t: 'speler', x: 24, y: 44, l: '3', r: 90 }, { id: 'r3', t: 'speler', x: 44, y: 32, l: '6', r: 90 }, { id: 'r4', t: 'speler', x: 60, y: 12, l: '9', r: 90 },
+        { id: 'y1', t: 'speler', x: 76, y: 20, k: 'blauw', l: '2', r: 270 }, { id: 'y2', t: 'speler', x: 76, y: 44, k: 'blauw', l: '3', r: 270 }, { id: 'y3', t: 'speler', x: 56, y: 32, k: 'blauw', l: '6', r: 270 }, { id: 'y4', t: 'speler', x: 40, y: 52, k: 'blauw', l: '9', r: 270 },
+        { id: 'bal', t: 'bal', x: 46.5, y: 34 },
+        { id: 'p1', t: 'pass', x: 46, y: 30, x2: 59, y2: 14.5, bx: -1.5, by: -1 },
+        { id: 's', t: 'schot', x: 63, y: 13, x2: 92.5, y2: 16 },
+        { id: 'l1', t: 'loop', x: 24, y: 41, x2: 40, y2: 46, bx: 0, by: 2 },
+      ], [
+        { z: { p1: false, s: false, l1: false } },
+        { p: { bal: { x: 59, y: 14.5 }, y3: { x: 52, y: 24 }, y1: { x: 72, y: 16 }, r2: { x: 40, y: 46 } }, z: { p1: true, l1: true } },
+        { d: 1, p: { bal: { x: 92, y: 16 }, r4: { x: 70, y: 14 }, y1: { x: 80, y: 14 } }, z: { p1: false, l1: false, s: true } },
+      ]),
     }),
     oef({
       Title: 'Keeper: duiken laag', Categorie: 'keeper', Duur: 15, Spelers: 'keepers', Materiaal: 'doel, ballen',
-      Doel: 'Lage ballen klemmen na een zijwaartse duik', Beschrijving: 'Trainer gooit of schiet laag naast de keeper, afwisselend links en rechts.',
+      Doel: 'Lage ballen klemmen na een zijwaartse duik', Beschrijving: 'Trainer schiet laag naast de keeper, afwisselend links en rechts. Keeper staat telkens snel weer recht.',
+      Coaching: 'Eerst handen naar de bal\nLaag blijven\nBal klemmen tegen de grond',
+      Schets: A('half', [
+        { id: 'k', t: 'keeper', x: 50, y: 8, l: '1', r: 180 },
+        { id: 'tr', t: 'trainer', x: 50, y: 32 },
+        { id: 'b1', t: 'bal', x: 48, y: 30 }, { id: 'b2', t: 'bal', x: 52, y: 30 },
+        { id: 'h1', t: 'hoedje', x: 41, y: 9 }, { id: 'h2', t: 'hoedje', x: 59, y: 9 },
+        { id: 's1', t: 'schot', x: 48, y: 28, x2: 43, y2: 9.5 },
+        { id: 's2', t: 'schot', x: 52, y: 28, x2: 57, y2: 9.5 },
+        { id: 't', t: 'tekst', x: 50, y: 44, l: '11 m' },
+      ], [
+        { z: { s1: false, s2: false } },
+        { d: 0.8, p: { b1: { x: 43.5, y: 9.5 }, k: { x: 45, y: 9 } }, z: { s1: true } },
+        { p: { k: { x: 50, y: 8 }, b1: { x: 40, y: 13 } }, z: { s1: false, b1: false } },
+        { d: 0.8, p: { b2: { x: 56.5, y: 9.5 }, k: { x: 55, y: 9 } }, z: { s2: true } },
+      ]),
     }),
     oef({
       Title: 'Pressing in 3 tegen 2 (voorstel)', Categorie: 'verdedigen', Leeftijden: 'U14,U16,U17', Duur: 15, Spelers: '5',
       Doel: 'Samen druk zetten', Beschrijving: 'Concept van een trainer, wacht op goedkeuring.', Status: 'concept', Door: 'trainer.u12a@racone.test',
+      Schets: A('zone', [
+        { id: 'z', t: 'cirkel', x: 30, y: 14, x2: 70, y2: 54, k: 'rood', l: 'Pressingzone' },
+        { id: 'a', t: 'speler', x: 40, y: 32, k: 'blauw' }, { id: 'b', t: 'speler', x: 60, y: 32, k: 'blauw' },
+        { id: 'bal', t: 'bal', x: 42.5, y: 33.5 },
+        { id: 'r1', t: 'speler', x: 25, y: 20, l: '7' }, { id: 'r2', t: 'speler', x: 25, y: 44, l: '9' }, { id: 'r3', t: 'speler', x: 50, y: 56, l: '10' },
+        { id: 'l1', t: 'loop', x: 27, y: 22, x2: 37, y2: 29 }, { id: 'l2', t: 'loop', x: 27, y: 42, x2: 37, y2: 35 }, { id: 'l3', t: 'loop', x: 50, y: 53, x2: 50, y2: 36 },
+      ]),
     }),
   ]
   // Voorbereiding voor de eerstvolgende training van U12 A, en aanwezigheden van vorige week
