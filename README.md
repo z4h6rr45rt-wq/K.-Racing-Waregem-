@@ -48,7 +48,9 @@ Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
   - Materiaal: bal, kegel, hoedje, hoepel, slalompaal, stok op hoedjes, boogje, loopladder, horde, pop (muur), hesje op de grond.
   - Doelen: doel (boven- en vooraanzicht), minidoel, pop-up doel. Materiaal en doelen kan je draaien.
   - Lijnen: pass, loopactie (streepjes), dribbel (golflijn), schot, lijn, stippellijn. Elke lijn kan je buigen met de middelste greep.
-  - Zones (rechthoek of cirkel, met naam) en tekst.
+  - Zones: rechthoek, cirkel, driehoek en ruit, met naam. Vulling: vlak, arcering, kruisarcering of geen; rand: stippellijn, volle lijn of geen; dekking instelbaar. Afmetingen wijzig je met de vier hoekgrepen; Shift tijdens het tekenen of de knop *Gelijke zijden* / *Echte cirkel* maakt een vierkant of cirkel.
+  - Tekst.
+  - Elk onderdeel: kleur (12 vaste kleuren of een eigen kleur), grootte (40 tot 300%, ook met de ruitgreep rechtsonder) of lijndikte. De app onthoudt de laatst gekozen stijl voor nieuwe onderdelen van hetzelfde soort.
   - Selecteren, verslepen, dupliceren (Ctrl+D), verwijderen (Delete), verschuiven met de pijltjes, ongedaan maken en opnieuw (Ctrl+Z, Ctrl+Y).
 - **Animaties:** een schets heeft één of meer stappen. Met *+ Stap* maak je een volgende stap en sleep je spelers en bal naar hun nieuwe plaats; de app toont met een stippellijn waar ze vandaan komen. Wat je in een latere stap toevoegt (bv. een pass), verschijnt pas vanaf die stap en tekent zich tijdens het afspelen. Per stap kies je de duur van de overgang. Stappen kan je toevoegen, wijzigen en verwijderen; alles wordt bewaard met de oefening.
 - **Afspelen en delen:** afspelen (ook trager of sneller, herhalen), per stap bladeren, 3D-weergave, volledig scherm (voor tablet of tv in de kleedkamer). *Afbeelding* geeft een PNG, *Video* een MP4 (of WebM in Firefox) met het clublogo en de titel. *Delen* opent op gsm of tablet het deelmenu (WhatsApp, mail, Teams...); op een computer wordt het bestand gedownload. In de bibliotheek en op de trainingsfiche tonen animaties de looplijnen; op de fiche speel je ze af met ▶.

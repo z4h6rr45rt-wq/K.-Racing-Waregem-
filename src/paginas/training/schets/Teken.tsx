@@ -1,7 +1,9 @@
 import type { ReactNode, SVGProps } from 'react'
 import {
   ELEMENTEN,
-  KLEUREN,
+  arceerLijnen,
+  kleurHex,
+  vlakPunten,
   SCHETS_B,
   SCHETS_H,
   beeldOp,
@@ -23,7 +25,7 @@ import {
 export const LETTER = 'Inter, "Segoe UI", Arial, sans-serif'
 
 export function kleurVan(e: Pick<Element, 't' | 'k'>): string {
-  return KLEUREN[e.k ?? ELEMENTEN[e.t].kleur ?? 'wit']
+  return kleurHex(e.k ?? ELEMENTEN[e.t].kleur ?? 'wit')
 }
 
 /** Donkerder tint (voor randen en schaduwkanten) */
@@ -32,7 +34,11 @@ export function donker(hex: string, f = 0.62): string {
   const c = (s: number) => Math.round(((n >> s) & 255) * f).toString(16).padStart(2, '0')
   return `#${c(16)}${c(8)}${c(0)}`
 }
-const licht = (hex: string) => ['#ffd100', '#f8fafc', '#f97316', '#ec4899'].includes(hex)
+/** Lichte kleur (donkere tekst erop) */
+const licht = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 165
+}
 
 // -------------------------------------------------------------------- veld
 
@@ -240,7 +246,7 @@ function Punt({ e }: { e: Getekend }) {
       return (
         <>
           {schaduw(1, 0.4, 1.1)}
-          <circle r={1.15} fill="#fff" stroke="#18181b" strokeWidth={0.18} />
+          <circle r={1.15} fill={k} stroke="#18181b" strokeWidth={0.18} />
           <path d="M0,-0.42 L0.4,-0.13 L0.25,0.34 L-0.25,0.34 L-0.4,-0.13 Z" fill="#18181b" />
           <path d="M0,-0.42 L0,-1.1 M0.4,-0.13 L1.05,-0.35 M0.25,0.34 L0.65,0.9 M-0.25,0.34 L-0.65,0.9 M-0.4,-0.13 L-1.05,-0.35" stroke="#18181b" strokeWidth={0.12} />
         </>
@@ -339,15 +345,15 @@ function Punt({ e }: { e: Getekend }) {
       const d = e.t === 'doel' ? 2.4 : 1.4
       return (
         <>
-          <rect x={-d / 2} y={-h} width={d} height={h * 2} fill="#fff" opacity={0.18} />
-          <g stroke="#fff" strokeWidth={0.08} opacity={0.65}>
+          <rect x={-d / 2} y={-h} width={d} height={h * 2} fill={k} opacity={0.18} />
+          <g stroke={k} strokeWidth={0.08} opacity={0.65}>
             {Array.from({ length: Math.round((h * 2) / 0.8) }, (_, i) => (
               <line key={i} x1={-d / 2} y1={-h + i * 0.8} x2={d / 2} y2={-h + i * 0.8} />
             ))}
             <line x1={0} y1={-h} x2={0} y2={h} />
           </g>
-          <path d={`M${d / 2},${-h} L${-d / 2},${-h} L${-d / 2},${h} L${d / 2},${h}`} fill="none" stroke="#fff" strokeWidth={0.22} />
-          <line x1={d / 2} y1={-h} x2={d / 2} y2={h} stroke="#fff" strokeWidth={0.6} strokeLinecap="round" />
+          <path d={`M${d / 2},${-h} L${-d / 2},${-h} L${-d / 2},${h} L${d / 2},${h}`} fill="none" stroke={k} strokeWidth={0.22} />
+          <line x1={d / 2} y1={-h} x2={d / 2} y2={h} stroke={k} strokeWidth={0.6} strokeLinecap="round" />
         </>
       )
     }
@@ -355,13 +361,13 @@ function Punt({ e }: { e: Getekend }) {
       return (
         <>
           <ellipse cx={0} cy={2.35} rx={6.6} ry={0.5} fill="#000" opacity={0.2} />
-          <g stroke="#fff" strokeWidth={0.07} opacity={0.6}>
+          <g stroke={k} strokeWidth={0.07} opacity={0.6}>
             {Array.from({ length: 16 }, (_, i) => <line key={`v${i}`} x1={-5.6 + i * 0.75} y1={-1.6} x2={-6.2 + i * 0.83} y2={2.2} />)}
             {Array.from({ length: 5 }, (_, i) => <line key={`h${i}`} x1={-6} y1={-1.6 + i * 0.95} x2={6} y2={-1.6 + i * 0.95} />)}
           </g>
-          <path d="M-6,2.2 L-6,-2.2 L6,-2.2 L6,2.2" fill="none" stroke="#fff" strokeWidth={0.55} strokeLinejoin="round" />
-          <path d="M-6,-2.2 L-5.4,-1.6 L5.4,-1.6 L6,-2.2" fill="none" stroke="#fff" strokeWidth={0.18} opacity={0.8} />
-          <line x1={-6.4} y1={2.2} x2={6.4} y2={2.2} stroke="#fff" strokeWidth={0.2} />
+          <path d="M-6,2.2 L-6,-2.2 L6,-2.2 L6,2.2" fill="none" stroke={k} strokeWidth={0.55} strokeLinejoin="round" />
+          <path d="M-6,-2.2 L-5.4,-1.6 L5.4,-1.6 L6,-2.2" fill="none" stroke={k} strokeWidth={0.18} opacity={0.8} />
+          <line x1={-6.4} y1={2.2} x2={6.4} y2={2.2} stroke={k} strokeWidth={0.2} />
         </>
       )
     case 'popup':
@@ -435,8 +441,9 @@ function Lijn({ e }: { e: Getekend }) {
   const lengte = Math.hypot(b.x - pts[0].x, b.y - pts[0].y)
   if (lengte < 0.05) return null
   const def = ELEMENTEN[e.t]
-  const breed = e.t === 'schot' ? 0.75 : e.t === 'pass' ? 0.5 : 0.42
-  const punt = e.t === 'schot' ? 2.2 : 1.6
+  const dik = e.s ?? 1
+  const breed = (e.t === 'schot' ? 0.75 : e.t === 'pass' ? 0.5 : 0.42) * dik
+  const punt = (e.t === 'schot' ? 2.2 : 1.6) * Math.sqrt(dik)
   // richting aan het einde
   let [dx, dy] = [b.x - c.x, b.y - c.y]
   if (Math.hypot(dx, dy) < 0.01) [dx, dy] = [b.x - pts[0].x, b.y - pts[0].y]
@@ -468,16 +475,37 @@ function Lijn({ e }: { e: Getekend }) {
 
 function Vlak({ e }: { e: Getekend }) {
   const k = kleurVan(e)
-  const [x, y] = [Math.min(e.x, e.x2!), Math.min(e.y, e.y2!)]
+  const poly = vlakPunten(e)
+  const punten = poly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ')
+  const vulling = e.f ?? 'vlak'
+  const dekking = e.o ?? 0.22
+  const dik = e.s ?? 1
+  const rand = e.rs ?? 'stippel'
+  const arcering =
+    vulling === 'arcering' || vulling === 'kruis'
+      ? [...arceerLijnen(poly, -Math.PI / 4, 1.6), ...(vulling === 'kruis' ? arceerLijnen(poly, Math.PI / 4, 1.6) : [])]
+      : []
+  const [x0, y0] = [Math.min(e.x, e.x2!), Math.min(e.y, e.y2!)]
   const [w, h] = [Math.abs(e.x2! - e.x), Math.abs(e.y2! - e.y)]
-  const lijn = { fill: k, fillOpacity: 0.2, stroke: k, strokeWidth: 0.35, strokeDasharray: '1.2 0.7' }
   return (
     <>
-      {e.t === 'zone' ? <rect x={x} y={y} width={w} height={h} rx={0.6} {...lijn} /> : <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...lijn} />}
+      <polygon points={punten} fill={vulling === 'leeg' ? 'none' : k} fillOpacity={vulling === 'vlak' ? dekking : dekking * 0.35} stroke="none" />
+      {arcering.length > 0 && (
+        <path
+          d={arcering.map(([p, q]) => `M${p.x.toFixed(2)},${p.y.toFixed(2)} L${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')}
+          stroke={k}
+          strokeOpacity={Math.min(1, dekking * 3)}
+          strokeWidth={0.22 * dik}
+          strokeLinecap="round"
+        />
+      )}
+      {rand !== 'geen' && (
+        <polygon points={punten} fill="none" stroke={k} strokeWidth={0.35 * dik} strokeDasharray={rand === 'stippel' ? `${1.2 * dik} ${0.7 * dik}` : undefined} strokeLinejoin="round" />
+      )}
       {e.l && (
         <text
-          x={e.t === 'zone' ? x + 1 : x + w / 2}
-          y={e.t === 'zone' ? y + 2.6 : y + h / 2 + 0.8}
+          x={e.t === 'zone' ? x0 + 1 : x0 + w / 2}
+          y={e.t === 'zone' ? y0 + 2.6 : e.t === 'driehoek' ? y0 + h * 0.7 : y0 + h / 2 + 0.8}
           textAnchor={e.t === 'zone' ? 'start' : 'middle'}
           fontFamily={LETTER}
           fontWeight={700}
@@ -498,7 +526,7 @@ export function Deel({ e }: { e: Getekend }) {
   const v = vorm(e.t)
   const inhoud =
     v === 'lijn' ? <Lijn e={e} /> : v === 'vlak' ? <Vlak e={e} /> : (
-      <g transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}`}>
+      <g transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}${e.s && e.s !== 1 ? ` scale(${e.s})` : ''}`}>
         <Punt e={e} />
       </g>
     )

@@ -57,7 +57,7 @@ describe('lezen en bewaren', () => {
   it('begrenst en filtert', () => {
     const s = leesSchets({
       v: 2, veld: 'raar',
-      items: [{ id: 'a', t: 'speler', x: 500, y: -3, k: 'paars', l: 'x'.repeat(50), extra: '<script>' }],
+      items: [{ id: 'a', t: 'speler', x: 500, y: -3, k: 'turkoois', l: 'x'.repeat(50), extra: '<script>' }],
       stappen: [{}, { d: 99, p: { a: { x: 20 }, onbekend: { x: 1 } }, z: { a: 'ja' } }],
     })
     expect(s.veld).toBe('heel')
@@ -135,7 +135,7 @@ describe('stappen', () => {
   it('sporen van wat beweegt', () => {
     let s = stapToevoegen(basis(), 0)
     s = metPositie(s, 1, 'b', { x: 40, y: 20 })
-    expect(sporen(s)).toEqual([{ id: 'b', punten: [{ x: 12, y: 10 }, { x: 40, y: 20 }], kleur: '#ffffff' }])
+    expect(sporen(s)).toEqual([{ id: 'b', punten: [{ x: 12, y: 10 }, { x: 40, y: 20 }], kleur: '#f8fafc' }])
     expect(sporen(basis())).toEqual([])
   })
 })
@@ -157,5 +157,45 @@ describe('opstellingen', () => {
     const [kb] = opstelling('heel', '5 tegen 5: 1-2-1-1', 'b', 'blauw')
     expect(ka.x).toBeLessThan(10)
     expect(kb.x).toBeGreaterThan(90)
+  })
+})
+
+describe('vormen, kleur en grootte', () => {
+  it('leest grootte, eigen kleur, vulling, rand en dekking', async () => {
+    const { leesSchets } = await import('./schets')
+    const s = leesSchets({
+      v: 2,
+      items: [
+        { id: 'a', t: 'kegel', x: 5, y: 5, s: 9, k: '#12abEF' },
+        { id: 'b', t: 'driehoek', x: 1, y: 1, x2: 20, y2: 20, f: 'arcering', rs: 'vol', o: 0.5, k: 'paars' },
+        { id: 'c', t: 'zone', x: 1, y: 1, x2: 20, y2: 20, f: 'raar', k: 'red; background:url(x)' },
+        { id: 'd', t: 'bal', x: 5, y: 5, f: 'arcering', o: 0.3 },
+      ],
+      stappen: [{}],
+    })
+    expect(s.items[0]).toMatchObject({ s: 3, k: '#12abEF' })
+    expect(s.items[1]).toMatchObject({ f: 'arcering', rs: 'vol', o: 0.5, k: 'paars' })
+    expect(s.items[2].f).toBeUndefined()
+    expect(s.items[2].k).toBeUndefined()
+    expect(s.items[3]).toEqual({ id: 'd', t: 'bal', x: 5, y: 5 })
+  })
+  it('metEigenschap begrenst en ruimt standaardwaarden op', async () => {
+    const { metEigenschap } = await import('./schets')
+    const s = metEigenschap(basis(), 'a', { s: 10, k: 'roze' })
+    expect(s.items[0]).toMatchObject({ s: 3, k: 'roze' })
+    expect(metEigenschap(s, 'a', { s: 1 }).items[0].s).toBeUndefined()
+  })
+  it('arcering blijft binnen de vorm', async () => {
+    const { arceerLijnen, inVeelhoek, vlakPunten } = await import('./schets')
+    for (const t of ['zone', 'cirkel', 'driehoek', 'ruit'] as const) {
+      const poly = vlakPunten({ t, x: 10, y: 10, x2: 40, y2: 30 })
+      const lijnen = arceerLijnen(poly, -Math.PI / 4, 1.6)
+      expect(lijnen.length).toBeGreaterThan(5)
+      for (const [p, q] of lijnen) {
+        const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
+        expect(inVeelhoek(poly, m)).toBe(true)
+      }
+    }
+    expect(inVeelhoek(vlakPunten({ t: 'driehoek', x: 0, y: 0, x2: 10, y2: 10 }), { x: 1, y: 1 })).toBe(false)
   })
 })

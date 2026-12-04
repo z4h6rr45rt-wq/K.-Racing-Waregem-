@@ -6,6 +6,16 @@ import {
   KLEURNAMEN,
   MAX_STAPPEN,
   OPSTELLINGEN,
+  GROOTTE,
+  RANDEN,
+  VULLINGEN,
+  inVeelhoek,
+  kleurHex,
+  vlakPunten,
+  type Eigenschappen,
+  type KleurWaarde,
+  type Rand,
+  type Vulling,
   opstelling,
   SCHETS_B,
   SCHETS_H,
@@ -42,7 +52,7 @@ import { Deel, Icoon, SchetsSvg, opLaag } from './Teken'
 type Tool = ElementType | 'kies'
 type Sleep =
   | { soort: 'verplaats'; id: string; start: Punt; orig: Pos; bewogen: boolean }
-  | { soort: 'greep'; id: string; greep: 'p1' | 'p2' | 'bocht'; bewogen: boolean }
+  | { soort: 'greep'; id: string; greep: 'p1' | 'p2' | 'p3' | 'p4' | 'bocht' | 'schaal'; bewogen: boolean }
 
 const klem = (v: number, max: number) => Math.min(max, Math.max(0, v))
 const klein = 'px-2 py-1 text-xs'
@@ -57,18 +67,30 @@ function raakt(e: Getekend, p: Punt): boolean {
   const v = vorm(e.t)
   if (v === 'lijn') return afstandTotLijn(e, p) < 1.3
   if (v === 'vlak') {
-    const [x0, x1, y0, y1] = [Math.min(e.x, e.x2!), Math.max(e.x, e.x2!), Math.min(e.y, e.y2!), Math.max(e.y, e.y2!)]
-    if (e.t === 'cirkel') {
-      const [rx, ry] = [(x1 - x0) / 2 || 1, (y1 - y0) / 2 || 1]
-      return ((p.x - x0 - rx) / rx) ** 2 + ((p.y - y0 - ry) / ry) ** 2 <= 1.05
-    }
-    return p.x >= x0 - 0.5 && p.x <= x1 + 0.5 && p.y >= y0 - 0.5 && p.y <= y1 + 0.5
+    const poly = vlakPunten(e)
+    if (inVeelhoek(poly, p)) return true
+    return e.f === 'leeg' ? false : poly.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.8)
   }
   const hoek = (-(e.r ?? 0) * Math.PI) / 180
   const [dx, dy] = [p.x - e.x, p.y - e.y]
   const [lx, ly] = [dx * Math.cos(hoek) - dy * Math.sin(hoek), dx * Math.sin(hoek) + dy * Math.cos(hoek)]
-  const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (RAAK[e.t] ?? [1.5, 1.5])
+  const [hx, hy] = halveMaat(e)
   return Math.abs(lx) <= Math.max(hx, 1.5) && Math.abs(ly) <= Math.max(hy, 1.5)
+}
+
+/** Halve breedte en hoogte van een punt-element, met zijn grootte */
+function halveMaat(e: Getekend): [number, number] {
+  const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (RAAK[e.t] ?? [1.5, 1.5])
+  const s = e.s ?? 1
+  return [hx * s, hy * s]
+}
+
+/** Greep om de grootte te wijzigen: rechtsonder het kader, mee gedraaid */
+function schaalGreep(e: Getekend): Punt {
+  const [hx, hy] = halveMaat(e)
+  const a = ((e.r ?? 0) * Math.PI) / 180
+  const [lx, ly] = [hx + 0.4, hy + 0.4]
+  return { x: e.x + lx * Math.cos(a) - ly * Math.sin(a), y: e.y + lx * Math.sin(a) + ly * Math.cos(a) }
 }
 
 const bochtGreep = (e: Pos): Punt => {
@@ -87,7 +109,7 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
   const [vooruit, setVooruit] = useState<Schets[]>([])
   const [sleep, setSleep] = useState<Sleep | null>(null)
   const [nieuw, setNieuw] = useState<Element | null>(null)
-  const [kleurKeuze, setKleurKeuze] = useState<Partial<Record<ElementType, Kleur>>>({})
+  const [voorkeur, setVoorkeur] = useState<Partial<Record<ElementType, Partial<Eigenschappen>>>>({})
   const voorbeeld = useAnimatie(waarde, { lus: false, snelheid: 1 })
   const [systeem, setSysteem] = useState(Object.keys(OPSTELLINGEN)[0])
   const [ploegKleur, setPloegKleur] = useState<Kleur>('rood')
@@ -134,12 +156,23 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     svg.current?.focus()
     const p = punt(e)
     if (tool === 'kies') {
+      if (gekozen && vorm(gekozen.t) === 'punt' && Math.hypot(schaalGreep(gekozen).x - p.x, schaalGreep(gekozen).y - p.y) < 1.6) {
+        setTerug((h) => [...h.slice(-60), waarde])
+        setSleep({ soort: 'greep', id: gekozen.id, greep: 'schaal', bewogen: false })
+        svg.current?.setPointerCapture(e.pointerId)
+        return
+      }
       if (gekozen && vorm(gekozen.t) !== 'punt') {
         const grepen: [Sleep & { soort: 'greep' }, Punt][] = [
           [{ soort: 'greep', id: gekozen.id, greep: 'p1', bewogen: false }, { x: gekozen.x, y: gekozen.y }],
           [{ soort: 'greep', id: gekozen.id, greep: 'p2', bewogen: false }, { x: gekozen.x2!, y: gekozen.y2! }],
         ]
         if (vorm(gekozen.t) === 'lijn') grepen.push([{ soort: 'greep', id: gekozen.id, greep: 'bocht', bewogen: false }, bochtGreep(gekozen)])
+        else
+          grepen.push(
+            [{ soort: 'greep', id: gekozen.id, greep: 'p3', bewogen: false }, { x: gekozen.x2!, y: gekozen.y }],
+            [{ soort: 'greep', id: gekozen.id, greep: 'p4', bewogen: false }, { x: gekozen.x, y: gekozen.y2! }],
+          )
         const g = grepen.find(([, q]) => Math.hypot(q.x - p.x, q.y - p.y) < 1.8)
         if (g) {
           setTerug((h) => [...h.slice(-60), waarde])
@@ -158,9 +191,7 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
       }
       return
     }
-    const el: Element = { id: nieuweId(), t: tool, x: p.x, y: p.y }
-    const kl = kleurKeuze[tool]
-    if (kl) el.k = kl
+    const el: Element = { id: nieuweId(), t: tool, x: p.x, y: p.y, ...voorkeur[tool] }
     if (tool === 'tekst') el.l = 'Tekst'
     if (vorm(tool) === 'punt') {
       zet(voegToe(waarde, stap, el))
@@ -174,7 +205,13 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
   function beweeg(e: RPointerEvent<SVGSVGElement>) {
     if (!nieuw && !sleep) return
     const p = punt(e)
-    if (nieuw) return setNieuw({ ...nieuw, x2: p.x, y2: p.y })
+    if (nieuw) {
+      if (e.shiftKey && vorm(nieuw.t) === 'vlak') {
+        const d = Math.max(Math.abs(p.x - nieuw.x), Math.abs(p.y - nieuw.y))
+        return setNieuw({ ...nieuw, x2: nieuw.x + Math.sign(p.x - nieuw.x || 1) * d, y2: nieuw.y + Math.sign(p.y - nieuw.y || 1) * d })
+      }
+      return setNieuw({ ...nieuw, x2: p.x, y2: p.y })
+    }
     if (!sleep) return
     if (sleep.soort === 'verplaats') {
       const [dx, dy] = [p.x - sleep.start.x, p.y - sleep.start.y]
@@ -186,8 +223,17 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     } else {
       const el = stand.find((x) => x.id === sleep.id)!
       let pos: Partial<Pos>
+      if (sleep.greep === 'schaal') {
+        const [hx, hy] = halveMaat({ ...el, s: 1 })
+        const s = Math.hypot(p.x - el.x, p.y - el.y) / Math.hypot(hx + 0.4, hy + 0.4)
+        onChange(metEigenschap(waarde, el.id, { s: Math.round(Math.min(GROOTTE.max, Math.max(GROOTTE.min, s)) * 20) / 20 }))
+        if (!sleep.bewogen) setSleep({ ...sleep, bewogen: true })
+        return
+      }
       if (sleep.greep === 'p1') pos = { x: p.x, y: p.y }
       else if (sleep.greep === 'p2') pos = { x2: p.x, y2: p.y }
+      else if (sleep.greep === 'p3') pos = { x2: p.x, y: p.y }
+      else if (sleep.greep === 'p4') pos = { x: p.x, y2: p.y }
       else {
         const [a, , b] = lijnPunten(el)
         const [bx, by] = [p.x - (a.x + b.x) / 2, p.y - (a.y + b.y) / 2]
@@ -252,11 +298,17 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     zet(d.schets)
     setSel(d.id)
   }
-  function kiesKleur(kl: Kleur) {
+  /** Eigenschap van het gekozen element (en onthouden voor nieuwe van dat soort) */
+  function eig(v: Partial<Eigenschappen>, opGeschiedenis = true) {
     const t = gekozen?.t ?? (tool !== 'kies' ? tool : null)
-    if (t) setKleurKeuze((x) => ({ ...x, [t]: kl }))
-    if (gekozen) zet(metEigenschap(waarde, gekozen.id, { k: kl }))
+    if (t) {
+      const { l: _l, ...rest } = v
+      void _l
+      setVoorkeur((x) => ({ ...x, [t]: { ...x[t], ...rest } }))
+    }
+    if (gekozen) (opGeschiedenis ? zet : onChange)(metEigenschap(waarde, gekozen.id, v))
   }
+  const geschiedenisMoment = () => setTerug((h) => [...h.slice(-60), waarde])
   const bewegingInStap = gekozen && stap > 0 && waarde.stappen[stap].p?.[gekozen.id]
   function bewegingWeg() {
     if (!gekozen) return
@@ -276,7 +328,11 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
 
   const kleurType = gekozen?.t ?? (tool !== 'kies' ? tool : null)
   const toonKleur = kleurType && ELEMENTEN[kleurType].kleur
-  const actieveKleur = gekozen ? (gekozen.k ?? ELEMENTEN[gekozen.t].kleur) : kleurType ? (kleurKeuze[kleurType] ?? ELEMENTEN[kleurType].kleur) : undefined
+  const actieveKleur: KleurWaarde | undefined = gekozen
+    ? (gekozen.k ?? ELEMENTEN[gekozen.t].kleur)
+    : kleurType
+      ? (voorkeur[kleurType]?.k ?? ELEMENTEN[kleurType].kleur)
+      : undefined
   const def = gekozen ? ELEMENTEN[gekozen.t] : null
 
   return (
@@ -292,6 +348,166 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
           >
             <span className="flex h-6 w-6 items-center justify-center text-base" aria-hidden="true">⬉</span> Selecteren en verplaatsen
           </button>
+          {/* kleur en eigenschappen staan bovenaan, dicht bij het veld */}
+          <div className="space-y-3">
+        {toonKleur && (
+            <div>
+              <p className="mb-1 text-[11px] font-semibold tracking-wide text-gedempt uppercase">
+                {kleurType === 'speler' || kleurType === 'keeper' ? 'Hesje' : 'Kleur'}
+              </p>
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Kleur">
+                {KLEURNAMEN.map((kl) => (
+                  <button
+                    key={kl}
+                    type="button"
+                    aria-label={kl}
+                    aria-pressed={actieveKleur === kl}
+                    onClick={() => eig({ k: kl })}
+                    className={cn('h-6 w-6 rounded-full border-2', actieveKleur === kl ? 'border-zinc-900 ring-2 ring-geel' : 'border-zinc-300')}
+                    style={{ background: KLEUREN[kl] }}
+                  />
+                ))}
+                <label
+                  title="Eigen kleur"
+                  className={cn(
+                    'relative flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 text-[10px] font-bold',
+                    actieveKleur?.startsWith('#') ? 'border-zinc-900 ring-2 ring-geel' : 'border-zinc-300',
+                  )}
+                  style={{ background: actieveKleur?.startsWith('#') ? actieveKleur : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Eigen kleur"
+                    value={actieveKleur ? kleurHex(actieveKleur) : '#ffffff'}
+                    onFocus={geschiedenisMoment}
+                    onChange={(e) => eig({ k: e.target.value as KleurWaarde }, false)}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+        {gekozen && def && (
+            <div className="space-y-2 rounded-md border border-rand p-2 text-xs" aria-label="Eigenschappen">
+              <p className="font-semibold">{def.naam}{gekozen.zicht === 0 ? ' (verborgen in deze stap)' : ''}</p>
+              {def.label && (
+                <div>
+                  <label className="label" htmlFor="s-label">
+                    {gekozen.t === 'speler' || gekozen.t === 'keeper' ? 'Nummer of letter' : gekozen.t === 'zone' || gekozen.t === 'cirkel' ? 'Naam van de zone' : 'Tekst'}
+                  </label>
+                  <input
+                    id="s-label"
+                    value={gekozen.l ?? ''}
+                    maxLength={24}
+                    onChange={(e) => onChange(metEigenschap(waarde, gekozen.id, { l: e.target.value }))}
+                    onFocus={() => setTerug((h) => [...h.slice(-60), waarde])}
+                    className="veld py-1 text-xs"
+                  />
+                </div>
+              )}
+              {def.draai && (
+                <div>
+                  <label className="label" htmlFor="s-draai">Draaiing ({gekozen.r ?? 0}°)</label>
+                  <input
+                    id="s-draai"
+                    type="range"
+                    min={0}
+                    max={345}
+                    step={15}
+                    value={gekozen.r ?? 0}
+                    onPointerDown={() => setTerug((h) => [...h.slice(-60), waarde])}
+                    onChange={(e) => onChange(metEigenschap(waarde, gekozen.id, { r: Number(e.target.value) }))}
+                    className="w-full accent-rood"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="label" htmlFor="s-grootte">
+                  {vorm(gekozen.t) === 'punt' ? 'Grootte' : 'Lijndikte'} ({Math.round((gekozen.s ?? 1) * 100)}%)
+                </label>
+                <input
+                  id="s-grootte"
+                  type="range"
+                  min={GROOTTE.min}
+                  max={GROOTTE.max}
+                  step={0.05}
+                  value={gekozen.s ?? 1}
+                  onPointerDown={geschiedenisMoment}
+                  onKeyDown={geschiedenisMoment}
+                  onChange={(e) => eig({ s: Number(e.target.value) }, false)}
+                  className="w-full accent-rood"
+                />
+              </div>
+              {vorm(gekozen.t) === 'vlak' && (
+                <>
+                  <div className="grid grid-cols-2 gap-1">
+                    <div>
+                      <label className="label" htmlFor="s-vulling">Vulling</label>
+                      <select id="s-vulling" value={gekozen.f ?? 'vlak'} onChange={(e) => eig({ f: e.target.value as Vulling })} className="veld py-1 text-xs">
+                        {Object.entries(VULLINGEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label" htmlFor="s-rand">Rand</label>
+                      <select id="s-rand" value={gekozen.rs ?? 'stippel'} onChange={(e) => eig({ rs: e.target.value as Rand })} className="veld py-1 text-xs">
+                        {Object.entries(RANDEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="s-dekking">Dekking ({Math.round((gekozen.o ?? 0.22) * 100)}%)</label>
+                    <input
+                      id="s-dekking"
+                      type="range"
+                      min={0.05}
+                      max={1}
+                      step={0.05}
+                      value={gekozen.o ?? 0.22}
+                      onPointerDown={geschiedenisMoment}
+                      onKeyDown={geschiedenisMoment}
+                      onChange={(e) => eig({ o: Number(e.target.value) }, false)}
+                      className="w-full accent-rood"
+                    />
+                  </div>
+                  <p className="text-[11px] text-gedempt">
+                    Breedte {Math.round(Math.abs(gekozen.x2! - gekozen.x) * 10) / 10} × hoogte {Math.round(Math.abs(gekozen.y2! - gekozen.y) * 10) / 10}. Sleep de hoeken om de afmetingen te wijzigen.
+                  </p>
+                </>
+              )}
+              <div className="flex flex-wrap gap-1">
+                {vorm(gekozen.t) === 'lijn' && (gekozen.bx || gekozen.by) ? (
+                  <Knop type="button" variant="secundair" className={klein} onClick={() => zet(metPositie(waarde, stap, gekozen.id, { bx: 0, by: 0 }))}>
+                    Recht maken
+                  </Knop>
+                ) : null}
+                {vorm(gekozen.t) === 'vlak' && (
+                  <Knop
+                    type="button"
+                    variant="secundair"
+                    className={klein}
+                    onClick={() => {
+                      const d = Math.min(Math.abs(gekozen.x2! - gekozen.x), Math.abs(gekozen.y2! - gekozen.y))
+                      zet(metPositie(waarde, stap, gekozen.id, { x2: gekozen.x + Math.sign(gekozen.x2! - gekozen.x || 1) * d, y2: gekozen.y + Math.sign(gekozen.y2! - gekozen.y || 1) * d }))
+                    }}
+                  >
+                    {gekozen.t === 'cirkel' ? 'Echte cirkel' : 'Gelijke zijden'}
+                  </Knop>
+                )}
+                <Knop type="button" variant="secundair" className={klein} onClick={kopie}>Dupliceren</Knop>
+                <Knop type="button" variant="secundair" className={klein} onClick={() => zet(metZicht(waarde, stap, gekozen.id, gekozen.zicht === 0))}>
+                  {gekozen.zicht === 0 ? 'Tonen vanaf deze stap' : stap > 0 ? 'Verbergen vanaf deze stap' : 'Verbergen bij de start'}
+                </Knop>
+                {bewegingInStap && (
+                  <Knop type="button" variant="secundair" className={klein} onClick={bewegingWeg}>
+                    Beweging in deze stap ongedaan
+                  </Knop>
+                )}
+                <Knop type="button" variant="gevaar" className={klein} onClick={weg}>Verwijderen</Knop>
+              </div>
+            </div>
+          )}
+          </div>
           {GROEPEN.map((g) => (
             <div key={g}>
               <p className="mb-1 text-[11px] font-semibold tracking-wide text-gedempt uppercase">{g}</p>
@@ -312,7 +528,7 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
                       tool === t ? 'border-rood bg-rood/10 text-rood' : 'border-rand hover:border-rood',
                     )}
                   >
-                    <Icoon t={t} k={kleurKeuze[t]} />
+                    <Icoon t={t} k={voorkeur[t]?.k} />
                     <span className="w-full truncate text-center">{ELEMENTEN[t].naam}</span>
                   </button>
                 ))}
@@ -320,27 +536,6 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
             </div>
           ))}
         </div>
-
-        {toonKleur && (
-          <div>
-            <p className="mb-1 text-[11px] font-semibold tracking-wide text-gedempt uppercase">
-              {kleurType === 'speler' || kleurType === 'keeper' ? 'Hesje' : 'Kleur'}
-            </p>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Kleur">
-              {KLEURNAMEN.map((kl) => (
-                <button
-                  key={kl}
-                  type="button"
-                  aria-label={kl}
-                  aria-pressed={actieveKleur === kl}
-                  onClick={() => kiesKleur(kl)}
-                  className={cn('h-6 w-6 rounded-full border-2', actieveKleur === kl ? 'border-zinc-900 ring-2 ring-geel' : 'border-zinc-300')}
-                  style={{ background: KLEUREN[kl] }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="space-y-1.5 rounded-md border border-rand p-2">
           <p className="text-[11px] font-semibold tracking-wide text-gedempt uppercase">Opstelling</p>
@@ -373,63 +568,10 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
           </Knop>
         </div>
 
-        {gekozen && def && (
-          <div className="space-y-2 rounded-md border border-rand p-2 text-xs" aria-label="Eigenschappen">
-            <p className="font-semibold">{def.naam}{gekozen.zicht === 0 ? ' (verborgen in deze stap)' : ''}</p>
-            {def.label && (
-              <div>
-                <label className="label" htmlFor="s-label">
-                  {gekozen.t === 'speler' || gekozen.t === 'keeper' ? 'Nummer of letter' : gekozen.t === 'zone' || gekozen.t === 'cirkel' ? 'Naam van de zone' : 'Tekst'}
-                </label>
-                <input
-                  id="s-label"
-                  value={gekozen.l ?? ''}
-                  maxLength={24}
-                  onChange={(e) => onChange(metEigenschap(waarde, gekozen.id, { l: e.target.value }))}
-                  onFocus={() => setTerug((h) => [...h.slice(-60), waarde])}
-                  className="veld py-1 text-xs"
-                />
-              </div>
-            )}
-            {def.draai && (
-              <div>
-                <label className="label" htmlFor="s-draai">Draaiing ({gekozen.r ?? 0}°)</label>
-                <input
-                  id="s-draai"
-                  type="range"
-                  min={0}
-                  max={345}
-                  step={15}
-                  value={gekozen.r ?? 0}
-                  onPointerDown={() => setTerug((h) => [...h.slice(-60), waarde])}
-                  onChange={(e) => onChange(metEigenschap(waarde, gekozen.id, { r: Number(e.target.value) }))}
-                  className="w-full accent-rood"
-                />
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1">
-              {vorm(gekozen.t) === 'lijn' && (gekozen.bx || gekozen.by) ? (
-                <Knop type="button" variant="secundair" className={klein} onClick={() => zet(metPositie(waarde, stap, gekozen.id, { bx: 0, by: 0 }))}>
-                  Recht maken
-                </Knop>
-              ) : null}
-              <Knop type="button" variant="secundair" className={klein} onClick={kopie}>Dupliceren</Knop>
-              <Knop type="button" variant="secundair" className={klein} onClick={() => zet(metZicht(waarde, stap, gekozen.id, gekozen.zicht === 0))}>
-                {gekozen.zicht === 0 ? 'Tonen vanaf deze stap' : stap > 0 ? 'Verbergen vanaf deze stap' : 'Verbergen bij de start'}
-              </Knop>
-              {bewegingInStap && (
-                <Knop type="button" variant="secundair" className={klein} onClick={bewegingWeg}>
-                  Beweging in deze stap ongedaan
-                </Knop>
-              )}
-              <Knop type="button" variant="gevaar" className={klein} onClick={weg}>Verwijderen</Knop>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Tekenveld */}
-      <div className="min-w-0">
+      <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-xs">
             <span className="text-gedempt">Veld</span>
@@ -609,13 +751,18 @@ function Selectie({ e }: { e: Getekend }) {
         <rect x={Math.min(e.x, e.x2!)} y={Math.min(e.y, e.y2!)} width={Math.abs(e.x2! - e.x)} height={Math.abs(e.y2! - e.y)} fill="none" stroke="#ffd100" strokeWidth={0.25} strokeDasharray="0.8 0.5" />
         {greep({ x: e.x, y: e.y }, 'rond', 'a')}
         {greep({ x: e.x2!, y: e.y2! }, 'rond', 'b')}
+        {greep({ x: e.x2!, y: e.y }, 'rond', 'c')}
+        {greep({ x: e.x, y: e.y2! }, 'rond', 'd')}
       </g>
     )
   }
-  const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (RAAK[e.t] ?? [1.5, 1.5])
+  const [hx, hy] = halveMaat(e)
   return (
-    <g pointerEvents="none" transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}`}>
-      <rect x={-hx - 0.4} y={-hy - 0.4} width={2 * hx + 0.8} height={2 * hy + 0.8} rx={0.6} fill="none" stroke="#ffd100" strokeWidth={0.3} strokeDasharray="0.8 0.5" />
+    <g pointerEvents="none">
+      <g transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}`}>
+        <rect x={-hx - 0.4} y={-hy - 0.4} width={2 * hx + 0.8} height={2 * hy + 0.8} rx={0.6} fill="none" stroke="#ffd100" strokeWidth={0.3} strokeDasharray="0.8 0.5" />
+      </g>
+      {greep(schaalGreep(e), 'ruit', 's')}
     </g>
   )
 }

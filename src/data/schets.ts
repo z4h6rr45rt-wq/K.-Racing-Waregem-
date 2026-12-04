@@ -18,6 +18,10 @@ export const KLEUREN = {
   wit: '#f8fafc',
   zwart: '#18181b',
   roze: '#ec4899',
+  paars: '#7c3aed',
+  lichtblauw: '#38bdf8',
+  grijs: '#71717a',
+  bruin: '#92400e',
 } as const
 export type Kleur = keyof typeof KLEUREN
 export const KLEURNAMEN = Object.keys(KLEUREN) as Kleur[]
@@ -27,7 +31,7 @@ export const ELEMENT_TYPES = [
   'bal', 'kegel', 'hoedje', 'hoepel', 'paal', 'stok', 'boog', 'ladder', 'horde', 'pop', 'hesje',
   'doel', 'doelfront', 'minidoel', 'popup',
   'pass', 'loop', 'dribbel', 'schot', 'lijn', 'stippel',
-  'zone', 'cirkel', 'tekst',
+  'zone', 'cirkel', 'driehoek', 'ruit', 'tekst',
 ] as const
 export type ElementType = (typeof ELEMENT_TYPES)[number]
 export type Vorm = 'punt' | 'lijn' | 'vlak'
@@ -39,7 +43,7 @@ export const ELEMENTEN: Record<ElementType, Def> = {
   scheids: { naam: 'Scheidsrechter', vorm: 'punt', groep: 'Spelers', kleur: 'geel' },
   keeper: { naam: 'Keeper', vorm: 'punt', groep: 'Spelers', kleur: 'groen', label: true },
   trainer: { naam: 'Trainer', vorm: 'punt', groep: 'Spelers', kleur: 'zwart', label: true },
-  bal: { naam: 'Bal', vorm: 'punt', groep: 'Materiaal' },
+  bal: { naam: 'Bal', vorm: 'punt', groep: 'Materiaal', kleur: 'wit' },
   kegel: { naam: 'Kegel', vorm: 'punt', groep: 'Materiaal', kleur: 'oranje' },
   hoedje: { naam: 'Hoedje', vorm: 'punt', groep: 'Materiaal', kleur: 'geel' },
   hoepel: { naam: 'Hoepel', vorm: 'punt', groep: 'Materiaal', kleur: 'blauw' },
@@ -50,9 +54,9 @@ export const ELEMENTEN: Record<ElementType, Def> = {
   ladder: { naam: 'Loopladder', vorm: 'punt', groep: 'Materiaal', kleur: 'geel', draai: true },
   horde: { naam: 'Horde', vorm: 'punt', groep: 'Materiaal', kleur: 'oranje', draai: true },
   pop: { naam: 'Pop (muur)', vorm: 'punt', groep: 'Materiaal', kleur: 'blauw', draai: true },
-  doel: { naam: 'Doel (bovenaanzicht)', vorm: 'punt', groep: 'Doelen', draai: true },
-  minidoel: { naam: 'Minidoel', vorm: 'punt', groep: 'Doelen', draai: true },
-  doelfront: { naam: 'Doel (vooraanzicht)', vorm: 'punt', groep: 'Doelen', draai: true },
+  doel: { naam: 'Doel (bovenaanzicht)', vorm: 'punt', groep: 'Doelen', kleur: 'wit', draai: true },
+  minidoel: { naam: 'Minidoel', vorm: 'punt', groep: 'Doelen', kleur: 'wit', draai: true },
+  doelfront: { naam: 'Doel (vooraanzicht)', vorm: 'punt', groep: 'Doelen', kleur: 'wit', draai: true },
   popup: { naam: 'Pop-up doel', vorm: 'punt', groep: 'Doelen', kleur: 'geel', draai: true },
   pass: { naam: 'Pass', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit', pijl: true },
   loop: { naam: 'Loopactie', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit', pijl: true },
@@ -60,8 +64,10 @@ export const ELEMENTEN: Record<ElementType, Def> = {
   schot: { naam: 'Schot', vorm: 'lijn', groep: 'Lijnen', kleur: 'geel', pijl: true },
   lijn: { naam: 'Lijn', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit' },
   stippel: { naam: 'Stippellijn', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit' },
-  zone: { naam: 'Zone', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'geel', label: true },
-  cirkel: { naam: 'Cirkelzone', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'blauw', label: true },
+  zone: { naam: 'Rechthoek', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'geel', label: true },
+  cirkel: { naam: 'Cirkel', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'blauw', label: true },
+  driehoek: { naam: 'Driehoek', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'oranje', label: true },
+  ruit: { naam: 'Ruit', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'roze', label: true },
   tekst: { naam: 'Tekst', vorm: 'punt', groep: 'Zones en tekst', kleur: 'wit', label: true },
 }
 export const vorm = (t: ElementType) => ELEMENTEN[t].vorm
@@ -77,7 +83,34 @@ export type Veld = keyof typeof VELDEN
 
 /** Plaats van een element. Lijn: van (x,y) naar (x2,y2), bocht (bx,by) t.o.v. het midden. Vlak: hoeken (x,y) en (x2,y2). */
 export type Pos = { x: number; y: number; x2?: number; y2?: number; bx?: number; by?: number }
-export type Element = Pos & { id: string; t: ElementType; k?: Kleur; l?: string; r?: number }
+export const VULLINGEN = { vlak: 'Vlak', arcering: 'Arcering', kruis: 'Kruisarcering', leeg: 'Geen vulling' } as const
+export type Vulling = keyof typeof VULLINGEN
+export const RANDEN = { stippel: 'Stippellijn', vol: 'Volle lijn', geen: 'Geen rand' } as const
+export type Rand = keyof typeof RANDEN
+
+/** Kleur: een naam uit KLEUREN of een eigen kleur (#rrggbb) */
+export type KleurWaarde = Kleur | `#${string}`
+export const isKleur = (v: unknown): v is KleurWaarde => typeof v === 'string' && (v in KLEUREN || /^#[0-9a-fA-F]{6}$/.test(v))
+export const kleurHex = (k: KleurWaarde): string => (k in KLEUREN ? KLEUREN[k as Kleur] : k)
+
+export const GROOTTE = { min: 0.4, max: 3 }
+
+/**
+ * Element. k: kleur, l: label, r: draaiing (graden), s: grootte of lijndikte (1 = standaard),
+ * f/rs/o: vulling, rand en dekking van een zone.
+ */
+export type Element = Pos & {
+  id: string
+  t: ElementType
+  k?: KleurWaarde
+  l?: string
+  r?: number
+  s?: number
+  f?: Vulling
+  rs?: Rand
+  o?: number
+}
+export type Eigenschappen = Pick<Element, 'k' | 'l' | 'r' | 's' | 'f' | 'rs' | 'o'>
 export type Stap = { d?: number; p?: Record<string, Partial<Pos>>; z?: Record<string, boolean> }
 export type Schets = { v: 2; veld: Veld; items: Element[]; stappen: Stap[] }
 
@@ -139,7 +172,13 @@ function leesElement(ruw: unknown, ids: Set<string>): Element | null {
   while (ids.has(id)) id = nieuweId()
   ids.add(id)
   const el: Element = { id, t: type, ...pos }
-  if (typeof k === 'string' && k in KLEUREN) el.k = k as Kleur
+  if (isKleur(k)) el.k = k
+  if (getal(o.s) && o.s !== 1) el.s = klem(o.s, GROOTTE.min, GROOTTE.max)
+  if (vorm(type) === 'vlak') {
+    if (typeof o.f === 'string' && o.f in VULLINGEN && o.f !== 'vlak') el.f = o.f as Vulling
+    if (typeof o.rs === 'string' && o.rs in RANDEN && o.rs !== 'stippel') el.rs = o.rs as Rand
+    if (getal(o.o)) el.o = klem(o.o, 0.05, 1)
+  }
   if (typeof o.l === 'string' && o.l) el.l = o.l.slice(0, 24)
   if (ELEMENTEN[type].draai && getal(o.r) && o.r % 360 !== 0) el.r = ((Math.round(o.r) % 360) + 360) % 360
   // Doel rechts in een oude schets: opening naar het veld
@@ -306,7 +345,7 @@ export function metPositie(s: Schets, k: number, id: string, p: Partial<Pos>): S
 }
 
 /** Eigenschappen die in elke stap gelden (kleur, nummer, draaiing) */
-export function metEigenschap(s: Schets, id: string, v: Partial<Pick<Element, 'k' | 'l' | 'r'>>): Schets {
+export function metEigenschap(s: Schets, id: string, v: Partial<Eigenschappen>): Schets {
   return {
     ...s,
     items: s.items.map((e) => {
@@ -314,6 +353,11 @@ export function metEigenschap(s: Schets, id: string, v: Partial<Pick<Element, 'k
       const n = { ...e, ...v }
       if (!n.l) delete n.l
       if (!n.r) delete n.r
+      if (n.s === 1 || n.s === undefined) delete n.s
+      else n.s = klem(n.s, GROOTTE.min, GROOTTE.max)
+      if (n.f === 'vlak' || !n.f) delete n.f
+      if (n.rs === 'stippel' || !n.rs) delete n.rs
+      if (n.o === undefined) delete n.o
       return n
     }),
   }
@@ -412,7 +456,7 @@ export function sporen(s: Schets): { id: string; punten: { x: number; y: number 
         const vorige = punten.at(-1)
         if (!vorige || Math.hypot(vorige.x - x.x, vorige.y - x.y) > 0.3) punten.push({ x: x.x, y: x.y })
       }
-      return { id: e.id, punten, kleur: e.t === 'bal' ? '#ffffff' : KLEUREN[e.k ?? ELEMENTEN[e.t].kleur ?? 'wit'] }
+      return { id: e.id, punten, kleur: kleurHex(e.k ?? ELEMENTEN[e.t].kleur ?? 'wit') }
     })
     .filter((x) => x.punten.length > 1)
 }
@@ -464,7 +508,7 @@ export const OPSTELLINGEN: Record<string, [number, number, string][]> = {
 }
 
 /** Spelers van een opstelling op het veld; kant 'a' = links (of onder bij half/kwart veld) */
-export function opstelling(veld: Veld, systeem: string, kant: 'a' | 'b', kleur: Kleur): Element[] {
+export function opstelling(veld: Veld, systeem: string, kant: 'a' | 'b', kleur: KleurWaarde): Element[] {
   const pos = OPSTELLINGEN[systeem] ?? []
   return pos.map(([d, b, nr], i) => {
     let x: number
@@ -488,4 +532,64 @@ export function opstelling(veld: Veld, systeem: string, kant: 'a' | 'b', kleur: 
       ...(keeper ? { k: kleur === 'groen' ? 'zwart' : 'groen' } : { k: kleur }),
     } as Element
   })
+}
+
+/** Hoekpunten van een zone (cirkel benaderd met 48 punten) */
+export function vlakPunten(e: Pos & { t: ElementType }): Punt[] {
+  const [x0, x1, y0, y1] = [Math.min(e.x, e.x2!), Math.max(e.x, e.x2!), Math.min(e.y, e.y2!), Math.max(e.y, e.y2!)]
+  const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2]
+  switch (e.t) {
+    case 'cirkel':
+      return Array.from({ length: 48 }, (_, i) => {
+        const a = (i / 48) * Math.PI * 2
+        return { x: mx + ((x1 - x0) / 2) * Math.cos(a), y: my + ((y1 - y0) / 2) * Math.sin(a) }
+      })
+    case 'driehoek':
+      return [{ x: mx, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
+    case 'ruit':
+      return [{ x: mx, y: y0 }, { x: x1, y: my }, { x: mx, y: y1 }, { x: x0, y: my }]
+    default:
+      return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
+  }
+}
+
+/** Ligt p in een convexe veelhoek */
+export function inVeelhoek(poly: Punt[], p: Punt): boolean {
+  let teken = 0
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]
+    const b = poly[(i + 1) % poly.length]
+    const c = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+    if (Math.abs(c) < 1e-9) continue
+    if (teken === 0) teken = Math.sign(c)
+    else if (Math.sign(c) !== teken) return false
+  }
+  return true
+}
+
+/** Arceerlijnen (onder hoek, met tussenafstand) binnen een convexe veelhoek */
+export function arceerLijnen(poly: Punt[], hoek: number, afstand: number): [Punt, Punt][] {
+  if (poly.length < 3) return []
+  const [dx, dy] = [Math.cos(hoek), Math.sin(hoek)]
+  const [nx, ny] = [-dy, dx]
+  const proj = poly.map((p) => p.x * nx + p.y * ny)
+  const [min, max] = [Math.min(...proj), Math.max(...proj)]
+  const uit: [Punt, Punt][] = []
+  for (let c = Math.ceil(min / afstand) * afstand; c <= max; c += afstand) {
+    // snijpunten van de lijn {p . n = c} met de randen
+    const snij: Punt[] = []
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]
+      const b = poly[(i + 1) % poly.length]
+      const [pa, pb] = [proj[i], proj[(i + 1) % poly.length]]
+      if ((pa - c) * (pb - c) > 0 || pa === pb) continue
+      const t = (c - pa) / (pb - pa)
+      snij.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+    }
+    if (snij.length < 2) continue
+    snij.sort((p, q) => p.x * dx + p.y * dy - (q.x * dx + q.y * dy))
+    const [p, q] = [snij[0], snij[snij.length - 1]]
+    if (Math.hypot(q.x - p.x, q.y - p.y) > 0.05) uit.push([p, q])
+  }
+  return uit
 }

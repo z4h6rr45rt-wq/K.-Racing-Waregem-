@@ -40,3 +40,4 @@ E38;Aanwezigheden per training met percentage;voorstel;Trainingsmanagement;2;get
 E39;Oefeningen van trainers als concept, goedkeuring door coördinator of TVJO;voorstel;Trainingsmanagement;2;getest;e2e training
 E40;Schets als afbeelding en video exporteren en delen;gebruiker;Trainingsmanagement;2;getest;e2e training (PNG en MP4)
 E41;Oefening kopiëren om aan te passen;gebruiker;Trainingsmanagement;2;getest;e2e training
+E42;Zones in meerdere vormen met arcering; kleur en afmetingen van elk onderdeel aanpasbaar;gebruiker;Trainingsmanagement;2;getest;schets.test.ts, e2e training
