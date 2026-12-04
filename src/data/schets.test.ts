@@ -139,3 +139,23 @@ describe('stappen', () => {
     expect(sporen(basis())).toEqual([])
   })
 })
+
+describe('opstellingen', () => {
+  it('plaatst alle spelers binnen het veld, keeper eerst', async () => {
+    const { OPSTELLINGEN, opstelling } = await import('./schets')
+    for (const systeem of Object.keys(OPSTELLINGEN)) {
+      for (const veld of ['heel', 'half'] as const) {
+        const a = opstelling(veld, systeem, 'a', 'rood')
+        expect(a.length).toBe(OPSTELLINGEN[systeem].length)
+        expect(a[0]).toMatchObject({ t: 'keeper', l: '1', k: 'groen' })
+        expect(a.slice(1).every((e) => e.t === 'speler' && e.k === 'rood')).toBe(true)
+        expect(a.every((e) => e.x >= 0 && e.x <= 100 && e.y >= 0 && e.y <= 64)).toBe(true)
+      }
+    }
+    // ploeg b staat op de andere helft
+    const [ka] = opstelling('heel', '5 tegen 5: 1-2-1-1', 'a', 'rood')
+    const [kb] = opstelling('heel', '5 tegen 5: 1-2-1-1', 'b', 'blauw')
+    expect(ka.x).toBeLessThan(10)
+    expect(kb.x).toBeGreaterThan(90)
+  })
+})

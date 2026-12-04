@@ -61,6 +61,7 @@ const klein = 'px-2 py-1 text-xs'
 export function SchetsSpeler({ schets, titel, compact = false }: { schets: Schets; titel: string; compact?: boolean }) {
   const [lus, setLus] = useState(true)
   const [snelheid, setSnelheid] = useState(1)
+  const [drieD, setDrieD] = useState(false)
   const a = useAnimatie(schets, { lus, snelheid })
   const doos = useRef<HTMLDivElement>(null)
   const [bezig, setBezig] = useState<string | null>(null)
@@ -105,8 +106,15 @@ export function SchetsSpeler({ schets, titel, compact = false }: { schets: Schet
 
   return (
     <div>
-      <div ref={doos} className="relative [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center [&:fullscreen]:bg-black">
+      <div
+        ref={doos}
+        className={cn(
+          'relative [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center [&:fullscreen]:bg-black',
+          drieD && 'overflow-hidden rounded bg-zinc-800 px-[2%] pt-[1%] pb-[3%] [perspective:900px]',
+        )}
+      >
         <SchetsSvg
+          style={drieD ? { transform: 'rotateX(32deg)', transformOrigin: '50% 100%', boxShadow: '0 14px 0 #2a6f34, 0 30px 40px rgba(0,0,0,.45)' } : undefined}
           schets={schets}
           stap={a.k}
           t={a.t}
@@ -161,6 +169,9 @@ export function SchetsSpeler({ schets, titel, compact = false }: { schets: Schet
             </>
           )}
           <span className="ml-auto flex flex-wrap gap-1">
+            <Knop type="button" variant="secundair" className={klein} aria-pressed={drieD} onClick={() => setDrieD(!drieD)}>
+              3D
+            </Knop>
             <Knop type="button" variant="secundair" className={klein} onClick={() => void doos.current?.requestFullscreen?.()}>
               Volledig scherm
             </Knop>

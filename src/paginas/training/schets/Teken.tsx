@@ -40,7 +40,7 @@ const GRAS = ['#3c9a4a', '#358c42']
 
 export function Veld({ type }: { type: VeldType }) {
   const strepen = Array.from({ length: 12 }, (_, k) =>
-    type === 'half' ? (
+    type === 'half' || type === 'kwart' ? (
       <rect key={k} x={0} y={(k * SCHETS_H) / 12} width={SCHETS_B} height={SCHETS_H / 12} fill={GRAS[k % 2]} />
     ) : (
       <rect key={k} x={(k * SCHETS_B) / 12} y={0} width={SCHETS_B / 12} height={SCHETS_H} fill={GRAS[k % 2]} />
@@ -51,8 +51,10 @@ export function Veld({ type }: { type: VeldType }) {
       <rect x={0} y={0} width={SCHETS_B} height={SCHETS_H} fill={GRAS[0]} />
       {strepen}
       <g fill="none" stroke="#fff" strokeWidth={0.32} strokeOpacity={0.85}>
-        {type === 'heel' && <HeelVeld />}
+        {(type === 'heel' || type === 'zones') && <HeelVeld />}
+        {type === 'zones' && <Zones />}
         {type === 'half' && <HalfVeld />}
+        {type === 'kwart' && <KwartVeld />}
       </g>
     </g>
   )
@@ -90,6 +92,59 @@ function HeelVeld() {
       {[[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].map(([x, y, a, b], i) => (
         <path key={i} d={`M${x + a},${y} A1,1 0 0 ${a * b > 0 ? 1 : 0} ${x},${y + b}`} />
       ))}
+    </>
+  )
+}
+
+// Zones voor positiespel: strafschopgebieden, halfruimtes en flanken
+function Zones() {
+  const [x0, x1, y0, y1, m] = [3, 97, 3, 61, 32]
+  const strafD = 16.5 * (94 / 105)
+  const strafB = (40.3 * (58 / 68)) / 2
+  const halfB = (18.3 * (58 / 68)) / 2
+  const [a, b] = [x0 + strafD, x1 - strafD]
+  const derde = (b - a) / 4
+  return (
+    <g strokeDasharray="1.4 0.9" strokeWidth={0.28} strokeOpacity={0.75}>
+      <line x1={a} y1={y0} x2={a} y2={y1} />
+      <line x1={b} y1={y0} x2={b} y2={y1} />
+      <line x1={x0} y1={m - strafB} x2={x1} y2={m - strafB} />
+      <line x1={x0} y1={m + strafB} x2={x1} y2={m + strafB} />
+      <line x1={a} y1={m - halfB} x2={b} y2={m - halfB} />
+      <line x1={a} y1={m + halfB} x2={b} y2={m + halfB} />
+      {[a + derde, b - derde].map((x) => (
+        <g key={x}>
+          <line x1={x} y1={y0} x2={x} y2={m - strafB} />
+          <line x1={x} y1={m + strafB} x2={x} y2={y1} />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+// Kwart veld: doel boven, volle breedte (68 m), 40 m diep
+function KwartVeld() {
+  const s = 94 / 68
+  const [x0, x1, y0] = [3, 97, 4]
+  const y1 = y0 + 40 * s
+  const strafB = 20.15 * s
+  const strafD = 16.5 * s
+  const doelB = 9.15 * s
+  const doelD = 5.5 * s
+  const stip = 11 * s
+  const r = 9.15 * s
+  const boogX = Math.sqrt(r * r - (strafD - stip) ** 2)
+  return (
+    <>
+      <path d={`M${x0},${y1} L${x0},${y0} L${x1},${y0} L${x1},${y1}`} />
+      <line x1={x0} y1={y1} x2={x1} y2={y1} strokeDasharray="1.4 0.9" strokeOpacity={0.6} />
+      <rect x={50 - strafB} y={y0} width={strafB * 2} height={strafD} />
+      <rect x={50 - doelB} y={y0} width={doelB * 2} height={doelD} />
+      <circle cx={50} cy={y0 + stip} r={0.35} fill="#fff" />
+      <path d={`M${50 - boogX},${y0 + strafD} A${r},${r} 0 0 0 ${50 + boogX},${y0 + strafD}`} />
+      <rect x={50 - 5} y={y0 - 2} width={10} height={2} strokeWidth={0.3} />
+      <path d={`M${x0 + 1},${y0} A1,1 0 0 1 ${x0},${y0 + 1}`} />
+      <path d={`M${x1 - 1},${y0} A1,1 0 0 0 ${x1},${y0 + 1}`} />
     </>
   )
 }
@@ -144,6 +199,31 @@ function Punt({ e }: { e: Getekend }) {
               {e.l}
             </text>
           )}
+        </>
+      )
+    case 'pion': {
+      const huid = '#c48a5c'
+      return (
+        <>
+          <ellipse cx={0.35} cy={0.65} rx={2.6} ry={1.55} fill="#000" opacity={0.2} />
+          <ellipse cy={0.35} rx={2.5} ry={1.45} fill={k} stroke="#fff" strokeWidth={0.3} />
+          <circle cy={-0.15} r={1.2} fill={huid} stroke="#fff" strokeWidth={0.25} />
+          <path d="M-1.05,-0.45 Q0,-1.75 1.05,-0.45 Q0,-0.95 -1.05,-0.45 Z" fill="#5b3a22" />
+          {e.l && (
+            <text y={2.85} textAnchor="middle" fontFamily={LETTER} fontWeight={700} fontSize={1.5} fill="#fff" stroke="rgba(0,0,0,.5)" strokeWidth={0.3} paintOrder="stroke" transform={e.r ? `rotate(${-e.r})` : undefined}>
+              {e.l}
+            </text>
+          )}
+        </>
+      )
+    }
+    case 'scheids':
+      return (
+        <>
+          {schaduw(2.6, 0.9, 2.6)}
+          <path d={SHIRT} fill={k} stroke={rand} strokeWidth={0.28} strokeLinejoin="round" />
+          <path d="M-1.2,-2 L-1.2,2.45 M0,-1.75 L0,2.45 M1.2,-2 L1.2,2.45 M-2.4,-1.55 L-2.75,0 M2.4,-1.55 L2.75,0" stroke="#18181b" strokeWidth={0.42} />
+          <rect x={0.45} y={-1.25} width={0.75} height={1} rx={0.1} fill="#dc2626" stroke="#fff" strokeWidth={0.1} />
         </>
       )
     case 'trainer':
@@ -201,6 +281,32 @@ function Punt({ e }: { e: Getekend }) {
           <rect x={-0.3} y={-0.6} width={0.6} height={0.6} fill="#fff" opacity={0.9} />
         </>
       )
+    case 'stok':
+      return (
+        <>
+          <line x1={-2.7} y1={0.35} x2={2.7} y2={0.35} stroke="#000" strokeOpacity={0.2} strokeWidth={0.5} />
+          <circle cx={-2.7} r={0.75} fill="#dc2626" stroke="#7f1d1d" strokeWidth={0.12} />
+          <circle cx={2.7} r={0.75} fill="#dc2626" stroke="#7f1d1d" strokeWidth={0.12} />
+          <line x1={-2.7} x2={2.7} y1={0} y2={0} stroke={k} strokeWidth={0.45} strokeLinecap="round" />
+          <circle cx={-2.7} r={0.25} fill="#7f1d1d" />
+          <circle cx={2.7} r={0.25} fill="#7f1d1d" />
+        </>
+      )
+    case 'boog':
+      return (
+        <>
+          <path d="M-1.9,1.2 A1.9,2.1 0 0 1 1.9,1.2" fill="none" stroke={k} strokeWidth={0.42} strokeLinecap="round" />
+          <path d="M-2.3,1.2 L-1.5,1.2 M1.5,1.2 L2.3,1.2" stroke={rand} strokeWidth={0.35} strokeLinecap="round" />
+        </>
+      )
+    case 'hesje':
+      return (
+        <>
+          <path d="M-1.3,-2 L-0.55,-2.1 Q0,-1.2 0.55,-2.1 L1.3,-2 L1.6,-0.9 L1.45,2.1 L-1.45,2.1 L-1.6,-0.9 Z" fill="#000" opacity={0.2} transform="translate(0.3,0.3)" />
+          <path d="M-1.3,-2 L-0.55,-2.1 Q0,-1.2 0.55,-2.1 L1.3,-2 L1.6,-0.9 L1.45,2.1 L-1.45,2.1 L-1.6,-0.9 Z" fill={k} stroke={rand} strokeWidth={0.15} strokeLinejoin="round" />
+          <path d="M-1.1,0.3 L1.1,0.3" stroke="#fff" strokeOpacity={0.5} strokeWidth={0.2} />
+        </>
+      )
     case 'ladder':
       return (
         <g stroke={k} strokeLinecap="round">
@@ -245,6 +351,32 @@ function Punt({ e }: { e: Getekend }) {
         </>
       )
     }
+    case 'doelfront':
+      return (
+        <>
+          <ellipse cx={0} cy={2.35} rx={6.6} ry={0.5} fill="#000" opacity={0.2} />
+          <g stroke="#fff" strokeWidth={0.07} opacity={0.6}>
+            {Array.from({ length: 16 }, (_, i) => <line key={`v${i}`} x1={-5.6 + i * 0.75} y1={-1.6} x2={-6.2 + i * 0.83} y2={2.2} />)}
+            {Array.from({ length: 5 }, (_, i) => <line key={`h${i}`} x1={-6} y1={-1.6 + i * 0.95} x2={6} y2={-1.6 + i * 0.95} />)}
+          </g>
+          <path d="M-6,2.2 L-6,-2.2 L6,-2.2 L6,2.2" fill="none" stroke="#fff" strokeWidth={0.55} strokeLinejoin="round" />
+          <path d="M-6,-2.2 L-5.4,-1.6 L5.4,-1.6 L6,-2.2" fill="none" stroke="#fff" strokeWidth={0.18} opacity={0.8} />
+          <line x1={-6.4} y1={2.2} x2={6.4} y2={2.2} stroke="#fff" strokeWidth={0.2} />
+        </>
+      )
+    case 'popup':
+      return (
+        <>
+          <ellipse cx={0.3} cy={1.6} rx={3.3} ry={0.5} fill="#000" opacity={0.2} />
+          <path d="M-3,1.5 A3,2.9 0 0 1 3,1.5 Z" fill="#fff" fillOpacity={0.18} />
+          <g stroke="#fff" strokeWidth={0.07} opacity={0.6} fill="none">
+            {[-2, -1, 0, 1, 2].map((x) => <line key={x} x1={x} y1={1.5} x2={x * 0.92} y2={-Math.sqrt(Math.max(0, 9 - x * x)) * 0.95 + 1.5} />)}
+            <path d="M-2.6,0.3 L2.6,0.3 M-1.9,-0.6 L1.9,-0.6" />
+          </g>
+          <path d="M-3,1.5 A3,2.9 0 0 1 3,1.5" fill="none" stroke={k} strokeWidth={0.45} strokeLinecap="round" />
+          <line x1={-3.3} y1={1.5} x2={3.3} y2={1.5} stroke="#18181b" strokeWidth={0.25} strokeLinecap="round" />
+        </>
+      )
     case 'tekst':
       return (
         <text
@@ -436,7 +568,7 @@ export function Icoon({ t, k }: { t: Element['t']; k?: Element['k'] }) {
       : v === 'vlak'
         ? { id: 'i', t, k, x: -3.3, y: -2.6, x2: 3.3, y2: 2.6, zicht: 1 }
         : { id: 'i', t, k, x: 0, y: 0, zicht: 1, l: t === 'tekst' ? 'Aa' : undefined }
-  const schaal = t === 'ladder' ? 0.45 : t === 'doel' ? 0.55 : t === 'hoepel' ? 1.1 : t === 'tekst' ? 1.1 : 1
+  const schaal = t === 'ladder' ? 0.45 : t === 'doel' ? 0.55 : t === 'doelfront' ? 0.55 : t === 'stok' ? 0.7 : t === 'tekst' ? 1.1 : 1
   return (
     <svg viewBox="-4.2 -4.2 8.4 8.4" className="h-6 w-6 shrink-0 rounded bg-[#3c9a4a]" aria-hidden="true">
       <g transform={`scale(${schaal})`}>

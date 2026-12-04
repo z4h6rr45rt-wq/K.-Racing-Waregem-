@@ -42,14 +42,16 @@ Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
 - **Aanwezigheden:** per speler aanwezig, afwezig, verontschuldigd of blessure. Spelers die in het medisch luik *niet beschikbaar* staan, worden aangeduid en met *Rest aanwezig* automatisch op blessure gezet. Blessures tellen niet mee in het percentage.
 - **Oefeningenbibliotheek:** oefeningen met categorie, leeftijden, duur, materiaal, doel, beschrijving, coachingspunten en een schets. Met *Kopie maken* neem je een bestaande oefening over om ze aan te passen (de kopie is een concept).
 - **Tekentool:**
-  - Veld: heel veld, half veld of een zone zonder lijnen.
-  - Spelers in hesjes (8 kleuren, met nummer of letter), keeper, trainer.
-  - Materiaal: bal, kegel, hoedje, hoepel, slalompaal, loopladder, horde, pop (muur), doel, minidoel. Ladder, horde, pop en doelen kan je draaien.
+  - Veld: heel veld, heel veld met zones (positiespel), half veld, kwart veld (zone voor doel) of gras zonder lijnen.
+  - Spelers: shirts in 8 hesjeskleuren (met nummer of letter), speler in bovenaanzicht, keeper, trainer, scheidsrechter.
+  - Opstelling plaatsen: 11 tegen 11 (4-3-3, 4-4-2, 3-5-2), 8 tegen 8 (1-3-3-1) of 5 tegen 5 (1-2-1-1), per ploeg in een kleur; nog eens klikken zet de tegenstander.
+  - Materiaal: bal, kegel, hoedje, hoepel, slalompaal, stok op hoedjes, boogje, loopladder, horde, pop (muur), hesje op de grond.
+  - Doelen: doel (boven- en vooraanzicht), minidoel, pop-up doel. Materiaal en doelen kan je draaien.
   - Lijnen: pass, loopactie (streepjes), dribbel (golflijn), schot, lijn, stippellijn. Elke lijn kan je buigen met de middelste greep.
   - Zones (rechthoek of cirkel, met naam) en tekst.
   - Selecteren, verslepen, dupliceren (Ctrl+D), verwijderen (Delete), verschuiven met de pijltjes, ongedaan maken en opnieuw (Ctrl+Z, Ctrl+Y).
 - **Animaties:** een schets heeft één of meer stappen. Met *+ Stap* maak je een volgende stap en sleep je spelers en bal naar hun nieuwe plaats; de app toont met een stippellijn waar ze vandaan komen. Wat je in een latere stap toevoegt (bv. een pass), verschijnt pas vanaf die stap en tekent zich tijdens het afspelen. Per stap kies je de duur van de overgang. Stappen kan je toevoegen, wijzigen en verwijderen; alles wordt bewaard met de oefening.
-- **Afspelen en delen:** afspelen (ook trager of sneller, herhalen), per stap bladeren, volledig scherm (voor tablet of tv in de kleedkamer). *Afbeelding* geeft een PNG, *Video* een MP4 (of WebM in Firefox) met het clublogo en de titel. *Delen* opent op gsm of tablet het deelmenu (WhatsApp, mail, Teams...); op een computer wordt het bestand gedownload. In de bibliotheek en op de trainingsfiche tonen animaties de looplijnen; op de fiche speel je ze af met ▶.
+- **Afspelen en delen:** afspelen (ook trager of sneller, herhalen), per stap bladeren, 3D-weergave, volledig scherm (voor tablet of tv in de kleedkamer). *Afbeelding* geeft een PNG, *Video* een MP4 (of WebM in Firefox) met het clublogo en de titel. *Delen* opent op gsm of tablet het deelmenu (WhatsApp, mail, Teams...); op een computer wordt het bestand gedownload. In de bibliotheek en op de trainingsfiche tonen animaties de looplijnen; op de fiche speel je ze af met ▶.
 - Oude schetsen worden automatisch omgezet.
 - **Wie mag wat (rechtenmatrix, module *Trainingsmanagement*):**
 

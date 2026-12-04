@@ -5,6 +5,8 @@ import {
   KLEUREN,
   KLEURNAMEN,
   MAX_STAPPEN,
+  OPSTELLINGEN,
+  opstelling,
   SCHETS_B,
   SCHETS_H,
   STAP_DUUR,
@@ -48,7 +50,8 @@ const klein = 'px-2 py-1 text-xs'
 // Halve breedte en hoogte om een element te raken (in eigen assen)
 const RAAK: Partial<Record<ElementType, [number, number]>> = {
   speler: [3.2, 2.7], keeper: [3.2, 2.7], trainer: [2.2, 2.2], bal: [1.5, 1.5], kegel: [1.9, 2.3], hoedje: [1.5, 1.2],
-  hoepel: [2.9, 2.9], paal: [1.2, 3.4], ladder: [7.2, 1.9], horde: [2.6, 1.3], pop: [1.7, 3.3], doel: [1.5, 6.2], minidoel: [1, 2.8],
+  hoepel: [2.9, 2.9], paal: [1.2, 3.4], pion: [2.6, 1.9], scheids: [3.2, 2.7], stok: [3.5, 1], boog: [2.3, 1.8], hesje: [1.7, 2.2],
+  doelfront: [6.4, 2.5], popup: [3.3, 2], ladder: [7.2, 1.9], horde: [2.6, 1.3], pop: [1.7, 3.3], doel: [1.5, 6.2], minidoel: [1, 2.8],
 }
 function raakt(e: Getekend, p: Punt): boolean {
   const v = vorm(e.t)
@@ -86,6 +89,9 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
   const [nieuw, setNieuw] = useState<Element | null>(null)
   const [kleurKeuze, setKleurKeuze] = useState<Partial<Record<ElementType, Kleur>>>({})
   const voorbeeld = useAnimatie(waarde, { lus: false, snelheid: 1 })
+  const [systeem, setSysteem] = useState(Object.keys(OPSTELLINGEN)[0])
+  const [ploegKleur, setPloegKleur] = useState<Kleur>('rood')
+  const [kant, setKant] = useState<'a' | 'b'>('a')
 
   const stap = Math.min(k, waarde.stappen.length - 1)
   const stand = standOp(waarde, stap)
@@ -335,6 +341,37 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
             </div>
           </div>
         )}
+
+        <div className="space-y-1.5 rounded-md border border-rand p-2">
+          <p className="text-[11px] font-semibold tracking-wide text-gedempt uppercase">Opstelling</p>
+          <select aria-label="Systeem" value={systeem} onChange={(e) => setSysteem(e.target.value)} className="veld py-1 text-xs">
+            {Object.keys(OPSTELLINGEN).map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <div className="flex gap-1">
+            <select aria-label="Ploegkleur" value={ploegKleur} onChange={(e) => setPloegKleur(e.target.value as Kleur)} className="veld py-1 text-xs">
+              {KLEURNAMEN.map((x) => <option key={x}>{x}</option>)}
+            </select>
+            <select aria-label="Kant" value={kant} onChange={(e) => setKant(e.target.value as 'a' | 'b')} className="veld py-1 text-xs">
+              <option value="a">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'onder' : 'links'}</option>
+              <option value="b">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'boven' : 'rechts'}</option>
+            </select>
+          </div>
+          <Knop
+            type="button"
+            variant="secundair"
+            className={cn(klein, 'w-full')}
+            onClick={() => {
+              let s = waarde
+              for (const el of opstelling(waarde.veld, systeem, kant, ploegKleur)) s = voegToe(s, stap, el)
+              zet(s)
+              setSel(null)
+              setKant(kant === 'a' ? 'b' : 'a')
+              setPloegKleur(ploegKleur === 'rood' ? 'blauw' : 'rood')
+            }}
+          >
+            Opstelling plaatsen
+          </Knop>
+        </div>
 
         {gekozen && def && (
           <div className="space-y-2 rounded-md border border-rand p-2 text-xs" aria-label="Eigenschappen">

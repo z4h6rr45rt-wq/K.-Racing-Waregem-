@@ -23,8 +23,9 @@ export type Kleur = keyof typeof KLEUREN
 export const KLEURNAMEN = Object.keys(KLEUREN) as Kleur[]
 
 export const ELEMENT_TYPES = [
-  'speler', 'keeper', 'trainer',
-  'bal', 'kegel', 'hoedje', 'hoepel', 'paal', 'ladder', 'horde', 'pop', 'doel', 'minidoel',
+  'speler', 'pion', 'keeper', 'trainer', 'scheids',
+  'bal', 'kegel', 'hoedje', 'hoepel', 'paal', 'stok', 'boog', 'ladder', 'horde', 'pop', 'hesje',
+  'doel', 'doelfront', 'minidoel', 'popup',
   'pass', 'loop', 'dribbel', 'schot', 'lijn', 'stippel',
   'zone', 'cirkel', 'tekst',
 ] as const
@@ -34,6 +35,8 @@ export type Vorm = 'punt' | 'lijn' | 'vlak'
 type Def = { naam: string; vorm: Vorm; groep: string; kleur?: Kleur; label?: boolean; draai?: boolean; pijl?: boolean }
 export const ELEMENTEN: Record<ElementType, Def> = {
   speler: { naam: 'Speler', vorm: 'punt', groep: 'Spelers', kleur: 'rood', label: true },
+  pion: { naam: 'Speler (bovenaanzicht)', vorm: 'punt', groep: 'Spelers', kleur: 'blauw', label: true, draai: true },
+  scheids: { naam: 'Scheidsrechter', vorm: 'punt', groep: 'Spelers', kleur: 'geel' },
   keeper: { naam: 'Keeper', vorm: 'punt', groep: 'Spelers', kleur: 'groen', label: true },
   trainer: { naam: 'Trainer', vorm: 'punt', groep: 'Spelers', kleur: 'zwart', label: true },
   bal: { naam: 'Bal', vorm: 'punt', groep: 'Materiaal' },
@@ -41,11 +44,16 @@ export const ELEMENTEN: Record<ElementType, Def> = {
   hoedje: { naam: 'Hoedje', vorm: 'punt', groep: 'Materiaal', kleur: 'geel' },
   hoepel: { naam: 'Hoepel', vorm: 'punt', groep: 'Materiaal', kleur: 'blauw' },
   paal: { naam: 'Slalompaal', vorm: 'punt', groep: 'Materiaal', kleur: 'geel' },
+  stok: { naam: 'Stok op hoedjes', vorm: 'punt', groep: 'Materiaal', kleur: 'geel', draai: true },
+  boog: { naam: 'Boogje', vorm: 'punt', groep: 'Materiaal', kleur: 'geel', draai: true },
+  hesje: { naam: 'Hesje (op de grond)', vorm: 'punt', groep: 'Materiaal', kleur: 'oranje', draai: true },
   ladder: { naam: 'Loopladder', vorm: 'punt', groep: 'Materiaal', kleur: 'geel', draai: true },
   horde: { naam: 'Horde', vorm: 'punt', groep: 'Materiaal', kleur: 'oranje', draai: true },
   pop: { naam: 'Pop (muur)', vorm: 'punt', groep: 'Materiaal', kleur: 'blauw', draai: true },
-  doel: { naam: 'Doel', vorm: 'punt', groep: 'Materiaal', draai: true },
-  minidoel: { naam: 'Minidoel', vorm: 'punt', groep: 'Materiaal', draai: true },
+  doel: { naam: 'Doel (bovenaanzicht)', vorm: 'punt', groep: 'Doelen', draai: true },
+  minidoel: { naam: 'Minidoel', vorm: 'punt', groep: 'Doelen', draai: true },
+  doelfront: { naam: 'Doel (vooraanzicht)', vorm: 'punt', groep: 'Doelen', draai: true },
+  popup: { naam: 'Pop-up doel', vorm: 'punt', groep: 'Doelen', kleur: 'geel', draai: true },
   pass: { naam: 'Pass', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit', pijl: true },
   loop: { naam: 'Loopactie', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit', pijl: true },
   dribbel: { naam: 'Dribbel', vorm: 'lijn', groep: 'Lijnen', kleur: 'wit', pijl: true },
@@ -58,7 +66,13 @@ export const ELEMENTEN: Record<ElementType, Def> = {
 }
 export const vorm = (t: ElementType) => ELEMENTEN[t].vorm
 
-export const VELDEN = { heel: 'Heel veld', half: 'Half veld', zone: 'Zone (zonder lijnen)' } as const
+export const VELDEN = {
+  heel: 'Heel veld',
+  zones: 'Heel veld met zones',
+  half: 'Half veld',
+  kwart: 'Kwart veld (zone voor doel)',
+  zone: 'Gras zonder lijnen',
+} as const
 export type Veld = keyof typeof VELDEN
 
 /** Plaats van een element. Lijn: van (x,y) naar (x2,y2), bocht (bx,by) t.o.v. het midden. Vlak: hoeken (x,y) en (x2,y2). */
@@ -436,4 +450,42 @@ export function afstandTotLijn(e: Pos, p: Punt): number {
     min = Math.min(min, Math.hypot(q.x - p.x, q.y - p.y))
   }
   return min
+}
+
+// ------------------------------------------------------------- opstellingen
+
+/** Posities: diepte (0 = eigen doel, 1 = middenlijn) en breedte (0-1), rugnummer */
+export const OPSTELLINGEN: Record<string, [number, number, string][]> = {
+  '11 tegen 11: 4-3-3': [[0.03, 0.5, '1'], [0.3, 0.88, '2'], [0.24, 0.63, '4'], [0.24, 0.37, '5'], [0.3, 0.12, '3'], [0.52, 0.5, '6'], [0.64, 0.72, '8'], [0.64, 0.28, '10'], [0.9, 0.86, '7'], [0.94, 0.5, '9'], [0.9, 0.14, '11']],
+  '11 tegen 11: 4-4-2': [[0.03, 0.5, '1'], [0.3, 0.88, '2'], [0.24, 0.63, '4'], [0.24, 0.37, '5'], [0.3, 0.12, '3'], [0.6, 0.88, '7'], [0.56, 0.62, '6'], [0.56, 0.38, '8'], [0.6, 0.12, '11'], [0.92, 0.62, '9'], [0.92, 0.38, '10']],
+  '11 tegen 11: 3-5-2': [[0.03, 0.5, '1'], [0.25, 0.75, '4'], [0.22, 0.5, '5'], [0.25, 0.25, '3'], [0.58, 0.92, '2'], [0.5, 0.5, '6'], [0.62, 0.7, '8'], [0.62, 0.3, '10'], [0.58, 0.08, '11'], [0.92, 0.62, '9'], [0.92, 0.38, '7']],
+  '8 tegen 8: 1-3-3-1': [[0.03, 0.5, '1'], [0.3, 0.8, '2'], [0.26, 0.5, '4'], [0.3, 0.2, '3'], [0.62, 0.82, '7'], [0.56, 0.5, '6'], [0.62, 0.18, '8'], [0.92, 0.5, '9']],
+  '5 tegen 5: 1-2-1-1': [[0.03, 0.5, '1'], [0.35, 0.72, '2'], [0.35, 0.28, '3'], [0.62, 0.5, '6'], [0.92, 0.5, '9']],
+}
+
+/** Spelers van een opstelling op het veld; kant 'a' = links (of onder bij half/kwart veld) */
+export function opstelling(veld: Veld, systeem: string, kant: 'a' | 'b', kleur: Kleur): Element[] {
+  const pos = OPSTELLINGEN[systeem] ?? []
+  return pos.map(([d, b, nr], i) => {
+    let x: number
+    let y: number
+    if (veld === 'half' || veld === 'kwart') {
+      // doel boven: ploeg a verdedigt onder, ploeg b het doel boven
+      const diep = kant === 'b' ? 5 + d * 50 : 59 - d * 50
+      x = 15 + b * 70
+      y = diep
+    } else {
+      x = kant === 'a' ? 4 + d * 44 : 96 - d * 44
+      y = 5 + (kant === 'a' ? b : 1 - b) * 54
+    }
+    const keeper = i === 0
+    return {
+      id: nieuweId(),
+      t: keeper ? 'keeper' : 'speler',
+      x: klem(x, 0, SCHETS_B),
+      y: klem(y, 0, SCHETS_H),
+      l: nr,
+      ...(keeper ? { k: kleur === 'groen' ? 'zwart' : 'groen' } : { k: kleur }),
+    } as Element
+  })
 }
