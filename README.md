@@ -230,6 +230,14 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - Inhoud van de eigen sportieve jaarplannen (periodes) wordt per periode en onderdeel ingevoerd in het jaarplan.
 - De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
 
+## Huisstijl en gsm
+
+- **Op de computer** een rustige, lichte look ("trainersschrift"): papierkleurige achtergrond, witte kaarten met een fijne rand, Inter voor tekst en Barlow Condensed voor titels. De lettertypes zitten in de app zelf (geen Google Fonts), dus er gaat geen bezoekersinfo naar derden.
+- **Op de gsm** staat het hoofdmenu onderaan (Vandaag, Kalender, Trainingen, Oefeningen, Meer). Het startscherm **Vandaag** toont de eerstvolgende training van je team met de focus uit het jaarplan, het aantal beschikbare spelers en snelkoppelingen naar aanwezigheden, de fiche en de tekentool.
+- **Veldmodus** (`Training starten`): de training blok per blok, groot en donker, met de schets, de duur, de coaching uit de oefening en de minuut waarop het blok start.
+- **Aanwezigheden**: tik op een speler om de status te wisselen (aanwezig, afwezig, verontschuldigd, blessure).
+- Donkere vlakken gebruiken we enkel voor de training van vandaag, de tekentool en de veldmodus.
+
 ## Volgende stappen
 
 1. De M365-beheerder registreert de app en zet `VITE_CLIENT_ID` in GitHub. Daarna volgen de inrichting en de mappenrechten, en een eerste test met fictieve gegevens.

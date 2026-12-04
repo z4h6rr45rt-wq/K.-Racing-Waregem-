@@ -1,25 +1,26 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800.css";
 
-/* Huisstijl K. Racing Waregem: rood en geel */
+/*
+ * Huisstijl K. Racing Waregem: rustig en licht (gebroken wit, zwarte inkt),
+ * rood voor wat telt, geel als markeerstift. Donker (inkt) enkel voor de
+ * kaart van vandaag, de tekentool en de veldmodus.
+ */
 :root {
   --rood: #c8102e;
   --rood-donker: #9b0c23;
   --geel: #ffd100;
-  --achtergrond: #f6f6f7;
+  --achtergrond: #faf8f3;
   --kaart: #ffffff;
-  --tekst: #18181b;
-  --gedempt: #63636b;
-  --rand: #e4e4e7;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --achtergrond: #111113;
-    --kaart: #1b1b1f;
-    --tekst: #f2f2f3;
-    --gedempt: #a1a1aa;
-    --rand: #2e2e33;
-  }
+  --tekst: #16161a;
+  --gedempt: #5e5e66;
+  --rand: #e6e2d8;
+  --inkt: #16161a;
+  --inkt-2: #222228;
+  --papier: #f3efe5;
 }
 
 @theme inline {
@@ -31,7 +32,11 @@
   --color-tekst: var(--tekst);
   --color-gedempt: var(--gedempt);
   --color-rand: var(--rand);
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-inkt: var(--inkt);
+  --color-inkt-2: var(--inkt-2);
+  --color-papier: var(--papier);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-kop: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
 }
 
 body {
@@ -41,7 +46,7 @@ body {
 }
 
 .veld {
-  @apply w-full rounded-md border border-rand bg-kaart px-3 py-2 text-sm outline-none focus:border-rood focus:ring-2 focus:ring-rood/20 disabled:opacity-60;
+  @apply w-full rounded-xl border border-rand bg-kaart px-3 py-2 text-sm outline-none focus:border-inkt focus:ring-2 focus:ring-inkt/10 disabled:opacity-60;
 }
 .label {
   @apply mb-1 block text-sm font-medium;
@@ -50,7 +55,7 @@ body {
   @apply w-full text-left text-sm;
 }
 .tabel th {
-  @apply border-b border-rand px-3 py-2 font-semibold text-gedempt;
+  @apply border-b border-rand px-3 py-2.5 text-xs font-semibold tracking-wide text-gedempt uppercase;
 }
 .tabel td {
   @apply border-b border-rand px-3 py-2 align-top;

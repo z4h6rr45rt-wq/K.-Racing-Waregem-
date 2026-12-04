@@ -49,3 +49,6 @@ E47;Trainingsfiche downloaden als PDF en afdrukken;gebruiker;Trainingsmanagement
 E48;Leerplan Voetbal Vlaanderen (Excel) importeren als leerdoelen met Basics en Teamtactics;gebruiker;Opleidingsplan;2;getest;opleiding.test.ts, e2e opleidingsplan (testbestand), echt bestand handmatig (105 leerdoelen)
 E49;Trainer kiest per onderdeel leerdoelen uit de leerlijn op de trainingsfiche (ook in de PDF);gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan
 E50;Tekentool rechtstreeks openen vanuit de trainingsfiche, oefening meteen in de training;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan
+E51;Nieuwe huisstijl: rustig op de computer, gsm-eerst met menu onderaan en startscherm Vandaag;gebruiker;Algemeen;2;getest;e2e (alle schermen), screenshots computer en gsm
+E52;Veldmodus: training blok per blok op de gsm met schets en coaching;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement
+E53;Aanwezigheden invullen door op een speler te tikken;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement

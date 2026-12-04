@@ -1,8 +1,11 @@
+import { TrainingVeld } from './paginas/training/Veld'
 import { Leerlijnen } from './paginas/opleiding/Leerlijnen'
 import { JaarplanDetail, Jaarplannen } from './paginas/opleiding/Jaarplannen'
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useSessie } from './sessie'
 import { Logo, cn } from './ui'
+import { useState } from 'react'
+import { Icoon, MODULE_ICOON } from './iconen'
 import { config } from './config'
 import { Start } from './paginas/Start'
 import { Spelers, SpelerDetail } from './paginas/Spelers'
@@ -32,74 +35,127 @@ export function App() {
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
+  const actief = modules.filter((m) => m.actief && routes[m.code]?.ok)
+  const [meer, setMeer] = useState(false)
   const linkKlas = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium',
-      isActive ? 'bg-geel text-zinc-900' : 'hover:bg-white/10',
+      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm whitespace-nowrap',
+      isActive ? 'bg-inkt font-semibold text-white' : 'font-medium text-[#3d3d44] hover:bg-papier',
     )
-  const nr = (n: number | null) => <span className="w-5 shrink-0 text-xs opacity-70">{String(n).padStart(2, '0')}</span>
+  const menu = (
+    <nav aria-label="Modules" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
+      {actief.map((m) => (
+        <NavLink key={m.code} to={routes[m.code].naar} end={routes[m.code].naar === '/'} className={linkKlas} onClick={() => setMeer(false)}>
+          <Icoon naam={MODULE_ICOON[m.code] ?? 'module'} grootte={18} />
+          <span>{m.naam}</span>
+        </NavLink>
+      ))}
+      {admin && (
+        <NavLink
+          to="/admin"
+          onClick={() => setMeer(false)}
+          // Seizoenen en teams hoort bij Clubadministratie: dan enkel die markeren
+          className={({ isActive }) => linkKlas({ isActive: isActive && !window.location.hash.startsWith('#/admin/structuur') })}
+        >
+          <Icoon naam="instellingen" grootte={18} />
+          <span>Administration Center</span>
+        </NavLink>
+      )}
+      {modules.some((m) => !m.actief) && (
+        <details className="mt-4 px-3 text-xs text-gedempt">
+          <summary className="cursor-pointer py-1 font-semibold tracking-wide uppercase">Volgt later ({modules.filter((m) => !m.actief).length})</summary>
+          <ul className="mt-1 space-y-1">
+            {modules
+              .filter((m) => !m.actief)
+              .map((m) => (
+                <li key={m.code} className="flex justify-between gap-2" title={`${m.naam}: volgt in fase ${m.fase}`}>
+                  <span className="truncate">{m.naam}</span>
+                  <span className="shrink-0">fase {m.fase}</span>
+                </li>
+              ))}
+          </ul>
+        </details>
+      )}
+    </nav>
+  )
+  const gebruiker = (
+    <div className="shrink-0 border-t border-rand px-5 py-4 text-xs">
+      <div className="font-semibold">{s.persoon.voornaam} {s.persoon.achternaam}</div>
+      <div className="truncate text-gedempt">{s.email}</div>
+      {config.demo && <div className="mt-1 inline-block rounded-full bg-geel px-2 py-0.5 font-semibold text-inkt">Demomodus</div>}
+      <button onClick={s.afmelden} className="mt-3 flex items-center gap-1.5 rounded-lg border border-rand px-2.5 py-1.5 font-medium hover:border-inkt">
+        <Icoon naam="afmelden" grootte={14} /> Afmelden
+      </button>
+    </div>
+  )
+  // Menubalk onderaan op de gsm: de vaakst gebruikte onderdelen
+  const tabs = [
+    { naar: '/', naam: 'Vandaag', icoon: 'vandaag' as const, ok: true },
+    { naar: '/planning', naam: 'Kalender', icoon: 'kalender' as const, ok: actief.some((m) => m.code === 'planning') },
+    { naar: '/training', naam: 'Trainingen', icoon: 'training' as const, ok: actief.some((m) => m.code === 'training') },
+    { naar: '/training/oefeningen', naam: 'Oefeningen', icoon: 'oefeningen' as const, ok: actief.some((m) => m.code === 'training') },
+    { naar: '/spelers', naam: 'Spelers', icoon: 'spelers' as const, ok: actief.some((m) => m.code === 'spelers') },
+  ]
+    .filter((t) => t.ok)
+    .slice(0, 4)
 
   return (
     <HashRouter>
       <div className="flex min-h-screen flex-col md:flex-row">
-        <aside className="niet-afdrukken flex shrink-0 flex-col bg-rood text-white md:sticky md:top-0 md:h-screen md:w-64">
-          <NavLink to="/" className="flex items-center gap-3 px-5 py-4">
-            <Logo />
+        <aside className="niet-afdrukken hidden shrink-0 flex-col border-r border-rand bg-achtergrond md:sticky md:top-0 md:flex md:h-screen md:w-64">
+          <NavLink to="/" className="flex items-center gap-3 px-5 pt-6 pb-5">
+            <Logo grootte={26} />
             <div>
-              <div className="font-extrabold leading-tight tracking-tight">K. Racing Waregem</div>
-              <div className="text-[11px] text-white/75">1 club, 1 DNA</div>
+              <div className="font-kop text-xl leading-none font-extrabold">K. Racing Waregem</div>
+              <div className="mt-0.5 text-xs text-gedempt">1 club, 1 DNA</div>
             </div>
           </NavLink>
-          <nav aria-label="Modules" className="flex min-h-0 gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-visible">
-            <div className="hidden px-3 pb-1 text-[11px] uppercase tracking-wide text-white/60 md:block">Modules</div>
-            {modules
-              .filter((m) => m.actief && routes[m.code]?.ok)
-              .map((m) => (
-                <NavLink key={m.code} to={routes[m.code].naar} end={routes[m.code].naar === '/'} className={linkKlas}>
-                  {nr(m.nummer)}
-                  <span>{m.naam}</span>
-                </NavLink>
-              ))}
-            {admin && (
-              <NavLink
-                to="/admin"
-                // Seizoenen en teams hoort bij Clubadministratie: dan enkel die markeren
-                className={({ isActive }) => linkKlas({ isActive: isActive && !window.location.hash.startsWith('#/admin/structuur') })}
-              >
-                <span className="w-5 shrink-0 text-xs opacity-70">⚙</span>
-                <span>Administration Center</span>
-              </NavLink>
-            )}
-            <div className="hidden px-3 pb-1 pt-4 text-[11px] uppercase tracking-wide text-white/60 md:block">Volgt later</div>
-            {modules
-              .filter((m) => !m.actief)
-              .map((m) => (
-                <div
-                  key={m.code}
-                  title={`${m.naam}: volgt in fase ${m.fase}`}
-                  className="hidden items-center gap-2 px-3 py-1 text-xs text-white/55 md:flex"
-                >
-                  {nr(m.nummer)}
-                  <span className="truncate">{m.naam}</span>
-                  <span className="ml-auto shrink-0 text-[10px]">fase {m.fase}</span>
-                </div>
-              ))}
-          </nav>
-          <div className="hidden shrink-0 border-t border-white/15 px-5 py-4 text-xs md:block">
-            <div className="font-semibold">{s.persoon.voornaam} {s.persoon.achternaam}</div>
-            <div className="truncate text-white/70">{s.email}</div>
-            {config.demo && <div className="mt-1 font-semibold text-geel">Demomodus</div>}
-            <button onClick={s.afmelden} className="mt-3 rounded border border-white/40 px-2 py-1 hover:bg-white hover:text-rood">
-              Afmelden
-            </button>
-          </div>
+          {menu}
+          {gebruiker}
         </aside>
-        <main className="min-w-0 flex-1 p-5 md:p-8">
+
+        {/* Gsm: kop bovenaan, menubalk onderaan, "Meer" opent het volledige menu */}
+        <header className="niet-afdrukken flex items-center gap-3 px-4 pt-4 md:hidden">
+          <NavLink to="/" className="flex items-center gap-2.5">
+            <Logo grootte={20} />
+            <span className="font-kop text-lg leading-none font-extrabold">K. Racing Waregem</span>
+          </NavLink>
           {config.demo && (
-            <div className="mb-4 rounded-md border border-geel bg-geel/15 px-4 py-2 text-xs md:hidden">
-              Demomodus · {s.email} · <button onClick={s.afmelden} className="font-semibold text-rood">wissel</button>
-            </div>
+            <button onClick={s.afmelden} className="ml-auto rounded-full bg-geel px-2.5 py-1 text-[11px] font-semibold text-inkt">
+              Demo · wissel
+            </button>
           )}
+        </header>
+        <nav aria-label="Hoofdmenu" className="niet-afdrukken fixed inset-x-0 bottom-0 z-40 grid border-t border-rand bg-kaart pb-[env(safe-area-inset-bottom)] md:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+          {tabs.map((t) => (
+            <NavLink
+              key={t.naar}
+              to={t.naar}
+              end
+              onClick={() => setMeer(false)}
+              className={({ isActive }) => cn('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', isActive && !meer ? 'text-rood' : 'text-gedempt')}
+            >
+              <Icoon naam={t.icoon} grootte={22} />
+              {t.naam}
+            </NavLink>
+          ))}
+          <button onClick={() => setMeer(!meer)} aria-expanded={meer} className={cn('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', meer ? 'text-rood' : 'text-gedempt')}>
+            <Icoon naam="meer" grootte={22} />
+            Meer
+          </button>
+        </nav>
+        {meer && (
+          <div className="niet-afdrukken fixed inset-0 z-30 bg-inkt/40 md:hidden" onClick={() => setMeer(false)}>
+            <div className="absolute inset-x-0 bottom-16 flex max-h-[75vh] flex-col rounded-t-3xl bg-achtergrond pt-4" onClick={(e) => e.stopPropagation()}>
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-rand" />
+              {menu}
+              {gebruiker}
+            </div>
+          </div>
+        )}
+
+        <main className="min-w-0 flex-1 px-4 pt-4 pb-24 md:px-10 md:pt-8 md:pb-10">
+          <div className="mx-auto max-w-[1500px]">
           <Routes>
             <Route path="/" element={<Start />} />
             <Route path="/spelers" element={<Spelers />} />
@@ -110,6 +166,7 @@ export function App() {
             <Route path="/training/oefeningen" element={<Oefeningen />} />
             <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
             <Route path="/training/:id" element={<TrainingDetail />} />
+            <Route path="/training/:id/veld" element={<TrainingVeld />} />
             <Route path="/opleiding" element={<Leerlijnen />} />
             <Route path="/opleiding/jaarplannen" element={<Jaarplannen />} />
             <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />
@@ -127,6 +184,7 @@ export function App() {
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </div>
         </main>
       </div>
     </HashRouter>

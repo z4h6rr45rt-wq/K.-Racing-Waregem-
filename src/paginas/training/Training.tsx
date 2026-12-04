@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { dagNaam, plusDagen, type Activiteit } from '../../data/planning'
@@ -33,6 +33,7 @@ import {
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
 import { download } from './schets/export'
 import { TekenPaneel } from './TekenPaneel'
+import { Icoon } from '../../iconen'
 
 /** Welke oefeningcategorieën passen bij een onderdeel (eerst voorgesteld) */
 const CATEGORIE_PER_ONDERDEEL: Record<Onderdeel, string[]> = {
@@ -48,7 +49,7 @@ const onderdeelVoorCategorie = (c: string): Onderdeel | '' =>
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
 
 /** Recht voor alle teams van de training (bekijken of voorbereiden/aanwezigheden invullen) */
-function useTrainingRecht() {
+export function useTrainingRecht() {
   const s = useSessie()
   return {
     zien: (a: Activiteit) => a.teamIds.length > 0 && a.teamIds.some((t) => s.heeft('training', 'B', t)),
@@ -161,6 +162,18 @@ export function Trainingen() {
 
 // ------------------------------------------------------------------ detail
 
+const AANW_STIJL: Record<Aanwezigheid, string> = {
+  aanwezig: 'border-[#a7d7b8] bg-[#e7f4ec] text-[#14532d]',
+  afwezig: 'border-[#f1a9b4] bg-[#fbe4e7] text-[#8a0b20]',
+  verontschuldigd: 'border-[#c9c2b1] bg-papier text-[#3d3d44]',
+  geblesseerd: 'border-[#f0d36b] bg-[#fff4c2] text-[#5c4300]',
+}
+const AANW_KORT: Record<Aanwezigheid, string> = { aanwezig: 'aanwezig', afwezig: 'afwezig', verontschuldigd: 'verontschuldigd', geblesseerd: 'blessure' }
+const volgendeAanwezigheid = (st?: Aanwezigheid): Aanwezigheid => (st ? AANWEZIGHEID[(AANWEZIGHEID.indexOf(st) + 1) % AANWEZIGHEID.length] : 'aanwezig')
+
+/** Kleur per onderdeel voor de tijdbalk van het verloop */
+const kleurOnderdeel = (o?: string) => (o && isOnderdeel(o) ? ONDERDELEN[o].kleur : '#a8a29e')
+
 const kortTekst = (t: string, n = 95) => (t.length > n ? `${t.slice(0, n - 1)}…` : t)
 
 /** Leerdoel uit de leerlijn kiezen voor een onderdeel, eerst die van de leeftijd */
@@ -198,6 +211,8 @@ type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; l
 
 export function TrainingDetail() {
   const { id = '' } = useParams()
+  const [zoek, setZoek] = useSearchParams()
+  const plaats = useLocation()
   const s = useSessie()
   const recht = useTrainingRecht()
   const bib = bibliotheekRechten(s)
@@ -206,6 +221,13 @@ export function TrainingDetail() {
   const [pdfBezig, setPdfBezig] = useState(false)
   /** Tekentool open: nieuwe oefening (met onderdeel) of tekening van een blok aanpassen */
   const [teken, setTeken] = useState<{ onderdeel: Onderdeel | ''; blok?: number } | null>(null)
+  // Snelkoppelingen vanaf Vandaag: ?teken=1 opent de tekentool, #aanwezigheden scrolt
+  useEffect(() => {
+    if (zoek.get('teken')) {
+      setTeken({ onderdeel: '' })
+      setZoek({}, { replace: true })
+    }
+  }, [zoek, setZoek])
   const { data, fout, herlaad } = useLaden(async () => {
     const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen] = await Promise.all([
       s.repo.lijst('activiteiten', map.activiteit),
@@ -248,6 +270,9 @@ export function TrainingDetail() {
       leerdoelen: sorteerLeerdoelen(leerdoelen),
     }
   }, [s, id])
+  useEffect(() => {
+    if (data && plaats.hash === '#aanwezigheden') document.getElementById('aanwezigheden')?.scrollIntoView({ behavior: 'smooth' })
+  }, [data, plaats.hash])
   const [concept, setConcept] = useState<Plan | null>(null)
   const [statussen, setStatussen] = useState<Record<string, Aanwezigheid> | null>(null)
 
@@ -380,10 +405,10 @@ export function TrainingDetail() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link to="/training" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← Trainingen</Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="mt-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">
             {a.titel} {a.status === 'afgelast' && <Badge kleur="rood">afgelast</Badge>}
           </h1>
-          <p className="text-sm text-gedempt">
+          <p className="mt-1.5 text-sm text-gedempt">
             {dagNaam(a.datum)} {datumNl(a.datum)} · {a.start}–{a.einde} ({beschikbaar} min) · {teamNaam}
             {a.locatie ? ` · ${a.locatie}` : ''}
           </p>
@@ -391,7 +416,12 @@ export function TrainingDetail() {
         <div className="niet-afdrukken flex flex-wrap gap-2">
           {concept && <span className="self-center text-xs text-rood">Niet-opgeslagen wijzigingen staan al in de PDF.</span>}
           <Knop variant="secundair" disabled={pdfBezig} onClick={() => void pdf(true)}>Afdrukken</Knop>
-          <Knop disabled={pdfBezig} onClick={() => void pdf(false)}>{pdfBezig ? 'PDF maken...' : 'PDF downloaden'}</Knop>
+          <Knop variant="secundair" disabled={pdfBezig} onClick={() => void pdf(false)}>{pdfBezig ? 'PDF maken...' : 'PDF downloaden'}</Knop>
+          {huidig.blokken.length > 0 && (
+            <Link to={`/training/${a.id}/veld`} className="inline-flex items-center gap-2 rounded-xl bg-rood px-4 py-2 text-sm font-semibold text-white hover:bg-rood-donker">
+              Training starten <Icoon naam="pijl" grootte={16} />
+            </Link>
+          )}
         </div>
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
@@ -495,11 +525,19 @@ export function TrainingDetail() {
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Kaart>
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-semibold">Voorbereiding</h2>
+            <h2 className="text-lg font-bold">Verloop</h2>
             <span className={cn('text-sm', totaleDuur(huidig.blokken) > beschikbaar ? 'font-semibold text-rood' : 'text-gedempt')}>
-              {totaleDuur(huidig.blokken)} / {beschikbaar} min
+              {totaleDuur(huidig.blokken)} van {beschikbaar} min
             </span>
           </div>
+          {huidig.blokken.length > 0 && (
+            <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              {huidig.blokken.map((b, i) => (
+                <span key={i} title={`${b.titel} (${b.duur} min)`} style={{ flex: Math.max(1, b.duur), background: kleurOnderdeel(b.onderdeel || onderdeelVoorCategorie(oefMap.get(b.oefeningId)?.categorie ?? '')) }} />
+              ))}
+              {beschikbaar > totaleDuur(huidig.blokken) && <span className="bg-papier" style={{ flex: beschikbaar - totaleDuur(huidig.blokken) }} />}
+            </div>
+          )}
           {magInvullen ? (
             <form
               onSubmit={(e) => {
@@ -648,9 +686,9 @@ export function TrainingDetail() {
           )}
         </Kaart>
 
-        <Kaart className="h-fit">
+        <Kaart className="h-fit scroll-mt-4" id="aanwezigheden">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-semibold">Aanwezigheden</h2>
+            <h2 className="text-lg font-bold">Aanwezigheden</h2>
             <span className="text-sm text-gedempt">
               {tel.aanwezig}/{spelers.length}
               {tel.percentage != null ? ` · ${tel.percentage}%` : ''}
@@ -674,46 +712,35 @@ export function TrainingDetail() {
                   </Knop>
                 </div>
               )}
-              <ul className="divide-y divide-rand text-sm">
+              <div role="group" aria-label="Aanwezigheden per speler" className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
                 {spelers.map((p) => {
                   const st = huidigeStatus[p.id]
-                  return (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                      <span>
-                        {volledigeNaam(p)}
-                        {niet.has(p.id) && !st && <span className="ml-1 text-xs text-rood">(niet beschikbaar)</span>}
-                      </span>
-                      {magInvullen ? (
-                        <span role="group" aria-label={`Aanwezigheid ${volledigeNaam(p)}`} className="flex overflow-hidden rounded border border-rand text-xs">
-                          {AANWEZIGHEID.map((x) => (
-                            <button
-                              key={x}
-                              type="button"
-                              aria-pressed={st === x}
-                              title={x}
-                              onClick={() => setStatussen({ ...huidigeStatus, [p.id]: x })}
-                              className={cn(
-                                'px-1.5 py-0.5',
-                                st === x
-                                  ? x === 'aanwezig'
-                                    ? 'bg-emerald-600 text-white'
-                                    : x === 'afwezig'
-                                      ? 'bg-rood text-white'
-                                      : 'bg-geel text-zinc-900'
-                                  : 'text-gedempt hover:text-rood',
-                              )}
-                            >
-                              {x === 'verontschuldigd' ? 'verontsch.' : x === 'geblesseerd' ? 'blessure' : x}
-                            </button>
-                          ))}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-gedempt">{st ?? '-'}</span>
-                      )}
-                    </li>
+                  const stijl = st ? AANW_STIJL[st] : niet.has(p.id) ? 'border-[#f0d36b] bg-[#fffbea] text-[#5c4300]' : 'border-rand bg-achtergrond text-gedempt'
+                  const label = st ? AANW_KORT[st] : niet.has(p.id) ? 'niet beschikbaar' : '–'
+                  const inhoud = (
+                    <>
+                      <span className="block truncate text-sm font-semibold text-tekst">{p.voornaam}</span>
+                      <span className="block truncate text-[11px]">{p.achternaam.replace(/\s*\(fictief\)/, '')}</span>
+                      <span className="mt-1 block text-[11px] font-semibold">{label}</span>
+                    </>
+                  )
+                  return magInvullen ? (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-label={`${volledigeNaam(p)}: ${st ?? 'nog niet ingevuld'}`}
+                      title="Tik om te wisselen"
+                      onClick={() => setStatussen({ ...huidigeStatus, [p.id]: volgendeAanwezigheid(st) })}
+                      className={cn('rounded-xl border px-2.5 py-2 text-left', stijl)}
+                    >
+                      {inhoud}
+                    </button>
+                  ) : (
+                    <div key={p.id} className={cn('rounded-xl border px-2.5 py-2', stijl)}>{inhoud}</div>
                   )
                 })}
-              </ul>
+              </div>
+              {magInvullen && <p className="niet-afdrukken mt-2 text-xs text-gedempt">Tik op een speler: aanwezig, afwezig, verontschuldigd, blessure.</p>}
               {magInvullen && (
                 <Knop className="niet-afdrukken mt-3" onClick={aanwezighedenOpslaan} disabled={actie.bezig || !statussen}>
                   Aanwezigheden opslaan

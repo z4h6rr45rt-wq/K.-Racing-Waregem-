@@ -5,8 +5,8 @@ export const cn = clsx
 
 type Variant = 'primair' | 'secundair' | 'gevaar' | 'stil'
 const varianten: Record<Variant, string> = {
-  primair: 'bg-rood text-white hover:bg-rood-donker',
-  secundair: 'border border-rand bg-kaart hover:border-rood hover:text-rood',
+  primair: 'bg-rood font-semibold text-white hover:bg-rood-donker',
+  secundair: 'border border-[#d9d4c7] bg-kaart font-semibold hover:border-inkt',
   gevaar: 'border border-rood text-rood hover:bg-rood hover:text-white',
   stil: 'text-gedempt hover:text-rood',
 }
@@ -15,7 +15,7 @@ export function Knop({ variant = 'primair', className, ...props }: ComponentProp
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         varianten[variant],
         className,
       )}
@@ -25,7 +25,7 @@ export function Knop({ variant = 'primair', className, ...props }: ComponentProp
 }
 
 export function Kaart({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn('rounded-lg border border-rand bg-kaart p-5 shadow-sm', className)} {...props} />
+  return <section className={cn('rounded-2xl border border-rand bg-kaart p-5 md:p-6', className)} {...props} />
 }
 
 export function Badge({ kleur = 'grijs', children }: { kleur?: 'grijs' | 'rood' | 'geel' | 'groen'; children: ReactNode }) {
@@ -35,15 +35,15 @@ export function Badge({ kleur = 'grijs', children }: { kleur?: 'grijs' | 'rood' 
     geel: 'bg-geel/25 text-yellow-800 dark:text-geel',
     groen: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   }[kleur]
-  return <span className={cn('inline-block shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium', k)}>{children}</span>
+  return <span className={cn('inline-block shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', k)}>{children}</span>
 }
 
 export function PaginaKop({ titel, uitleg, children }: { titel: string; uitleg?: string; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold">{titel}</h1>
-        {uitleg && <p className="mt-1 text-sm text-gedempt">{uitleg}</p>}
+        <h1 className="font-kop text-4xl leading-none font-extrabold md:text-[44px]">{titel}</h1>
+        {uitleg && <p className="mt-2 max-w-3xl text-sm text-gedempt">{uitleg}</p>}
       </div>
       {children}
     </div>
@@ -56,7 +56,7 @@ export function Melding({ ok, fout }: { ok?: string | null; fout?: string | null
     <div
       role={fout ? 'alert' : 'status'}
       className={cn(
-        'mb-5 rounded-md border px-4 py-3 text-sm',
+        'mb-5 rounded-xl border px-4 py-3 text-sm',
         fout
           ? 'border-rood/40 bg-rood/10 text-rood'
           : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
