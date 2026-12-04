@@ -55,7 +55,11 @@ export function App() {
                 </NavLink>
               ))}
             {admin && (
-              <NavLink to="/admin" className={linkKlas}>
+              <NavLink
+                to="/admin"
+                // Seizoenen en teams hoort bij Clubadministratie: dan enkel die markeren
+                className={({ isActive }) => linkKlas({ isActive: isActive && !window.location.hash.startsWith('#/admin/structuur') })}
+              >
                 <span className="w-5 shrink-0 text-xs opacity-70">⚙</span>
                 <span>Administration Center</span>
               </NavLink>

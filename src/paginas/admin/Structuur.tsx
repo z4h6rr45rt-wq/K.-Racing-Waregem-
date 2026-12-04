@@ -17,6 +17,8 @@ export function Structuur() {
   const teams = s.teams.filter((t) => t.seizoenId === seizoenId)
   const lft = new Map(s.leeftijden.map((l) => [l.id, l.code]))
   const schrijf = r.clubSchrijven
+  // Verwijderen: recht Verwijderen op clubadministratie (standaard clubadministrator) of Super Administrator
+  const magVerwijderen = s.heeft('clubadministratie', 'V') || s.superAdmin
 
   const klaar = (msg: string) => {
     herlaad()
@@ -82,6 +84,47 @@ export function Structuur() {
     })
   }
 
+  /** Wat hangt er nog aan? Lege lijst = veilig om te verwijderen */
+  async function inGebruik(soort: 'team' | 'seizoen' | 'leeftijd', id: string): Promise<string[]> {
+    const [st, gr, act] = await Promise.all([
+      s.repo.lijst('spelerTeams', map.spelerTeam),
+      s.repo.lijst('gebruikerRollen', map.gebruikerRol),
+      s.repo.lijst('activiteiten', map.activiteit),
+    ])
+    const uit: string[] = []
+    const tel = (n: number, tekst: string) => n > 0 && uit.push(`${n} ${tekst}`)
+    if (soort === 'team') {
+      tel(st.filter((x) => x.teamId === id).length, 'speler(s) of spelersgeschiedenis')
+      tel(gr.filter((x) => x.teamId === id).length, 'roltoekenning(en) aan stafleden')
+      tel(act.filter((x) => x.teamIds.includes(id)).length, 'activiteit(en) in de planning')
+    } else if (soort === 'seizoen') {
+      tel(s.teams.filter((x) => x.seizoenId === id).length, 'team(s)')
+      tel(gr.filter((x) => x.seizoenId === id).length, 'roltoekenning(en) voor dit seizoen')
+    } else {
+      tel(s.teams.filter((x) => x.leeftijdId === id).length, 'team(s)')
+      tel(gr.filter((x) => x.leeftijdId === id).length, 'roltoekenning(en) voor deze categorie')
+    }
+    return uit
+  }
+
+  function verwijder(soort: 'team' | 'seizoen' | 'leeftijd', id: string, naam: string) {
+    void actie.voer(async () => {
+      if (soort === 'seizoen' && seizoenen?.find((x) => x.id === id)?.status === 'actief')
+        throw new Error('Het actieve seizoen kan niet verwijderd worden. Activeer eerst een ander seizoen.')
+      const gebruik = await inGebruik(soort, id)
+      if (gebruik.length)
+        throw new Error(
+          `${naam} kan niet verwijderd worden: er hangen nog ${gebruik.join(', ')} aan.` +
+            (soort === 'team' ? ' Deactiveer het team of verwijder eerst die koppelingen.' : ' Verwijder of verplaats die eerst.'),
+        )
+      if (!window.confirm(`${naam} definitief verwijderen?`)) return 'Niet verwijderd.'
+      const lijst = soort === 'team' ? 'teams' : soort === 'seizoen' ? 'seizoenen' : 'leeftijden'
+      await s.repo.verwijder(lijst, id, naam)
+      if (soort === 'seizoen' && gekozen === id) setGekozen('')
+      return klaar(`${naam} verwijderd.`)
+    })
+  }
+
   function nieuweLeeftijd(form: FormData) {
     void actie.voer(async () => {
       const code = String(form.get('code')).trim().toUpperCase()
@@ -110,6 +153,11 @@ export function Structuur() {
                     <Badge kleur={x.status === 'actief' ? 'groen' : x.status === 'gepland' ? 'geel' : 'grijs'}>{x.status}</Badge>
                     {schrijf && x.status !== 'actief' && (
                       <Knop variant="stil" onClick={() => activeer(x.id)}>Activeren</Knop>
+                    )}
+                    {magVerwijderen && x.status !== 'actief' && (
+                      <Knop variant="stil" aria-label={`Seizoen ${x.naam} verwijderen`} onClick={() => verwijder('seizoen', x.id, `Seizoen ${x.naam}`)}>
+                        Verwijderen
+                      </Knop>
                     )}
                   </span>
                 </li>
@@ -144,9 +192,16 @@ export function Structuur() {
                   <span className={t.actief ? '' : 'text-gedempt line-through'}>
                     {t.naam} <span className="text-gedempt">{t.leeftijdId ? lft.get(t.leeftijdId) : ''} · {t.soort}{t.niveau ? ` · ${t.niveau}` : ''}</span>
                   </span>
-                  {schrijf && (
-                    <Knop variant="stil" onClick={() => wisselTeam(t.id, t.actief)}>{t.actief ? 'Deactiveren' : 'Activeren'}</Knop>
-                  )}
+                  <span className="flex shrink-0 items-center">
+                    {schrijf && (
+                      <Knop variant="stil" onClick={() => wisselTeam(t.id, t.actief)}>{t.actief ? 'Deactiveren' : 'Activeren'}</Knop>
+                    )}
+                    {magVerwijderen && (
+                      <Knop variant="stil" aria-label={`Team ${t.naam} verwijderen`} onClick={() => verwijder('team', t.id, `Team ${t.naam}`)}>
+                        Verwijderen
+                      </Knop>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -185,7 +240,23 @@ export function Structuur() {
           <Kaart className="lg:col-span-2">
             <h2 className="mb-3 font-semibold">Leeftijdscategorieen</h2>
             <div className="flex flex-wrap gap-1">
-              {s.leeftijden.map((l) => <Badge key={l.id}>{l.code}</Badge>)}
+              {s.leeftijden.map((l) =>
+                magVerwijderen ? (
+                  <span key={l.id} className="inline-flex items-center gap-0.5 rounded bg-zinc-500/10 py-0.5 pl-2 pr-1 text-xs font-medium text-gedempt">
+                    {l.code}
+                    <button
+                      aria-label={`Categorie ${l.code} verwijderen`}
+                      title={`${l.code} verwijderen`}
+                      onClick={() => verwijder('leeftijd', l.id, `Categorie ${l.code}`)}
+                      className="rounded px-1 hover:bg-rood hover:text-white"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <Badge key={l.id}>{l.code}</Badge>
+                ),
+              )}
             </div>
             {schrijf && (
               <form action={nieuweLeeftijd} className="mt-4 flex flex-wrap items-end gap-3">
