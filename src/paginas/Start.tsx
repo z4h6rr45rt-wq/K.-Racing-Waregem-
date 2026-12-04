@@ -39,38 +39,22 @@ export function Start() {
           </Kaart>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Kaart>
-          <h2 className="mb-3 font-semibold">Mijn rollen</h2>
-          {s.mijnRollen.length === 0 ? (
-            <p className="text-sm text-gedempt">Nog geen rol toegekend.</p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {s.mijnRollen.map((r, i) => (
-                <li key={i} className="flex justify-between gap-2">
-                  <span>{r.rol}</span>
-                  <Badge>{r.scope}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Kaart>
-        <Kaart>
-          <h2 className="mb-3 font-semibold">Modules</h2>
-          <ul className="space-y-1 text-sm">
-            {s.modules
-              .filter((m) => m.nummer !== null)
-              .map((m) => (
-                <li key={m.code} className="flex items-center justify-between gap-2">
-                  <span className={m.actief ? '' : 'text-gedempt'}>
-                    {String(m.nummer).padStart(2, '0')} {m.naam}
-                  </span>
-                  {m.actief ? <Badge kleur="groen">actief</Badge> : <Badge>fase {m.fase}</Badge>}
-                </li>
-              ))}
+      <Kaart className="max-w-2xl">
+        <h2 className="mb-3 font-semibold">Mijn rollen</h2>
+        {s.mijnRollen.length === 0 ? (
+          <p className="text-sm text-gedempt">Nog geen rol toegekend.</p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {s.mijnRollen.map((r, i) => (
+              <li key={i} className="flex justify-between gap-2">
+                <span>{r.rol}</span>
+                <Badge>{r.scope}</Badge>
+              </li>
+            ))}
           </ul>
-        </Kaart>
-      </div>
+        )}
+        <p className="mt-4 text-xs text-gedempt">De modules vindt u in de zijbalk. Grijze modules volgen in een latere fase.</p>
+      </Kaart>
     </>
   )
 }

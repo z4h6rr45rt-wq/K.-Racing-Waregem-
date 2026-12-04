@@ -15,12 +15,21 @@ import { Audit } from './paginas/admin/Audit'
 
 export function App() {
   const s = useSessie()
-  const items = [{ naar: '/', label: 'Start' }]
-  if (s.heeftErgens('spelers')) items.push({ naar: '/spelers', label: 'Spelers' })
-  if (s.heeftErgens('medisch')) items.push({ naar: '/medisch', label: 'Medisch' })
   const admin = s.heeft('clubadministratie') || s.heeft('admin', 'W') || s.heeft('audit')
-  if (admin) items.push({ naar: '/admin', label: 'Administration Center' })
-  const later = s.modules.filter((m) => m.nummer !== null && !m.actief).slice(0, 6)
+  // Waar een actieve module naartoe gaat, als de gebruiker er recht op heeft
+  const routes: Record<string, { naar: string; ok: boolean }> = {
+    dashboard: { naar: '/', ok: true },
+    clubadministratie: { naar: '/admin/structuur', ok: s.heeft('clubadministratie') || s.heeft('admin', 'W') },
+    spelers: { naar: '/spelers', ok: s.heeftErgens('spelers') },
+    medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
+  }
+  const modules = s.modules.filter((m) => m.nummer !== null)
+  const linkKlas = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium',
+      isActive ? 'bg-geel text-zinc-900' : 'hover:bg-white/10',
+    )
+  const nr = (n: number | null) => <span className="w-5 shrink-0 text-xs opacity-70">{String(n).padStart(2, '0')}</span>
 
   return (
     <HashRouter>
@@ -33,32 +42,38 @@ export function App() {
               <div className="text-[11px] text-white/75">1 club, 1 DNA</div>
             </div>
           </NavLink>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible">
-            {items.map((i) => (
-              <NavLink
-                key={i.naar}
-                to={i.naar}
-                end={i.naar === '/'}
-                className={({ isActive }) =>
-                  cn('whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium', isActive ? 'bg-geel text-zinc-900' : 'hover:bg-white/10')
-                }
-              >
-                {i.label}
+          <nav aria-label="Modules" className="flex min-h-0 gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-visible">
+            <div className="hidden px-3 pb-1 text-[11px] uppercase tracking-wide text-white/60 md:block">Modules</div>
+            {modules
+              .filter((m) => m.actief && routes[m.code]?.ok)
+              .map((m) => (
+                <NavLink key={m.code} to={routes[m.code].naar} end={routes[m.code].naar === '/'} className={linkKlas}>
+                  {nr(m.nummer)}
+                  <span>{m.naam}</span>
+                </NavLink>
+              ))}
+            {admin && (
+              <NavLink to="/admin" className={linkKlas}>
+                <span className="w-5 shrink-0 text-xs opacity-70">⚙</span>
+                <span>Administration Center</span>
               </NavLink>
-            ))}
-            {later.length > 0 && (
-              <div className="mt-4 hidden md:block">
-                <div className="px-3 pb-1 text-[11px] uppercase tracking-wide text-white/60">Volgt later</div>
-                {later.map((m) => (
-                  <div key={m.code} className="flex justify-between px-3 py-1 text-xs text-white/60">
-                    <span>{m.naam}</span>
-                    <span>fase {m.fase}</span>
-                  </div>
-                ))}
-              </div>
             )}
+            <div className="hidden px-3 pb-1 pt-4 text-[11px] uppercase tracking-wide text-white/60 md:block">Volgt later</div>
+            {modules
+              .filter((m) => !m.actief)
+              .map((m) => (
+                <div
+                  key={m.code}
+                  title={`${m.naam}: volgt in fase ${m.fase}`}
+                  className="hidden items-center gap-2 px-3 py-1 text-xs text-white/55 md:flex"
+                >
+                  {nr(m.nummer)}
+                  <span className="truncate">{m.naam}</span>
+                  <span className="ml-auto shrink-0 text-[10px]">fase {m.fase}</span>
+                </div>
+              ))}
           </nav>
-          <div className="mt-auto hidden border-t border-white/15 px-5 py-4 text-xs md:block">
+          <div className="hidden shrink-0 border-t border-white/15 px-5 py-4 text-xs md:block">
             <div className="font-semibold">{s.persoon.voornaam} {s.persoon.achternaam}</div>
             <div className="truncate text-white/70">{s.email}</div>
             {config.demo && <div className="mt-1 font-semibold text-geel">Demomodus</div>}

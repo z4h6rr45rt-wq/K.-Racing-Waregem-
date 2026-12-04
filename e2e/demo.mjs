@@ -43,7 +43,8 @@ async function alsDemo(naam) {
   await page.getByRole('button', { name: new RegExp(naam) }).click()
   await page.getByRole('heading', { name: /Welkom/ }).waitFor()
 }
-const nav = (naam) => page.getByRole('navigation').first().getByRole('link', { name: naam, exact: true })
+const NAMEN = { Spelers: /Spelersbeheer$/, Medisch: /Medische opvolging$/, 'Administration Center': /Administration Center$/ }
+const nav = (naam) => page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: NAMEN[naam] ?? naam })
 const rijen = () => page.locator('table.tabel tbody tr')
 
 try {
