@@ -26,7 +26,7 @@ export function Start() {
 
   return (
     <>
-      <PaginaKop titel={`Welkom, ${s.persoon.voornaam}`} uitleg="RAC ONE - intern platform van K. Racing Waregem. Fase 1: fundament.">
+      <PaginaKop titel={`Welkom, ${s.persoon.voornaam}`} uitleg="Intern platform van K. Racing Waregem. Fase 1: fundament.">
         <div className="hidden sm:block"><Logo grootte={56} /></div>
       </PaginaKop>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">

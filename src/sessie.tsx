@@ -51,7 +51,7 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
     ])
   } catch (e) {
     if (e instanceof GeenToegangFout)
-      return { soort: 'geen-toegang', reden: 'U heeft geen toegang tot de map van RAC ONE in SharePoint. Vraag de beheerder van Microsoft 365 om toegang.' }
+      return { soort: 'geen-toegang', reden: 'U heeft geen toegang tot de map van de app in SharePoint. Vraag de beheerder van Microsoft 365 om toegang.' }
     const status = (e as { status?: number }).status
     if (status === 404) return { soort: 'inrichten' }
     return { soort: 'fout', bericht: (e as Error).message }
@@ -70,7 +70,7 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
   if (!persoon)
     return {
       soort: 'geen-toegang',
-      reden: `Er is geen actieve persoon met het e-mailadres ${email} in RAC ONE. Vraag de clubadministratie u toe te voegen.`,
+      reden: `Er is geen actieve persoon met het e-mailadres ${email} in de app. Vraag de clubadministratie u toe te voegen.`,
     }
 
   const actiefSeizoen = seizoenen.find((s) => s.status === 'actief') ?? null
@@ -136,10 +136,10 @@ export function SessieProvider({
     }
   }, [store, email, afmelden, herlaad, teller])
 
-  if (stand.soort === 'laden') return <div className="p-8 text-sm text-gedempt">RAC ONE wordt geladen...</div>
+  if (stand.soort === 'laden') return <div className="p-8 text-sm text-gedempt">K. Racing Waregem wordt geladen...</div>
   if (stand.soort === 'inrichten') return <>{inrichten(herlaad)}</>
   if (stand.soort === 'geen-toegang') return <>{geenToegang(stand.reden)}</>
   if (stand.soort === 'fout')
-    return <div className="p-8 text-sm text-rood">Fout bij het laden van RAC ONE: {stand.bericht}</div>
+    return <div className="p-8 text-sm text-rood">Fout bij het laden van de app: {stand.bericht}</div>
   return <SessieContext.Provider value={stand.sessie}>{children}</SessieContext.Provider>
 }

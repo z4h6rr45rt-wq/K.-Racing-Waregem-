@@ -91,7 +91,7 @@ function Demo() {
 
 function NietIngesteld() {
   return (
-    <AuthKader titel="RAC ONE is nog niet ingesteld">
+    <AuthKader titel="De app is nog niet ingesteld">
       <p className="mb-3 text-sm">De koppeling met Microsoft 365 ontbreekt. Een beheerder vult deze waarden in:</p>
       <ul className="mb-3 list-disc space-y-1 pl-5 font-mono text-xs">
         <li>VITE_CLIENT_ID (verplicht)</li>
@@ -118,7 +118,7 @@ async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
     root.render(
       <AuthKader titel="Aanmelden">
         <p className="mb-4 text-sm text-gedempt">
-          Meld u aan met uw Microsoft 365-account van de club. Enkel staf met toegang tot RAC ONE kan binnen.
+          Meld u aan met uw Microsoft 365-account van de club. Enkel staf met toegang kan binnen.
         </p>
         <Knop className="w-full" onClick={() => aanmelden()}>Aanmelden met Microsoft 365</Knop>
       </AuthKader>,

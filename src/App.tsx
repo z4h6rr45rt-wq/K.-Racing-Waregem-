@@ -29,7 +29,7 @@ export function App() {
           <NavLink to="/" className="flex items-center gap-3 px-5 py-4">
             <Logo />
             <div>
-              <div className="font-extrabold tracking-tight">RAC ONE</div>
+              <div className="font-extrabold leading-tight tracking-tight">K. Racing Waregem</div>
               <div className="text-[11px] text-white/75">1 club, 1 DNA</div>
             </div>
           </NavLink>

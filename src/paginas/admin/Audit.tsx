@@ -26,7 +26,7 @@ export function Audit() {
   return (
     <Vereist ok={s.heeft('audit', 'B')}>
       <p className="mb-4 text-sm text-gedempt">
-        Alle wijzigingen via RAC ONE. Let op: deze lijst staat in SharePoint en is niet fraudebestendig; de sluitende bron is de
+        Alle wijzigingen via de app. Let op: deze lijst staat in SharePoint en is niet fraudebestendig; de sluitende bron is de
         versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
       </p>
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">

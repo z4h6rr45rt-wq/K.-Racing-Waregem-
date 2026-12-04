@@ -13,8 +13,8 @@ export function AuthKader({ titel, children }: { titel: string; children: ReactN
         <div className="mb-6 flex items-center gap-3">
           <Logo grootte={44} />
           <div>
-            <div className="text-lg font-extrabold tracking-tight">RAC ONE</div>
-            <div className="text-xs text-gedempt">K. Racing Waregem · 1 club, 1 DNA</div>
+            <div className="text-lg font-extrabold tracking-tight">K. Racing Waregem</div>
+            <div className="text-xs text-gedempt">1 club, 1 DNA · intern platform</div>
           </div>
         </div>
         <h1 className="mb-4 text-xl font-bold">{titel}</h1>
@@ -47,9 +47,9 @@ export function Inrichten({ store, email, klaar, afmelden }: { store: Store; ema
   }
 
   return (
-    <AuthKader titel="RAC ONE inrichten">
+    <AuthKader titel="App inrichten">
       <p className="mb-3 text-sm">
-        De gegevens van RAC ONE bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} bestanden aan in de map{' '}
+        De gegevens van de app bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} bestanden aan in de map{' '}
         <code className="text-xs">{config.spMap}</code> (submappen <code className="text-xs">{SUBMAPPEN.hoofd}</code> en{' '}
         <code className="text-xs">{SUBMAPPEN.medisch}</code>) op <code className="text-xs">{config.spSite}</code>, met de
         modules, 17 rollen en leeftijdscategorieën. U wordt de eerste Super Administrator.

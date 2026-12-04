@@ -73,7 +73,7 @@ export function AdminOverzicht() {
       <Kaart className="mt-6 border-geel bg-geel/10 text-sm">
         <h2 className="mb-1 font-semibold">Toegang tot SharePoint</h2>
         <p>
-          Een rol in RAC ONE bepaalt wat iemand in de app ziet. Wie de gegevens echt mag openen, bepaalt de beheerder van
+          Een rol in de app bepaalt wat iemand in de app ziet. Wie de gegevens echt mag openen, bepaalt de beheerder van
           Microsoft 365 via de rechten op de map <em>Soccer app</em> in SharePoint (submap <em>Gegevens</em> voor alle staf,
           submap <em>Medisch</em> enkel voor het medisch team). Voeg nieuwe stafleden dus ook daar toe.
         </p>

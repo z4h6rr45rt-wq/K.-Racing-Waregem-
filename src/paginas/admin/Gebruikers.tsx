@@ -160,7 +160,7 @@ export function GebruikerDetail() {
     void actie.voer(async () => {
       await s.repo.wijzig('personen', p!.id, { Gearchiveerd: !p!.gearchiveerd })
       herlaad()
-      return p!.gearchiveerd ? 'Gebruiker opnieuw actief.' : 'Gebruiker gearchiveerd; hij/zij heeft geen toegang meer tot RAC ONE.'
+      return p!.gearchiveerd ? 'Gebruiker opnieuw actief.' : 'Gebruiker gearchiveerd; hij/zij heeft geen toegang meer tot de app.'
     })
   }
 

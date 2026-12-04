@@ -1,4 +1,4 @@
-# RAC ONE
+# K. Racing Waregem: intern platform
 
 **K. Racing Waregem** gebruikt RAC ONE als intern platform · *1 club, 1 DNA*.
 
