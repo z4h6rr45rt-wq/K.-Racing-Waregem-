@@ -310,6 +310,8 @@ try {
   await page.getByRole('textbox', { name: 'Doel' }).fill('Snel combineren')
   await page.getByRole('button', { name: 'Kegel' }).click()
   const veld = page.getByRole('application', { name: 'Tekenveld' })
+  await page.setViewportSize({ width: 1400, height: 1000 })
+  await veld.scrollIntoViewIfNeeded()
   const box = await veld.boundingBox()
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.4)
   await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.4)
