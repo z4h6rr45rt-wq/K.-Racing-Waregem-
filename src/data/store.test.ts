@@ -5,79 +5,130 @@ function antwoord(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status })
 }
 
-function nepGraph(routes: (url: string, init: RequestInit) => Response) {
+function nepGraph(routes: (url: string, init: RequestInit) => Response | undefined) {
   const oproepen: { url: string; init: RequestInit }[] = []
   const f = vi.fn(async (url: string | URL | Request, init: RequestInit = {}) => {
-    oproepen.push({ url: String(url), init })
-    return routes(String(url), init)
+    const u = decodeURIComponent(String(url))
+    oproepen.push({ url: u, init })
+    if (u.endsWith('/sites/club.sharepoint.com:/sites/Club:/drive?$select=id')) return antwoord(200, { id: 'D' })
+    return routes(u, init) ?? antwoord(404, { error: { code: 'itemNotFound' } })
   })
-  const store = new GraphStore(async () => 'TOKEN', 'club.sharepoint.com', { hoofd: '/sites/racone', medisch: '/sites/racone-medisch' }, f as unknown as typeof fetch)
+  const store = new GraphStore(
+    async () => 'TOKEN',
+    { host: 'club.sharepoint.com', site: '/sites/Club', map: 'Algemeen/Soccer app', submappen: { hoofd: 'Gegevens', medisch: 'Medisch' } },
+    f as unknown as typeof fetch,
+  )
   return { store, oproepen }
 }
 
-describe('GraphStore', () => {
-  it('zoekt de site op, leest alle pagina\'s en zet het token', async () => {
-    const { store, oproepen } = nepGraph((url) => {
-      if (url.endsWith('/sites/club.sharepoint.com:/sites/racone')) return antwoord(200, { id: 'SITE1' })
-      if (url.includes('/sites/SITE1/lists/RO_Teams/items?'))
-        return antwoord(200, { value: [{ id: '1', fields: { Title: 'U12 A' } }], '@odata.nextLink': 'https://graph.microsoft.com/v1.0/volgende' })
-      if (url.endsWith('/volgende')) return antwoord(200, { value: [{ id: '2', fields: { Title: 'U13 A' } }] })
-      return antwoord(500)
-    })
+const BASIS = '/drives/D/root:/Algemeen/Soccer app'
+
+/** Nagebootste documentbibliotheek: bestanden met eTag */
+function bibliotheek(bestanden: Record<string, unknown>) {
+  const inhoud = new Map(Object.entries(bestanden).map(([k, v]) => [k, JSON.stringify(v)]))
+  const etag = new Map([...inhoud.keys()].map((k) => [k, 'e1']))
+  let versie = 1
+  let conflict = 0
+  const route = (url: string, init: RequestInit): Response | undefined => {
+    if (url.startsWith('https://download/')) return new Response(inhoud.get(url.slice(17)) ?? '', { status: 200 })
+    const m = /root:\/Algemeen\/Soccer app\/(.+?)(:\/content.*|\?.*)?$/.exec(url)
+    if (!m) return
+    const naam = m[1]
+    if (m[2]?.startsWith(':/content') && init.method === 'PUT') {
+      const h = init.headers as Record<string, string>
+      if (h['If-Match'] && conflict > 0) {
+        conflict--
+        etag.set(naam, `e${++versie}`)
+        return antwoord(412)
+      }
+      if (h['If-Match'] && h['If-Match'] !== etag.get(naam)) return antwoord(412)
+      if (url.includes('conflictBehavior=fail') && inhoud.has(naam)) return antwoord(409)
+      inhoud.set(naam, String(init.body))
+      etag.set(naam, `e${++versie}`)
+      return antwoord(200, { eTag: etag.get(naam) })
+    }
+    if (inhoud.has(naam)) return antwoord(200, { id: naam, eTag: etag.get(naam), '@microsoft.graph.downloadUrl': `https://download/${naam}` })
+  }
+  return { route, inhoud, conflictBijVolgendeSchrijf: (n = 1) => (conflict = n) }
+}
+
+describe('GraphStore (bestanden in een SharePoint-map)', () => {
+  it('leest het bestand van de lijst, met token, en gebruikt de cache bij gelijke eTag', async () => {
+    const b = bibliotheek({ 'Gegevens/RO_Teams.json': { volgende: 3, items: [{ id: '1', Title: 'U12 A' }, { id: '2', Title: 'U13 A' }] } })
+    const { store, oproepen } = nepGraph(b.route)
     const items = await store.alle('teams')
     expect(items.map((i) => i.Title)).toEqual(['U12 A', 'U13 A'])
-    expect(items[0].id).toBe('1')
-    expect((oproepen[1].init.headers as Record<string, string>).Authorization).toBe('Bearer TOKEN')
+    expect(oproepen.find((o) => o.url.includes('RO_Teams'))!.url).toContain(`${BASIS}/Gegevens/RO_Teams.json`)
+    expect((oproepen[0].init.headers as Record<string, string>).Authorization).toBe('Bearer TOKEN')
+    const downloads = () => oproepen.filter((o) => o.url.startsWith('https://download/')).length
     await store.alle('teams')
-    // site-id wordt onthouden
-    expect(oproepen.filter((o) => o.url.includes(':/sites/racone')).length).toBe(1)
+    expect(downloads()).toBe(1)
   })
 
-  it('medische lijsten gaan naar de medische site', async () => {
-    const { store, oproepen } = nepGraph((url) => {
-      if (url.endsWith(':/sites/racone-medisch')) return antwoord(200, { id: 'MED' })
-      return antwoord(200, { value: [] })
-    })
+  it('medische gegevens staan in de submap Medisch', async () => {
+    const b = bibliotheek({ 'Medisch/RO_Blessures.json': { volgende: 1, items: [] } })
+    const { store, oproepen } = nepGraph(b.route)
     await store.alle('blessures')
-    expect(oproepen[1].url).toContain('/sites/MED/lists/RO_Blessures/items')
+    expect(oproepen.some((o) => o.url.includes(`${BASIS}/Medisch/RO_Blessures.json`))).toBe(true)
   })
 
-  it('maakt items zonder lege velden en wijzigt via fields', async () => {
-    const { store, oproepen } = nepGraph((url, init) => {
-      if (url.includes(':/sites/')) return antwoord(200, { id: 'S' })
-      if (init.method === 'POST') return antwoord(201, { id: '9', fields: { Title: 'x' } })
-      return antwoord(200, {})
-    })
+  it('maakt, wijzigt en verwijdert met If-Match', async () => {
+    const b = bibliotheek({ 'Gegevens/RO_Personen.json': { volgende: 1, items: [] } })
+    const { store, oproepen } = nepGraph(b.route)
     const item = await store.maak('personen', { Title: 'x', Email: '', Telefoon: null })
-    expect(item.id).toBe('9')
-    expect(JSON.parse(String(oproepen[1].init.body))).toEqual({ fields: { Title: 'x' } })
-    await store.wijzig('personen', '9', { Gearchiveerd: true })
-    expect(oproepen[2].url).toMatch(/items\/9\/fields$/)
-    expect(oproepen[2].init.method).toBe('PATCH')
+    expect(item.id).toBe('1')
+    expect(item.Email).toBeUndefined()
+    const put = oproepen.find((o) => o.init.method === 'PUT')!
+    expect((put.init.headers as Record<string, string>)['If-Match']).toBe('e1')
+    await store.wijzig('personen', '1', { Gearchiveerd: true })
+    await store.maak('personen', { Title: 'y' })
+    await store.verwijder('personen', '1')
+    const opgeslagen = JSON.parse(b.inhoud.get('Gegevens/RO_Personen.json')!)
+    expect(opgeslagen.items.map((i: { id: string }) => i.id)).toEqual(['2'])
+    expect(opgeslagen.volgende).toBe(3)
   })
 
-  it('403 wordt GeenToegangFout', async () => {
+  it('probeert opnieuw als iemand anders tegelijk schreef', async () => {
+    const b = bibliotheek({ 'Gegevens/RO_Teams.json': { volgende: 1, items: [] } })
+    const { store } = nepGraph(b.route)
+    b.conflictBijVolgendeSchrijf(2)
+    await store.maak('teams', { Title: 'U12 A' })
+    expect(JSON.parse(b.inhoud.get('Gegevens/RO_Teams.json')!).items).toHaveLength(1)
+  })
+
+  it('403 wordt GeenToegangFout; onzichtbare map ook', async () => {
     const { store } = nepGraph(() => antwoord(403))
     await expect(store.alle('personen')).rejects.toBeInstanceOf(GeenToegangFout)
+    const { store: zonderMap } = nepGraph(() => undefined)
+    await expect(zonderMap.alle('personen')).rejects.toBeInstanceOf(GeenToegangFout)
   })
 
-  it('ontbrekend geeft lijsten die 404 antwoorden', async () => {
-    const { store } = nepGraph((url) => {
-      if (url.includes(':/sites/')) return antwoord(200, { id: 'S' })
-      if (url.includes('RO_Teams') || url.includes('RO_Blessures')) return antwoord(404, { error: {} })
-      return antwoord(200, { id: 'L' })
+  it('ontbrekend bestand in een zichtbare map geeft 404 (inrichten nodig)', async () => {
+    const b = bibliotheek({})
+    const { store } = nepGraph((u, i) => (u.endsWith(`${BASIS}?$select=id`) ? antwoord(200, { id: 'map' }) : b.route(u, i)))
+    await expect(store.alle('personen')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('inrichten maakt submappen en lege bestanden; ontbrekend wordt leeg', async () => {
+    const b = bibliotheek({})
+    const mappen = new Set<string>()
+    const { store, oproepen } = nepGraph((u, i) => {
+      if (u.endsWith(':/children') && i.method === 'POST') {
+        mappen.add(JSON.parse(String(i.body)).name)
+        return antwoord(201, {})
+      }
+      const m = /Soccer app\/(Gegevens|Medisch)\?\$select=id$/.exec(u)
+      if (m) return mappen.has(m[1]) ? antwoord(200, { id: m[1] }) : antwoord(404)
+      return b.route(u, i)
     })
-    expect(await store.ontbrekend()).toEqual(['teams', 'blessures'])
-  })
-
-  it('inrichten maakt een lijst met de juiste kolomtypes', async () => {
-    const { store, oproepen } = nepGraph((url) => (url.includes(':/sites/') ? antwoord(200, { id: 'S' }) : antwoord(201, {})))
-    await store.inrichten('teams')
-    const body = JSON.parse(String(oproepen[1].init.body))
-    expect(body.displayName).toBe('RO_Teams')
-    expect(body.list.template).toBe('genericList')
-    expect(body.columns).toContainEqual({ name: 'Actief', boolean: {} })
-    expect(body.columns).toContainEqual({ name: 'SeizoenId', text: {} })
+    const ontbrekend = await store.ontbrekend()
+    expect(ontbrekend).toHaveLength(12)
+    for (const l of ontbrekend) await store.inrichten(l)
+    expect([...mappen].sort()).toEqual(['Gegevens', 'Medisch'])
+    expect(oproepen.filter((o) => o.url.endsWith(':/children')).length).toBe(2)
+    expect(await store.ontbrekend()).toEqual([])
+    expect(await store.alle('modules')).toEqual([])
+    expect(b.inhoud.has('Medisch/RO_Blessures.json')).toBe(true)
   })
 })
 

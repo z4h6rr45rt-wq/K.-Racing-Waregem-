@@ -1,4 +1,4 @@
-import { LIJSTEN, type Item, type LijstSleutel, type Lijstdefinitie } from './schema'
+import { LIJSTEN, type Item, type LijstSleutel } from './schema'
 
 // Opslaglaag: SharePoint (via Microsoft Graph) of demo (in de browser).
 export interface Store {
@@ -21,121 +21,205 @@ export class GeenToegangFout extends Error {
 
 // ------------------------------------------------------------------ Graph
 
+// Bewaart elke "lijst" als JSON-bestand in een map van een SharePoint-
+// documentbibliotheek (via Microsoft Graph):
+//   <map>/Gegevens/RO_Teams.json, ...   <map>/Medisch/RO_Blessures.json
+// Schrijven gebeurt met If-Match (eTag): bewerkten twee mensen tegelijk,
+// dan wordt opnieuw gelezen en opnieuw toegepast. SharePoint bewaart van
+// elk bestand de versiegeschiedenis.
+
 const GRAPH = 'https://graph.microsoft.com/v1.0'
 
 type Fetch = typeof fetch
+type Bestand = { volgende: number; items: Item[] }
+type Fout = Error & { status?: number }
+
+export type MapLocatie = {
+  host: string // dikaioma.sharepoint.com
+  site: string // /sites/RacingWaregem
+  map: string // Algemeen/Soccer app (in de standaard documentbibliotheek)
+  submappen: Record<'hoofd' | 'medisch', string>
+}
+
+const pad = (...delen: string[]) =>
+  delen
+    .join('/')
+    .split('/')
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join('/')
 
 export class GraphStore implements Store {
   soort = 'sharepoint' as const
-  private siteIds = new Map<string, Promise<string>>()
+  private drive: Promise<string> | null = null
+  private cache = new Map<string, { eTag: string; data: Bestand }>()
 
   constructor(
     private token: () => Promise<string>,
-    private host: string,
-    private sites: { hoofd: string; medisch: string },
+    private plaats: MapLocatie,
     private doFetch: Fetch = fetch.bind(globalThis),
   ) {}
 
-  private async vraag<T>(url: string, init: RequestInit = {}): Promise<T> {
+  private async vraag(url: string, init: RequestInit = {}): Promise<Response> {
     const res = await this.doFetch(url.startsWith('http') ? url : GRAPH + url, {
       ...init,
       headers: {
         Authorization: `Bearer ${await this.token()}`,
-        'Content-Type': 'application/json',
-        Prefer: 'HonorNonIndexedQueriesWarningMayFailRandomly',
         ...(init.headers ?? {}),
       },
     })
     if (res.status === 401 || res.status === 403) throw new GeenToegangFout(url)
-    if (!res.ok) {
+    if (!res.ok && res.status !== 412) {
       const tekst = await res.text().catch(() => '')
-      const fout = new Error(`SharePoint antwoordde ${res.status}: ${tekst.slice(0, 300)}`)
-      ;(fout as Error & { status?: number }).status = res.status
+      const fout: Fout = new Error(`SharePoint antwoordde ${res.status}: ${tekst.slice(0, 300)}`)
+      fout.status = res.status
       throw fout
     }
-    if (res.status === 204) return undefined as T
-    return (await res.json()) as T
+    return res
   }
 
-  private site(def: Lijstdefinitie): Promise<string> {
-    const pad = this.sites[def.site]
-    let p = this.siteIds.get(pad)
-    if (!p) {
-      p = this.vraag<{ id: string }>(`/sites/${this.host}:${pad}`).then((s) => s.id)
-      p.catch(() => this.siteIds.delete(pad))
-      this.siteIds.set(pad, p)
+  /** id van de standaard documentbibliotheek van de site */
+  private driveId(): Promise<string> {
+    if (!this.drive) {
+      this.drive = this.vraag(`/sites/${this.plaats.host}:${this.plaats.site}:/drive?$select=id`)
+        .then((r) => r.json() as Promise<{ id: string }>)
+        .then((d) => d.id)
+      this.drive.catch(() => (this.drive = null))
     }
-    return p
+    return this.drive
   }
 
-  private async lijstUrl(lijst: LijstSleutel): Promise<string> {
+  private bestandPad(lijst: LijstSleutel) {
     const def = LIJSTEN[lijst]
-    return `/sites/${await this.site(def)}/lists/${encodeURIComponent(def.naam)}`
+    return pad(this.plaats.map, this.plaats.submappen[def.site], `${def.naam}.json`)
+  }
+
+  private async url(relatief: string) {
+    return `/drives/${await this.driveId()}/root:/${relatief}`
+  }
+
+  /** Leest een bestand; gebruikt de cache als het niet veranderd is */
+  private async lees(lijst: LijstSleutel): Promise<{ eTag: string; data: Bestand }> {
+    const p = this.bestandPad(lijst)
+    let meta: { eTag: string; '@microsoft.graph.downloadUrl'?: string }
+    try {
+      meta = await (await this.vraag(await this.url(p))).json()
+    } catch (e) {
+      // Niet gevonden: bestaat niet, of de map is voor deze persoon niet zichtbaar
+      if ((e as Fout).status === 404 && LIJSTEN[lijst].site === 'hoofd' && !(await this.mapZichtbaar()))
+        throw new GeenToegangFout(this.plaats.map)
+      throw e
+    }
+    const bewaard = this.cache.get(p)
+    if (bewaard && bewaard.eTag === meta.eTag) return structuredClone(bewaard)
+    const inhoud = meta['@microsoft.graph.downloadUrl']
+      ? await this.doFetch(meta['@microsoft.graph.downloadUrl'])
+      : await this.vraag(`${await this.url(p)}:/content`)
+    if (!inhoud.ok) throw new Error(`Bestand ${p} kon niet gelezen worden (${inhoud.status})`)
+    const data = leesBestand(await inhoud.text())
+    this.cache.set(p, { eTag: meta.eTag, data })
+    return structuredClone({ eTag: meta.eTag, data })
+  }
+
+  private async mapZichtbaar(): Promise<boolean> {
+    try {
+      await this.vraag(`${await this.url(pad(this.plaats.map))}?$select=id`)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Lezen, aanpassen en terugschrijven; opnieuw bij gelijktijdige wijziging */
+  private async bewerk<T>(lijst: LijstSleutel, f: (d: Bestand) => T): Promise<T> {
+    const p = this.bestandPad(lijst)
+    for (let poging = 0; poging < 5; poging++) {
+      const { eTag, data } = await this.lees(lijst)
+      const uit = f(data)
+      const res = await this.vraag(`${await this.url(p)}:/content`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'If-Match': eTag },
+        body: JSON.stringify(data),
+      })
+      if (res.status === 412) {
+        this.cache.delete(p)
+        continue
+      }
+      const nieuw = (await res.json()) as { eTag: string }
+      this.cache.set(p, { eTag: nieuw.eTag, data: structuredClone(data) })
+      return uit
+    }
+    throw new Error('Iemand anders past dezelfde gegevens aan. Probeer opnieuw.')
   }
 
   async alle(lijst: LijstSleutel): Promise<Item[]> {
-    const uit: Item[] = []
-    let url: string | undefined = `${await this.lijstUrl(lijst)}/items?$expand=fields&$top=999`
-    while (url) {
-      const pagina: { value: { id: string; fields: Record<string, unknown> }[]; '@odata.nextLink'?: string } =
-        await this.vraag(url)
-      for (const i of pagina.value) uit.push({ ...i.fields, id: i.id })
-      url = pagina['@odata.nextLink']
-    }
-    return uit
+    return (await this.lees(lijst)).data.items
   }
 
   async maak(lijst: LijstSleutel, velden: Record<string, unknown>): Promise<Item> {
-    const res = await this.vraag<{ id: string; fields: Record<string, unknown> }>(
-      `${await this.lijstUrl(lijst)}/items`,
-      { method: 'POST', body: JSON.stringify({ fields: zonderLeeg(velden) }) },
-    )
-    return { ...res.fields, id: res.id }
+    return this.bewerk(lijst, (d) => {
+      const item: Item = { ...zonderLeeg(velden), id: String(d.volgende++), Created: new Date().toISOString() }
+      d.items.push(item)
+      return structuredClone(item)
+    })
   }
 
   async wijzig(lijst: LijstSleutel, id: string, velden: Record<string, unknown>): Promise<void> {
-    await this.vraag(`${await this.lijstUrl(lijst)}/items/${id}/fields`, {
-      method: 'PATCH',
-      body: JSON.stringify(velden),
+    await this.bewerk(lijst, (d) => {
+      const item = d.items.find((i) => i.id === id)
+      if (!item) throw new Error('Item niet gevonden (misschien door iemand anders verwijderd).')
+      Object.assign(item, velden, { Modified: new Date().toISOString() })
     })
   }
 
   async verwijder(lijst: LijstSleutel, id: string): Promise<void> {
-    await this.vraag(`${await this.lijstUrl(lijst)}/items/${id}`, { method: 'DELETE' })
+    await this.bewerk(lijst, (d) => {
+      d.items = d.items.filter((i) => i.id !== id)
+    })
   }
 
   async ontbrekend(): Promise<LijstSleutel[]> {
     const uit: LijstSleutel[] = []
     for (const sleutel of Object.keys(LIJSTEN) as LijstSleutel[]) {
       try {
-        await this.vraag(`${await this.lijstUrl(sleutel)}?$select=id`)
+        await this.vraag(`${await this.url(this.bestandPad(sleutel))}?$select=id`)
       } catch (e) {
-        if ((e as { status?: number }).status === 404) uit.push(sleutel)
+        if ((e as Fout).status === 404) uit.push(sleutel)
         else if (!(e instanceof GeenToegangFout)) throw e
       }
     }
     return uit
   }
 
+  private async zorgVoorMap(naam: string) {
+    try {
+      await this.vraag(`${await this.url(pad(this.plaats.map, naam))}?$select=id`)
+    } catch (e) {
+      if ((e as Fout).status !== 404) throw e
+      await this.vraag(`${await this.url(pad(this.plaats.map))}:/children`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: naam, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }),
+      })
+    }
+  }
+
   async inrichten(lijst: LijstSleutel): Promise<void> {
-    const def = LIJSTEN[lijst]
-    const kolommen = Object.entries(def.kolommen).map(([naam, type]) => ({
-      name: naam,
-      ...(type === 'tekst' ? { text: {} } : {}),
-      ...(type === 'lang' ? { text: { allowMultipleLines: true, linesForEditing: 6 } } : {}),
-      ...(type === 'getal' ? { number: {} } : {}),
-      ...(type === 'janee' ? { boolean: {} } : {}),
-    }))
-    await this.vraag(`/sites/${await this.site(def)}/lists`, {
-      method: 'POST',
-      body: JSON.stringify({
-        displayName: def.naam,
-        description: def.omschrijving,
-        columns: kolommen,
-        list: { template: 'genericList' },
-      }),
+    await this.zorgVoorMap(this.plaats.submappen[LIJSTEN[lijst].site])
+    const leeg: Bestand = { volgende: 1, items: [] }
+    await this.vraag(`${await this.url(this.bestandPad(lijst))}:/content?@microsoft.graph.conflictBehavior=fail`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(leeg),
     })
   }
+}
+
+function leesBestand(tekst: string): Bestand {
+  const d = JSON.parse(tekst || '{}') as Partial<Bestand>
+  const items = Array.isArray(d.items) ? d.items : []
+  const hoogste = Math.max(0, ...items.map((i) => Number(i.id) || 0))
+  return { volgende: Math.max(Number(d.volgende) || 1, hoogste + 1), items }
 }
 
 // Lege velden niet meesturen bij aanmaken (SharePoint weigert soms null)

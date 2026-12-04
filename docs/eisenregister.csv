@@ -2,7 +2,7 @@ nr;eis;bron;module;fase;status;bewijs
 E01;Aanmelden enkel voor staf met clubaccount (Microsoft 365), geen publieke registratie;masterprompt;Administration Center;1;te testen;src/auth.ts (eigen tenant), sessie: persoon met e-mail vereist
 E02;MFA voor alle gebruikers;masterprompt;Administration Center;1;M365-beheerder;Entra: beveiligingsstandaarden of voorwaardelijke toegang (README)
 E03;MFA verplicht voor Super Administrator, Clubadministrator, TVJO, Medisch;blauwdruk 6;Administration Center;1;M365-beheerder;Entra voorwaardelijke toegang (README)
-E04;Rechten afgedwongen buiten de interface;blauwdruk 4;alle;1;deels;SharePoint-siterechten (README "Beveiliging"); teamfilter enkel in de app
+E04;Rechten afgedwongen buiten de interface;blauwdruk 4;alle;1;deels;rechten op de SharePoint-mappen (README "Beveiliging"); teamfilter enkel in de app
 E05;Meerdere rollen per gebruiker met scope team/leeftijd/seizoen;blauwdruk 6;Administration Center;1;getest;rechten.test.ts, e2e Super Administrator
 E06;17 rollen met startmatrix uit de blauwdruk;blauwdruk 6;Administration Center;1;getest;startgegevens.ts, repo.test.ts
 E07;Rollen en rechten aanpasbaar zonder code;masterprompt 3;Administration Center;1;getest;e2e rechtenmatrix
@@ -14,17 +14,18 @@ E12;Nieuw seizoen met teams overnemen en activeren (vorige afsluiten);blauwdruk 
 E13;Teamhistoriek per speler zonder gegevensverlies;blauwdruk 5;Spelersbeheer;1;te testen;RO_SpelerTeams (Van/Tot)
 E14;Import uit CSV met voorbeeld, validatie en terugdraaien;overdracht;Administration Center;1;getest;importcontrole.test.ts, repo.test.ts, e2e import
 E15;Auditlog van elke wijziging;blauwdruk 5;Administration Center;1;getest (niet fraudebestendig);repo.test.ts; sluitend via SharePoint-versies en Purview
-E16;Medische gegevens apart;blauwdruk 5;Medische opvolging;1;te testen;aparte site racone-medisch (store.test.ts)
-E17;Trainers zien enkel beschikbaarheid, geen diagnose;blauwdruk 5;Medische opvolging;1;getest (demo);e2e hoofdtrainer; live via siterechten
-E18;Super Administrator standaard geen medische toegang;blauwdruk 6;Medische opvolging;1;getest;rechten.test.ts, e2e; live via siterechten
-E19;Gelogde nooddoorbraak voor medische gegevens;overdracht;Medische opvolging;1;vervallen;zonder server niet afdwingbaar: M365-beheerder geeft tijdelijk toegang (README)
+E16;Medische gegevens apart;blauwdruk 5;Medische opvolging;1;te testen;afgeschermde map Soccer app/Medisch (store.test.ts)
+E17;Trainers zien enkel beschikbaarheid, geen diagnose;blauwdruk 5;Medische opvolging;1;getest (demo);e2e hoofdtrainer; live via maprechten
+E18;Super Administrator standaard geen medische toegang;blauwdruk 6;Medische opvolging;1;getest;rechten.test.ts, e2e; live via maprechten
+E19;Gelogde nooddoorbraak voor medische gegevens;overdracht;Medische opvolging;1;vervallen;zonder server niet afdwingbaar: M365-beheerder geeft tijdelijk toegang tot de map Medisch (README)
 E20;Medische inzage gelogd;blauwdruk 5;Medische opvolging;1;deels;GELEZEN in auditlog bij openen dossier; volledig via Purview
 E21;Ouder ziet enkel eigen kind;blauwdruk 6;Spelersbeheer;1;vervallen;fase 1 enkel staf
-E22;Meerdere clubs;blauwdruk 4;alle;1;vervallen;een SharePoint-tenant per club
+E22;Meerdere clubs;blauwdruk 4;alle;1;vervallen;een SharePoint-map per club
 E23;Huisstijl rood/geel, licht en donker thema;blauwdruk 7;alle;1;getest;src/index.css
 E24;Bruikbaar op telefoon, tablet en computer;blauwdruk 4;alle;1;getest;e2e gsm-weergave
-E25;Back-up- en herstelprocedure;blauwdruk 10;Administration Center;1;M365-beheerder;SharePoint-prullenbak, versies, eventueel Microsoft 365 Backup
+E25;Back-up- en herstelprocedure;blauwdruk 10;Administration Center;1;M365-beheerder;versiegeschiedenis per bestand, prullenbak, eventueel Microsoft 365 Backup
 E26;Datamodel;blauwdruk 5;alle;1;klaar;src/data/schema.ts
+E33;Alle gegevens in SharePoint-map RacingWaregem/Algemeen/Soccer app;club;alle;1;klaar;src/config.ts, store.test.ts
 E27;GDPR: DPIA, verwerkingsregister, verwerkersovereenkomsten, toestemmingen;blauwdruk 10;alle;1;gepland;club (juridisch)
 E28;Wireframes fase 2;blauwdruk 12;Planning, Training, Opleidingsplan;2;gepland;
 E29;Trainingsbibliotheek en tekentool met animaties (migratie prototype);prototype;Trainingsmanagement;2;gepland;

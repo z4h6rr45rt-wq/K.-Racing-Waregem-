@@ -272,7 +272,7 @@ export class Repo {
   async inrichten(beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void) {
     const ontbrekend = await this.store.ontbrekend()
     for (const l of ontbrekend) {
-      melding(`Lijst ${l} aanmaken...`)
+      melding(`Bestand ${l} aanmaken...`)
       await this.store.inrichten(l)
     }
     if ((await this.store.alle('modules')).length === 0) {
@@ -321,7 +321,7 @@ export class Repo {
     if (superRol && !toekenningen.some((t) => t.persoonId === ik.id && t.rolId === superRol.id)) {
       await this.store.maak('gebruikerRollen', { Title: beheerder.email, PersoonId: ik.id, RolId: superRol.id })
     }
-    await this.log('INGERICHT', 'modules', '', `${ontbrekend.length} lijsten aangemaakt`)
+    await this.log('INGERICHT', 'modules', '', `${ontbrekend.length} bestanden aangemaakt`)
     melding('Klaar.')
   }
 }

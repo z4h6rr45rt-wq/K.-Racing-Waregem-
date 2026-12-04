@@ -51,7 +51,7 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
     ])
   } catch (e) {
     if (e instanceof GeenToegangFout)
-      return { soort: 'geen-toegang', reden: 'U heeft geen toegang tot de SharePoint-site van RAC ONE.' }
+      return { soort: 'geen-toegang', reden: 'U heeft geen toegang tot de map van RAC ONE in SharePoint. Vraag de beheerder van Microsoft 365 om toegang.' }
     const status = (e as { status?: number }).status
     if (status === 404) return { soort: 'inrichten' }
     return { soort: 'fout', bericht: (e as Error).message }

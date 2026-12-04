@@ -1,7 +1,7 @@
 import { StrictMode, useMemo, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { config, microsoftIngesteld } from './config'
+import { SUBMAPPEN, config, microsoftIngesteld } from './config'
 import { DemoStore, GraphStore, type Store } from './data/store'
 import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
 import { SessieProvider } from './sessie'
@@ -94,10 +94,8 @@ function NietIngesteld() {
     <AuthKader titel="RAC ONE is nog niet ingesteld">
       <p className="mb-3 text-sm">De koppeling met Microsoft 365 ontbreekt. Een beheerder vult deze waarden in:</p>
       <ul className="mb-3 list-disc space-y-1 pl-5 font-mono text-xs">
-        <li>VITE_TENANT_ID</li>
-        <li>VITE_CLIENT_ID</li>
-        <li>VITE_SP_HOST</li>
-        <li>VITE_SP_SITE en VITE_SP_SITE_MEDISCH</li>
+        <li>VITE_CLIENT_ID (verplicht)</li>
+        <li>VITE_TENANT_ID, VITE_SP_HOST, VITE_SP_SITE, VITE_SP_MAP (hebben een standaardwaarde)</li>
       </ul>
       <p className="text-sm text-gedempt">Zie README.md, "Instellen in Microsoft 365".</p>
     </AuthKader>
@@ -127,7 +125,7 @@ async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
     )
     return
   }
-  const store = new GraphStore(token, config.spHost, { hoofd: config.spSite, medisch: config.spSiteMedisch })
+  const store = new GraphStore(token, { host: config.spHost, site: config.spSite, map: config.spMap, submappen: SUBMAPPEN })
   root.render(
     <StrictMode>
       <Omhulsel store={store} email={account.username} uit={() => afmelden()}>

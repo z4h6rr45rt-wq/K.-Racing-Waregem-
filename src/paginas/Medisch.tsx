@@ -3,9 +3,9 @@ import { useSessie } from '../sessie'
 import { map, volledigeNaam } from '../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
-// Medische opvolging. De blessures staan op een APARTE SharePoint-site waar
-// enkel het medisch team toegang toe heeft. Trainers zien enkel de lijst
-// RO_Beschikbaarheid op de hoofdsite (status, geen diagnose).
+// Medische opvolging. De blessures staan in een APARTE, afgeschermde map
+// (Medisch) waar enkel het medisch team toegang toe heeft. Trainers zien
+// enkel RO_Beschikbaarheid in de map Gegevens (status, geen diagnose).
 export function Medisch() {
   const s = useSessie()
   const [sp] = useSearchParams()
@@ -73,10 +73,10 @@ export function Medisch() {
 
   return (
     <Vereist ok={s.heeftErgens('medisch')}>
-      <PaginaKop titel="Medische opvolging" uitleg="Vertrouwelijk. Staat op een aparte SharePoint-site; elke inzage van een dossier wordt gelogd." />
+      <PaginaKop titel="Medische opvolging" uitleg="Vertrouwelijk. Staat in een afgeschermde map in SharePoint; elke inzage van een dossier wordt gelogd." />
       <Melding ok={actie.ok} fout={actie.fout} />
       {fout ? (
-        <p className="text-sm text-rood">Geen toegang tot de medische site: {fout}</p>
+        <p className="text-sm text-rood">Geen toegang tot de medische map: {fout}</p>
       ) : !data ? (
         <Laden />
       ) : (

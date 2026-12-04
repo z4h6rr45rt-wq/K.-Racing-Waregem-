@@ -31,8 +31,8 @@ jobs:
           VITE_TENANT_ID: ${{ vars.VITE_TENANT_ID }}
           VITE_CLIENT_ID: ${{ vars.VITE_CLIENT_ID }}
           VITE_SP_HOST: ${{ vars.VITE_SP_HOST }}
-          VITE_SP_SITE: ${{ vars.VITE_SP_SITE || '/sites/racone' }}
-          VITE_SP_SITE_MEDISCH: ${{ vars.VITE_SP_SITE_MEDISCH || '/sites/racone-medisch' }}
+          VITE_SP_SITE: ${{ vars.VITE_SP_SITE }}
+          VITE_SP_MAP: ${{ vars.VITE_SP_MAP }}
           # Zolang Microsoft 365 niet ingesteld is: demomodus met fictieve gegevens
           VITE_DEMO: ${{ vars.VITE_CLIENT_ID == '' && 'true' || vars.VITE_DEMO || 'false' }}
         run: npm run build

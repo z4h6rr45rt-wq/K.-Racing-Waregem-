@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Store } from '../data/store'
 import { Repo } from '../data/repo'
 import { LIJSTEN } from '../data/schema'
-import { config } from '../config'
+import { SUBMAPPEN, config } from '../config'
 import { Knop, Logo, foutTekst } from '../ui'
 
 // Kader voor aanmelden en inrichten: smal, gecentreerd, in clubkleuren
@@ -24,7 +24,7 @@ export function AuthKader({ titel, children }: { titel: string; children: ReactN
   )
 }
 
-// Eerste gebruik: maakt de SharePoint-lijsten aan en zet de startgegevens.
+// Eerste gebruik: maakt de gegevensbestanden aan en zet de startgegevens.
 export function Inrichten({ store, email, klaar, afmelden }: { store: Store; email: string; klaar: () => void; afmelden: () => void }) {
   const [stappen, setStappen] = useState<string[]>([])
   const [fout, setFout] = useState<string | null>(null)
@@ -49,11 +49,14 @@ export function Inrichten({ store, email, klaar, afmelden }: { store: Store; ema
   return (
     <AuthKader titel="RAC ONE inrichten">
       <p className="mb-3 text-sm">
-        De lijsten van RAC ONE bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} lijsten aan op de sites{' '}
-        <code className="text-xs">{config.spSite}</code> en <code className="text-xs">{config.spSiteMedisch}</code>, met de
+        De gegevens van RAC ONE bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} bestanden aan in de map{' '}
+        <code className="text-xs">{config.spMap}</code> (submappen <code className="text-xs">{SUBMAPPEN.hoofd}</code> en{' '}
+        <code className="text-xs">{SUBMAPPEN.medisch}</code>) op <code className="text-xs">{config.spSite}</code>, met de
         modules, 17 rollen en leeftijdscategorieën. U wordt de eerste Super Administrator.
       </p>
-      <p className="mb-4 text-xs text-gedempt">U moet eigenaar zijn van beide SharePoint-sites. Aangemeld als {email}.</p>
+      <p className="mb-4 text-xs text-gedempt">
+        U moet schrijfrecht hebben op die map. Scherm daarna de map {SUBMAPPEN.medisch} af (zie README). Aangemeld als {email}.
+      </p>
       <form action={start} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>

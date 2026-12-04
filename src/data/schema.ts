@@ -1,5 +1,6 @@
-// Definitie van de SharePoint-lijsten van RAC ONE.
-// Elke lijst heeft de standaardkolom Title; de rest staat hieronder.
+// Definitie van de gegevens van RAC ONE. Elke "lijst" is een JSON-bestand
+// <naam>.json in de map Gegevens (of Medisch) in SharePoint. Elk item heeft
+// id, Title en Created; de kolommen hieronder beschrijven de overige velden.
 // Datums worden als tekst JJJJ-MM-DD bewaard (geen tijdzoneproblemen).
 
 export type Kolomtype = 'tekst' | 'lang' | 'getal' | 'janee'

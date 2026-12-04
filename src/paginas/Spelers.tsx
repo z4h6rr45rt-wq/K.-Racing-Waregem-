@@ -177,7 +177,7 @@ export function SpelerDetail() {
           <h2 className="mb-3 font-semibold">Beschikbaarheid</h2>
           <BeschikbaarheidBadge waarde={beschikbaarheid?.status} />
           {beschikbaarheid?.tot && <span className="ml-2 text-xs text-gedempt">tot {datumNl(beschikbaarheid.tot)}</span>}
-          <p className="mt-2 text-xs text-gedempt">Het medisch team beheert deze status. Diagnoses staan op een aparte, afgeschermde site.</p>
+          <p className="mt-2 text-xs text-gedempt">Het medisch team beheert deze status. Diagnoses staan in een aparte, afgeschermde map.</p>
           <h2 className="mb-2 mt-6 font-semibold">Teamhistoriek</h2>
           <ul className="space-y-1 text-sm">
             {historiek.map((h) => (
