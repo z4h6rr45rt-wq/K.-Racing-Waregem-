@@ -67,15 +67,15 @@ export function Melding({ ok, fout }: { ok?: string | null; fout?: string | null
   )
 }
 
+/** Clublogo van K. Racing Waregem (public/logo-klein.png) */
 export function Logo({ grootte = 36 }: { grootte?: number }) {
   return (
-    <svg width={grootte} height={grootte * 1.1} viewBox="0 0 40 44" aria-hidden="true">
-      <path d="M20 1 L38 7 V22 C38 33 30 40 20 43 C10 40 2 33 2 22 V7 Z" fill="#ffd100" />
-      <path d="M20 4.5 L35 9.5 V22 C35 31 28.5 37 20 39.8 C11.5 37 5 31 5 22 V9.5 Z" fill="#c8102e" />
-      <text x="20" y="29" textAnchor="middle" fontSize="19" fontWeight="800" fill="#ffd100" fontFamily="Arial, sans-serif">
-        R
-      </text>
-    </svg>
+    <img
+      src={`${import.meta.env.BASE_URL}logo-klein.png`}
+      alt="Kon. Rac. Waregem"
+      style={{ height: Math.round(grootte * 1.5) }}
+      className="w-auto shrink-0 drop-shadow"
+    />
   )
 }
 

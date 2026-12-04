@@ -22,7 +22,7 @@ function check(voorwaarde, t) {
   }
 }
 
-const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore', env: process.env })
+const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore', env: process.env, detached: true })
 for (let i = 0; i < 50; i++) {
   try {
     if ((await fetch(URL)).ok) break
@@ -172,7 +172,7 @@ try {
   await page.screenshot({ path: '/tmp/racone-fout.png' }).catch(() => {})
 } finally {
   await browser.close()
-  server.kill()
+  process.kill(-server.pid)
 }
 if (consoleFouten.length) {
   fouten++

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map } from '../data/repo'
-import { Badge, Kaart, PaginaKop, useLaden } from '../ui'
+import { Badge, Kaart, Logo, PaginaKop, useLaden } from '../ui'
 
 export function Start() {
   const s = useSessie()
@@ -26,7 +26,9 @@ export function Start() {
 
   return (
     <>
-      <PaginaKop titel={`Welkom, ${s.persoon.voornaam}`} uitleg="RAC ONE - intern platform van K. Racing Waregem. Fase 1: fundament." />
+      <PaginaKop titel={`Welkom, ${s.persoon.voornaam}`} uitleg="RAC ONE - intern platform van K. Racing Waregem. Fase 1: fundament.">
+        <div className="hidden sm:block"><Logo grootte={56} /></div>
+      </PaginaKop>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {tegels.map((t) => (
           <Kaart key={t.titel}>
