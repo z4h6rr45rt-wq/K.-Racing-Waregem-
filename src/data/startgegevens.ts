@@ -1,0 +1,107 @@
+// Startgegevens: modules en de 17 rollen met de rechtenmatrix uit de
+// blauwdruk (sectie 6). Worden bij het inrichten in SharePoint gezet en
+// zijn nadien aanpasbaar in het Administration Center.
+
+export const MODULES: { code: string; nummer: number | null; naam: string; fase: number; actief: boolean }[] = [
+  { code: 'dashboard', nummer: 1, naam: 'Dashboard', fase: 2, actief: true },
+  { code: 'clubadministratie', nummer: 2, naam: 'Clubadministratie', fase: 1, actief: true },
+  { code: 'spelers', nummer: 3, naam: 'Spelersbeheer', fase: 1, actief: true },
+  { code: 'planning', nummer: 4, naam: 'Planning en kalender', fase: 2, actief: false },
+  { code: 'training', nummer: 5, naam: 'Trainingsmanagement', fase: 2, actief: false },
+  { code: 'opleidingsplan', nummer: 6, naam: 'Opleidingsplan en leerlijnen', fase: 2, actief: false },
+  { code: 'wedstrijden', nummer: 7, naam: 'Wedstrijdmanagement', fase: 3, actief: false },
+  { code: 'evaluaties', nummer: 8, naam: 'Evaluaties', fase: 3, actief: false },
+  { code: 'iop', nummer: 9, naam: 'IOP', fase: 3, actief: false },
+  { code: 'performance', nummer: 10, naam: 'Performance en fysieke testing', fase: 4, actief: false },
+  { code: 'scouting', nummer: 11, naam: 'Scouting', fase: 5, actief: false },
+  { code: 'rekrutering', nummer: 12, naam: 'Rekrutering en transfers', fase: 5, actief: false },
+  { code: 'medisch', nummer: 13, naam: 'Medische opvolging', fase: 1, actief: true },
+  { code: 'video', nummer: 14, naam: 'Video en wedstrijdanalyse', fase: 5, actief: false },
+  { code: 'communicatie', nummer: 15, naam: 'Communicatie', fase: 4, actief: false },
+  { code: 'formulieren', nummer: 16, naam: 'Formulieren en enquetes', fase: 3, actief: false },
+  { code: 'evenementen', nummer: 17, naam: 'Evenementen en clubactiviteiten', fase: 6, actief: false },
+  { code: 'trainersontwikkeling', nummer: 18, naam: 'Trainersontwikkeling', fase: 6, actief: false },
+  { code: 'infrastructuur', nummer: 19, naam: 'Infrastructuur en materiaal', fase: 6, actief: false },
+  { code: 'rapportage', nummer: 20, naam: 'Rapportage en BI', fase: 6, actief: false },
+  { code: 'financieel', nummer: null, naam: 'Financieel', fase: 6, actief: false },
+  { code: 'admin', nummer: null, naam: 'Administration Center', fase: 1, actief: true },
+  { code: 'audit', nummer: null, naam: 'Auditlog', fase: 1, actief: true },
+]
+
+// Modules die niet uitgeschakeld kunnen worden
+export const VASTE_MODULES = ['admin', 'audit', 'clubadministratie']
+
+type Rol = { code: string; naam: string; isSuper?: boolean; rechten: Record<string, string> }
+
+export const ROLLEN: Rol[] = [
+  { code: 'super_admin', naam: 'Super Administrator', isSuper: true, rechten: {} },
+  {
+    code: 'clubadministrator',
+    naam: 'Clubadministrator',
+    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', evaluaties: 'B', financieel: 'BAWVE' },
+  },
+  {
+    code: 'bestuurslid',
+    naam: 'Bestuurslid',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', evaluaties: 'B', financieel: 'BE' },
+  },
+  {
+    code: 'tvjo',
+    naam: 'TVJO',
+    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW' },
+  },
+  {
+    code: 'sportief_coordinator',
+    naam: 'Sportief coordinator',
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP' },
+  },
+  {
+    code: 'jeugdcoordinator',
+    naam: 'Jeugdcoordinator',
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW' },
+  },
+  {
+    code: 'hoofdtrainer',
+    naam: 'Hoofdtrainer',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'BA', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW' },
+  },
+  {
+    code: 'assistent_trainer',
+    naam: 'Assistent-trainer',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', evaluaties: 'A' },
+  },
+  {
+    code: 'keeperstrainer',
+    naam: 'Keeperstrainer',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', evaluaties: 'A' },
+  },
+  {
+    code: 'fysieke_trainer',
+    naam: 'Fysieke trainer',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', evaluaties: 'A', performance: 'BAW' },
+  },
+  { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW' } },
+  {
+    code: 'medisch',
+    naam: 'Medische medewerker',
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE' },
+  },
+  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B' } },
+  { code: 'speler', naam: 'Speler', rechten: { dashboard: 'B' } },
+  { code: 'ouder', naam: 'Ouder', rechten: { dashboard: 'B' } },
+  { code: 'vrijwilliger', naam: 'Vrijwilliger', rechten: { dashboard: 'B', planning: 'B' } },
+  { code: 'externe_partner', naam: 'Externe partner', rechten: { planning: 'B' } },
+]
+
+// "spelers:B;spelers:W;..." zoals bewaard in de kolom Rechten
+export function rechtenNaarTekst(r: Record<string, string>): string {
+  return Object.entries(r)
+    .flatMap(([m, h]) => h.split('').map((x) => `${m}:${x}`))
+    .join(';')
+}
+
+export const STANDAARD_LEEFTIJDEN = Array.from({ length: 16 }, (_, i) => i + 6).map((n) => ({
+  code: `U${n}`,
+  naam: `Onder ${n}`,
+  volgorde: n,
+}))

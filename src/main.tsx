@@ -1,0 +1,143 @@
+import { StrictMode, useMemo, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import { config, microsoftIngesteld } from './config'
+import { DemoStore, GraphStore, type Store } from './data/store'
+import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
+import { SessieProvider } from './sessie'
+import { App } from './App'
+import { AuthKader, Inrichten } from './paginas/Inrichten'
+import { Knop } from './ui'
+import { aanmelden, afmelden, startMicrosoft, token } from './auth'
+
+function GeenToegang({ reden, afmelden }: { reden: string; afmelden: () => void }) {
+  return (
+    <AuthKader titel="Geen toegang">
+      <p className="mb-4 text-sm">{reden}</p>
+      <Knop variant="secundair" onClick={afmelden}>Afmelden</Knop>
+    </AuthKader>
+  )
+}
+
+function Omhulsel({ store, email, uit, children }: { store: Store; email: string; uit: () => void; children: ReactNode }) {
+  return (
+    <SessieProvider
+      store={store}
+      email={email}
+      afmelden={uit}
+      inrichten={(klaar) => <Inrichten store={store} email={email} klaar={klaar} afmelden={uit} />}
+      geenToegang={(reden) => <GeenToegang reden={reden} afmelden={uit} />}
+    >
+      {children}
+    </SessieProvider>
+  )
+}
+
+// ------------------------------------------------------------- demomodus
+
+const DEMO_KEUZE = 'racone-demo-gebruiker'
+
+function Demo() {
+  const [email, setEmail] = useState(() => sessionStorage.getItem(DEMO_KEUZE))
+  const store = useMemo(() => new DemoStore(demoStartgegevens), [])
+  const uit = useMemo(
+    () => () => {
+      sessionStorage.removeItem(DEMO_KEUZE)
+      setEmail(null)
+    },
+    [],
+  )
+  if (!email)
+    return (
+      <AuthKader titel="Demomodus">
+        <p className="mb-4 text-sm text-gedempt">
+          Fictieve gegevens, bewaard in deze browser. Kies met welke rol u wil rondkijken.
+        </p>
+        <div className="space-y-2">
+          {DEMO_GEBRUIKERS.map((g) => (
+            <Knop
+              key={g.email}
+              variant="secundair"
+              className="w-full justify-between"
+              onClick={() => {
+                sessionStorage.setItem(DEMO_KEUZE, g.email)
+                setEmail(g.email)
+              }}
+            >
+              <span>{g.voornaam} {g.achternaam}</span>
+              <span className="text-xs text-gedempt">{g.rol}{g.team ? ` · ${g.team}` : ''}</span>
+            </Knop>
+          ))}
+        </div>
+        <button
+          className="mt-5 text-xs text-gedempt hover:text-rood"
+          onClick={() => {
+            DemoStore.wissen()
+            location.reload()
+          }}
+        >
+          Demogegevens terugzetten
+        </button>
+      </AuthKader>
+    )
+  return (
+    <Omhulsel store={store} email={email} uit={uit}>
+      <App />
+    </Omhulsel>
+  )
+}
+
+// ----------------------------------------------------- Microsoft 365-modus
+
+function NietIngesteld() {
+  return (
+    <AuthKader titel="RAC ONE is nog niet ingesteld">
+      <p className="mb-3 text-sm">De koppeling met Microsoft 365 ontbreekt. Een beheerder vult deze waarden in:</p>
+      <ul className="mb-3 list-disc space-y-1 pl-5 font-mono text-xs">
+        <li>VITE_TENANT_ID</li>
+        <li>VITE_CLIENT_ID</li>
+        <li>VITE_SP_HOST</li>
+        <li>VITE_SP_SITE en VITE_SP_SITE_MEDISCH</li>
+      </ul>
+      <p className="text-sm text-gedempt">Zie README.md, "Instellen in Microsoft 365".</p>
+    </AuthKader>
+  )
+}
+
+async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
+  let account
+  try {
+    account = await startMicrosoft()
+  } catch (e) {
+    root.render(
+      <AuthKader titel="Aanmelden mislukt">
+        <p className="text-sm text-rood">{(e as Error).message}</p>
+      </AuthKader>,
+    )
+    return
+  }
+  if (!account) {
+    root.render(
+      <AuthKader titel="Aanmelden">
+        <p className="mb-4 text-sm text-gedempt">
+          Meld u aan met uw Microsoft 365-account van de club. Enkel staf met toegang tot RAC ONE kan binnen.
+        </p>
+        <Knop className="w-full" onClick={() => aanmelden()}>Aanmelden met Microsoft 365</Knop>
+      </AuthKader>,
+    )
+    return
+  }
+  const store = new GraphStore(token, config.spHost, { hoofd: config.spSite, medisch: config.spSiteMedisch })
+  root.render(
+    <StrictMode>
+      <Omhulsel store={store} email={account.username} uit={() => afmelden()}>
+        <App />
+      </Omhulsel>
+    </StrictMode>,
+  )
+}
+
+const root = createRoot(document.getElementById('root')!)
+if (config.demo) root.render(<StrictMode><Demo /></StrictMode>)
+else if (!microsoftIngesteld()) root.render(<NietIngesteld />)
+else void startMicrosoftApp(root)

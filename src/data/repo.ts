@@ -1,0 +1,327 @@
+import type { Item, LijstSleutel } from './schema'
+import type { Store } from './store'
+import { leesRechten } from './rechten'
+import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
+import type { ImportRij } from './importcontrole'
+
+// ------------------------------------------------------------------ typen
+
+export type Seizoen = { id: string; naam: string; start: string; einde: string; status: string }
+export type Leeftijd = { id: string; code: string; naam: string; volgorde: number }
+export type Team = {
+  id: string
+  naam: string
+  seizoenId: string
+  leeftijdId: string | null
+  soort: string
+  niveau: string
+  actief: boolean
+}
+export type Persoon = {
+  id: string
+  voornaam: string
+  achternaam: string
+  geboortedatum: string
+  email: string
+  telefoon: string
+  gearchiveerd: boolean
+  importId: string
+}
+export type SpelerTeam = {
+  id: string
+  persoonId: string
+  teamId: string
+  van: string
+  tot: string
+  rugnummer: number | null
+  importId: string
+}
+export type Rol = { id: string; naam: string; code: string; rechten: Set<string>; isSuper: boolean; systeem: boolean }
+export type GebruikerRol = {
+  id: string
+  persoonId: string
+  rolId: string
+  teamId: string | null
+  leeftijdId: string | null
+  seizoenId: string | null
+}
+export type Module = { id: string; code: string; naam: string; nummer: number | null; fase: number; actief: boolean }
+export type Beschikbaarheid = { id: string; persoonId: string; status: string; tot: string }
+export type ImportBatch = {
+  id: string
+  bestandsnaam: string
+  status: string
+  aantal: number
+  rijen: ImportRij[]
+  aangemaakt: string
+}
+export type AuditRegel = {
+  id: string
+  actie: string
+  lijst: string
+  itemId: string
+  door: string
+  details: string
+  tijd: string
+}
+export type Blessure = {
+  id: string
+  omschrijving: string
+  persoonId: string
+  start: string
+  verwachtHerstel: string
+  status: string
+}
+
+const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
+const b = (v: unknown) => v === true || v === 'true' || v === 1
+const leegNull = (v: unknown) => (s(v) === '' ? null : s(v))
+
+export const map = {
+  seizoen: (i: Item): Seizoen => ({ id: i.id, naam: s(i.Title), start: s(i.Start), einde: s(i.Einde), status: s(i.Status) || 'gepland' }),
+  leeftijd: (i: Item): Leeftijd => ({ id: i.id, code: s(i.Title), naam: s(i.Naam), volgorde: n(i.Volgorde) ?? 0 }),
+  team: (i: Item): Team => ({
+    id: i.id,
+    naam: s(i.Title),
+    seizoenId: s(i.SeizoenId),
+    leeftijdId: leegNull(i.LeeftijdId),
+    soort: s(i.Soort) || 'wedstrijdteam',
+    niveau: s(i.Niveau),
+    actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
+  }),
+  persoon: (i: Item): Persoon => ({
+    id: i.id,
+    voornaam: s(i.Voornaam),
+    achternaam: s(i.Achternaam),
+    geboortedatum: s(i.Geboortedatum),
+    email: s(i.Email),
+    telefoon: s(i.Telefoon),
+    gearchiveerd: b(i.Gearchiveerd),
+    importId: s(i.ImportId),
+  }),
+  spelerTeam: (i: Item): SpelerTeam => ({
+    id: i.id,
+    persoonId: s(i.PersoonId),
+    teamId: s(i.TeamId),
+    van: s(i.Van),
+    tot: s(i.Tot),
+    rugnummer: n(i.Rugnummer),
+    importId: s(i.ImportId),
+  }),
+  rol: (i: Item): Rol => ({
+    id: i.id,
+    naam: s(i.Title),
+    code: s(i.Code),
+    rechten: leesRechten(i.Rechten),
+    isSuper: b(i.IsSuper),
+    systeem: b(i.Systeem),
+  }),
+  gebruikerRol: (i: Item): GebruikerRol => ({
+    id: i.id,
+    persoonId: s(i.PersoonId),
+    rolId: s(i.RolId),
+    teamId: leegNull(i.TeamId),
+    leeftijdId: leegNull(i.LeeftijdId),
+    seizoenId: leegNull(i.SeizoenId),
+  }),
+  module: (i: Item): Module => ({
+    id: i.id,
+    code: s(i.Code),
+    naam: s(i.Title),
+    nummer: n(i.Nummer),
+    fase: n(i.Fase) ?? 1,
+    actief: b(i.Actief),
+  }),
+  beschikbaarheid: (i: Item): Beschikbaarheid => ({ id: i.id, persoonId: s(i.PersoonId), status: s(i.Status), tot: s(i.Tot) }),
+  importBatch: (i: Item): ImportBatch => {
+    let rijen: ImportRij[] = []
+    try {
+      rijen = JSON.parse(s(i.Rijen) || '[]') as ImportRij[]
+    } catch {
+      rijen = []
+    }
+    return { id: i.id, bestandsnaam: s(i.Title), status: s(i.Status), aantal: n(i.Aantal) ?? 0, rijen, aangemaakt: s(i.Created) }
+  },
+  audit: (i: Item): AuditRegel => ({
+    id: i.id,
+    actie: s(i.Title),
+    lijst: s(i.Lijst),
+    itemId: s(i.ItemId),
+    door: s(i.Door),
+    details: s(i.Details),
+    tijd: s(i.Created),
+  }),
+  blessure: (i: Item): Blessure => ({
+    id: i.id,
+    omschrijving: s(i.Title),
+    persoonId: s(i.PersoonId),
+    start: s(i.Start),
+    verwachtHerstel: s(i.VerwachtHerstel),
+    status: s(i.Status),
+  }),
+}
+
+export const volledigeNaam = (p: { voornaam: string; achternaam: string }) => `${p.voornaam} ${p.achternaam}`.trim()
+
+// ------------------------------------------------------------------- repo
+
+// Alle schrijfacties gaan via deze klasse en komen in de auditlog.
+export class Repo {
+  constructor(
+    public store: Store,
+    public door: string,
+  ) {}
+
+  async lijst<T>(lijst: LijstSleutel, f: (i: Item) => T): Promise<T[]> {
+    return (await this.store.alle(lijst)).map(f)
+  }
+
+  private async log(actie: string, lijst: LijstSleutel, itemId: string, details: unknown) {
+    await this.store.maak('audit', {
+      Title: actie,
+      Lijst: lijst,
+      ItemId: itemId,
+      Door: this.door,
+      Details: typeof details === 'string' ? details : JSON.stringify(details),
+    })
+  }
+
+  async maak(lijst: LijstSleutel, velden: Record<string, unknown>): Promise<Item> {
+    const item = await this.store.maak(lijst, velden)
+    await this.log('AANGEMAAKT', lijst, item.id, velden)
+    return item
+  }
+
+  async wijzig(lijst: LijstSleutel, id: string, velden: Record<string, unknown>): Promise<void> {
+    await this.store.wijzig(lijst, id, velden)
+    await this.log('GEWIJZIGD', lijst, id, velden)
+  }
+
+  async verwijder(lijst: LijstSleutel, id: string, omschrijving = ''): Promise<void> {
+    await this.store.verwijder(lijst, id)
+    await this.log('VERWIJDERD', lijst, id, omschrijving)
+  }
+
+  async logLezing(lijst: LijstSleutel, itemId: string, details: string) {
+    await this.log('GELEZEN', lijst, itemId, details)
+  }
+
+  // ------------------------------------------------------------ import
+
+  async importOpslaan(bestandsnaam: string, rijen: ImportRij[]): Promise<string> {
+    const item = await this.maak('imports', {
+      Title: bestandsnaam,
+      Status: 'voorbeeld',
+      Aantal: rijen.length,
+      Rijen: JSON.stringify(rijen),
+    })
+    return item.id
+  }
+
+  async importToepassen(batch: ImportBatch): Promise<number> {
+    if (batch.status !== 'voorbeeld') throw new Error(`Deze import is al ${batch.status}.`)
+    if (batch.rijen.some((r) => r.fouten.length)) throw new Error('De import bevat nog fouten.')
+    await this.wijzig('imports', batch.id, { Status: 'bezig' })
+    let aantal = 0
+    try {
+      for (const r of batch.rijen) {
+        const p = await this.store.maak('personen', {
+          Title: `${r.voornaam} ${r.achternaam}`,
+          Voornaam: r.voornaam,
+          Achternaam: r.achternaam,
+          Geboortedatum: r.geboortedatum,
+          Email: r.email,
+          Telefoon: r.telefoon,
+          Gearchiveerd: false,
+          ImportId: batch.id,
+        })
+        if (r.teamId) {
+          await this.store.maak('spelerTeams', {
+            Title: p.id,
+            PersoonId: p.id,
+            TeamId: r.teamId,
+            Van: new Date().toISOString().slice(0, 10),
+            ImportId: batch.id,
+          })
+        }
+        aantal++
+      }
+    } catch (e) {
+      await this.wijzig('imports', batch.id, { Status: 'onvolledig' })
+      throw new Error(`Import gestopt na ${aantal} rij(en): ${(e as Error).message}. U kan hem terugdraaien.`)
+    }
+    await this.wijzig('imports', batch.id, { Status: 'toegepast' })
+    await this.log('IMPORT', 'imports', batch.id, `${aantal} spelers aangemaakt`)
+    return aantal
+  }
+
+  async importTerugdraaien(batchId: string): Promise<number> {
+    const [teams, personen] = await Promise.all([this.store.alle('spelerTeams'), this.store.alle('personen')])
+    for (const t of teams.filter((x) => s(x.ImportId) === batchId)) await this.store.verwijder('spelerTeams', t.id)
+    const weg = personen.filter((x) => s(x.ImportId) === batchId)
+    for (const p of weg) await this.store.verwijder('personen', p.id)
+    await this.wijzig('imports', batchId, { Status: 'teruggedraaid' })
+    await this.log('IMPORT TERUGGEDRAAID', 'imports', batchId, `${weg.length} personen verwijderd`)
+    return weg.length
+  }
+
+  // ---------------------------------------------------------- inrichten
+
+  /** Maakt ontbrekende lijsten en zet de startgegevens. De aanmelder wordt Super Administrator. */
+  async inrichten(beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void) {
+    const ontbrekend = await this.store.ontbrekend()
+    for (const l of ontbrekend) {
+      melding(`Lijst ${l} aanmaken...`)
+      await this.store.inrichten(l)
+    }
+    if ((await this.store.alle('modules')).length === 0) {
+      melding('Modules zetten...')
+      for (const m of MODULES)
+        await this.store.maak('modules', { Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief })
+    }
+    let rollen = await this.store.alle('rollen')
+    if (rollen.length === 0) {
+      melding('Rollen en rechten zetten...')
+      for (const r of ROLLEN)
+        await this.store.maak('rollen', {
+          Title: r.naam,
+          Code: r.code,
+          Rechten: rechtenNaarTekst(r.rechten),
+          IsSuper: Boolean(r.isSuper),
+          Systeem: true,
+        })
+      rollen = await this.store.alle('rollen')
+    }
+    if ((await this.store.alle('leeftijden')).length === 0) {
+      melding('Leeftijdscategorieen zetten...')
+      for (const l of STANDAARD_LEEFTIJDEN)
+        await this.store.maak('leeftijden', { Title: l.code, Naam: l.naam, Volgorde: l.volgorde })
+    }
+    if ((await this.store.alle('seizoenen')).length === 0) {
+      const nu = new Date()
+      const j = nu.getMonth() >= 6 ? nu.getFullYear() : nu.getFullYear() - 1
+      await this.store.maak('seizoenen', { Title: `${j}-${j + 1}`, Start: `${j}-07-01`, Einde: `${j + 1}-06-30`, Status: 'actief' })
+    }
+    const personen = (await this.store.alle('personen')).map(map.persoon)
+    let ik = personen.find((p) => p.email.toLowerCase() === beheerder.email.toLowerCase())
+    if (!ik) {
+      melding('Uzelf als Super Administrator toevoegen...')
+      const item = await this.store.maak('personen', {
+        Title: `${beheerder.voornaam} ${beheerder.achternaam}`,
+        Voornaam: beheerder.voornaam,
+        Achternaam: beheerder.achternaam,
+        Email: beheerder.email,
+        Gearchiveerd: false,
+      })
+      ik = map.persoon(item)
+    }
+    const superRol = rollen.map(map.rol).find((r) => r.isSuper)
+    const toekenningen = (await this.store.alle('gebruikerRollen')).map(map.gebruikerRol)
+    if (superRol && !toekenningen.some((t) => t.persoonId === ik.id && t.rolId === superRol.id)) {
+      await this.store.maak('gebruikerRollen', { Title: beheerder.email, PersoonId: ik.id, RolId: superRol.id })
+    }
+    await this.log('INGERICHT', 'modules', '', `${ontbrekend.length} lijsten aangemaakt`)
+    melding('Klaar.')
+  }
+}

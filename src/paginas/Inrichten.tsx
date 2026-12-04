@@ -1,0 +1,79 @@
+import { useState, type ReactNode } from 'react'
+import type { Store } from '../data/store'
+import { Repo } from '../data/repo'
+import { LIJSTEN } from '../data/schema'
+import { config } from '../config'
+import { Knop, Logo, foutTekst } from '../ui'
+
+// Kader voor aanmelden en inrichten: smal, gecentreerd, in clubkleuren
+export function AuthKader({ titel, children }: { titel: string; children: ReactNode }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-rood to-rood-donker p-4">
+      <div className="w-full max-w-md rounded-xl bg-kaart p-7 shadow-xl">
+        <div className="mb-6 flex items-center gap-3">
+          <Logo grootte={44} />
+          <div>
+            <div className="text-lg font-extrabold tracking-tight">RAC ONE</div>
+            <div className="text-xs text-gedempt">K. Racing Waregem · 1 club, 1 DNA</div>
+          </div>
+        </div>
+        <h1 className="mb-4 text-xl font-bold">{titel}</h1>
+        {children}
+      </div>
+    </main>
+  )
+}
+
+// Eerste gebruik: maakt de SharePoint-lijsten aan en zet de startgegevens.
+export function Inrichten({ store, email, klaar, afmelden }: { store: Store; email: string; klaar: () => void; afmelden: () => void }) {
+  const [stappen, setStappen] = useState<string[]>([])
+  const [fout, setFout] = useState<string | null>(null)
+  const [bezig, setBezig] = useState(false)
+
+  async function start(form: FormData) {
+    setBezig(true)
+    setFout(null)
+    try {
+      await new Repo(store, email).inrichten(
+        { voornaam: String(form.get('voornaam')), achternaam: String(form.get('achternaam')), email },
+        (t) => setStappen((s) => [...s, t]),
+      )
+      klaar()
+    } catch (e) {
+      setFout(foutTekst(e))
+    } finally {
+      setBezig(false)
+    }
+  }
+
+  return (
+    <AuthKader titel="RAC ONE inrichten">
+      <p className="mb-3 text-sm">
+        De lijsten van RAC ONE bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} lijsten aan op de sites{' '}
+        <code className="text-xs">{config.spSite}</code> en <code className="text-xs">{config.spSiteMedisch}</code>, met de
+        modules, 17 rollen en leeftijdscategorieën. U wordt de eerste Super Administrator.
+      </p>
+      <p className="mb-4 text-xs text-gedempt">U moet eigenaar zijn van beide SharePoint-sites. Aangemeld als {email}.</p>
+      <form action={start} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label" htmlFor="voornaam">Voornaam</label>
+            <input id="voornaam" name="voornaam" required className="veld" />
+          </div>
+          <div>
+            <label className="label" htmlFor="achternaam">Achternaam</label>
+            <input id="achternaam" name="achternaam" required className="veld" />
+          </div>
+        </div>
+        <Knop type="submit" disabled={bezig} className="w-full">{bezig ? 'Bezig...' : 'Inrichten'}</Knop>
+      </form>
+      {stappen.length > 0 && (
+        <ul className="mt-4 max-h-40 overflow-auto text-xs text-gedempt">
+          {stappen.map((s, i) => <li key={i}>{s}</li>)}
+        </ul>
+      )}
+      {fout && <p role="alert" className="mt-3 text-sm text-rood">{fout}</p>}
+      <button onClick={afmelden} className="mt-5 text-xs text-gedempt hover:text-rood">Afmelden</button>
+    </AuthKader>
+  )
+}

@@ -1,0 +1,101 @@
+// Definitie van de SharePoint-lijsten van RAC ONE.
+// Elke lijst heeft de standaardkolom Title; de rest staat hieronder.
+// Datums worden als tekst JJJJ-MM-DD bewaard (geen tijdzoneproblemen).
+
+export type Kolomtype = 'tekst' | 'lang' | 'getal' | 'janee'
+export type Site = 'hoofd' | 'medisch'
+
+export type Lijstdefinitie = {
+  naam: string
+  site: Site
+  omschrijving: string
+  kolommen: Record<string, Kolomtype>
+}
+
+export const LIJSTEN = {
+  seizoenen: {
+    naam: 'RO_Seizoenen',
+    site: 'hoofd',
+    omschrijving: 'Seizoenen (Title = naam, bv. 2026-2027)',
+    kolommen: { Start: 'tekst', Einde: 'tekst', Status: 'tekst' },
+  },
+  leeftijden: {
+    naam: 'RO_Leeftijden',
+    site: 'hoofd',
+    omschrijving: 'Leeftijdscategorieen (Title = code, bv. U12)',
+    kolommen: { Naam: 'tekst', Volgorde: 'getal' },
+  },
+  teams: {
+    naam: 'RO_Teams',
+    site: 'hoofd',
+    omschrijving: 'Teams en trainingsgroepen per seizoen (Title = naam)',
+    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Soort: 'tekst', Niveau: 'tekst', Actief: 'janee' },
+  },
+  personen: {
+    naam: 'RO_Personen',
+    site: 'hoofd',
+    omschrijving: 'Spelers en staf (Title = volledige naam)',
+    kolommen: {
+      Voornaam: 'tekst',
+      Achternaam: 'tekst',
+      Geboortedatum: 'tekst',
+      Email: 'tekst',
+      Telefoon: 'tekst',
+      Gearchiveerd: 'janee',
+      ImportId: 'tekst',
+    },
+  },
+  spelerTeams: {
+    naam: 'RO_SpelerTeams',
+    site: 'hoofd',
+    omschrijving: 'Teamhistoriek van spelers',
+    kolommen: { PersoonId: 'tekst', TeamId: 'tekst', Van: 'tekst', Tot: 'tekst', Rugnummer: 'getal', ImportId: 'tekst' },
+  },
+  rollen: {
+    naam: 'RO_Rollen',
+    site: 'hoofd',
+    omschrijving: 'Rollen en hun rechten (Title = naam)',
+    kolommen: { Code: 'tekst', Rechten: 'lang', IsSuper: 'janee', Systeem: 'janee' },
+  },
+  gebruikerRollen: {
+    naam: 'RO_GebruikerRollen',
+    site: 'hoofd',
+    omschrijving: 'Welke persoon welke rol heeft, met scope',
+    kolommen: { PersoonId: 'tekst', RolId: 'tekst', TeamId: 'tekst', LeeftijdId: 'tekst', SeizoenId: 'tekst' },
+  },
+  modules: {
+    naam: 'RO_Modules',
+    site: 'hoofd',
+    omschrijving: 'Modules en of ze actief zijn (Title = naam)',
+    kolommen: { Code: 'tekst', Nummer: 'getal', Fase: 'getal', Actief: 'janee' },
+  },
+  beschikbaarheid: {
+    naam: 'RO_Beschikbaarheid',
+    site: 'hoofd',
+    omschrijving: 'Afgeleide beschikbaarheid (zonder diagnose), beheerd door het medisch team',
+    kolommen: { PersoonId: 'tekst', Status: 'tekst', Tot: 'tekst' },
+  },
+  imports: {
+    naam: 'RO_Imports',
+    site: 'hoofd',
+    omschrijving: 'Imports met voorbeeld en terugdraaien (Title = bestandsnaam)',
+    kolommen: { Status: 'tekst', Aantal: 'getal', Rijen: 'lang' },
+  },
+  audit: {
+    naam: 'RO_Auditlog',
+    site: 'hoofd',
+    omschrijving: 'Wie wat wanneer deed (Title = actie)',
+    kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
+  },
+  blessures: {
+    naam: 'RO_Blessures',
+    site: 'medisch',
+    omschrijving: 'MEDISCH: enkel voor het medisch team (Title = omschrijving)',
+    kolommen: { PersoonId: 'tekst', Start: 'tekst', VerwachtHerstel: 'tekst', Status: 'tekst' },
+  },
+} satisfies Record<string, Lijstdefinitie>
+
+export type LijstSleutel = keyof typeof LIJSTEN
+
+// Een item zoals de app het ziet: id + velden (Title en eigen kolommen)
+export type Item = { id: string; Title?: string; Created?: string; [veld: string]: unknown }

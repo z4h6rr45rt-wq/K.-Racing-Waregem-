@@ -1,41 +1,35 @@
 {
   "name": "rac-one",
-  "version": "0.1.0",
   "private": true,
+  "version": "0.2.0",
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor",
-    "db:reset": "supabase db reset",
-    "db:stop": "supabase stop",
-    "test:db": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f db/003_tests.sql",
-    "test:e2e": "node tests/e2e.mjs",
-    "uitnodigen": "node --env-file=.env.local scripts/uitnodigen.mjs"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "node e2e/demo.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
+    "@azure/msal-browser": "^5.31.0",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.87.0",
-    "next": "16.5.0",
     "papaparse": "^5.7.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.7.3"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
     "@types/papaparse": "^5.5.2",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.0",
-    "supabase": "^3.5.0",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
