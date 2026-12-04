@@ -46,6 +46,10 @@ async function alsDemo(naam) {
 const NAMEN = { Planning: /Planning en kalender$/, Spelers: /Spelersbeheer$/, Medisch: /Medische opvolging$/, 'Administration Center': /Administration Center$/ }
 const nav = (naam) => page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: NAMEN[naam] ?? naam })
 const rijen = () => page.locator('table.tabel tbody tr')
+async function aantalRijen(n) {
+  for (let i = 0; i < 25 && (await rijen().count()) !== n; i++) await page.waitForTimeout(200)
+  return rijen().count()
+}
 
 try {
   // schone demodata
@@ -86,6 +90,27 @@ try {
   await rijen().first().waitFor()
   check((await rijen().count()) === 84, `ziet alle 84 spelers (${await rijen().count()})`)
   check((await page.getByText('niet beschikbaar').count()) === 2, 'twee spelers niet beschikbaar na medische registratie')
+  // speler toevoegen en verwijderen
+  await page.getByRole('button', { name: 'Nieuwe speler' }).click()
+  await page.getByLabel('Voornaam').fill('Nieuwe')
+  await page.getByLabel('Achternaam').fill('Speler (fictief)')
+  await page.getByLabel('Geboortedatum').fill('2014-09-09')
+  await page.locator('#n-team').selectOption({ label: 'U12 A' })
+  await page.getByLabel(/Rugnummer/).fill('1')
+  await page.getByRole('button', { name: 'Toevoegen' }).click()
+  await page.getByText('Rugnummer 1 is al in gebruik').waitFor()
+  await page.getByLabel(/Rugnummer/).fill('30')
+  await page.getByRole('button', { name: 'Toevoegen' }).click()
+  await page.getByText('Nieuwe Speler (fictief) toegevoegd aan U12 A').waitFor()
+  check((await aantalRijen(85)) === 85, 'speler toegevoegd (85)')
+  await page.getByRole('button', { name: 'Nieuwe Speler (fictief) verwijderen' }).click()
+  await page.getByRole('button', { name: 'Uit U12 A halen (historiek blijft)' }).click()
+  await page.getByText('is uit U12 A gehaald').waitFor()
+  check((await aantalRijen(84)) === 84, 'speler uit team gehaald')
+  await page.getByRole('button', { name: 'Mertens (fictief) verwijderen' }).first().click()
+  await page.getByRole('button', { name: 'Definitief verwijderen (alle gegevens)' }).click()
+  await page.getByText('is definitief verwijderd').waitFor()
+  check((await aantalRijen(83)) === 83, 'speler definitief verwijderd')
 
   await nav('Administration Center').click()
   await page.getByRole('link', { name: 'Gebruikers', exact: true }).click()
@@ -155,7 +180,7 @@ try {
   check(geel.length === 1 && geel[0].includes('Clubadministratie'), 'enkel Clubadministratie gemarkeerd bij seizoenen en teams')
   // verwijderen: team in gebruik wordt geweigerd, leeg team kan weg
   await page.getByRole('button', { name: 'Team U12 A verwijderen' }).click()
-  await page.getByText(/Team U12 A kan niet verwijderd worden: er hangen nog 12 speler/).waitFor()
+  await page.getByText(/Team U12 A kan niet verwijderd worden: er hangen nog \d+ speler/).waitFor()
   ok('team met spelers kan niet verwijderd worden')
   await page.getByRole('button', { name: 'Team U8 A verwijderen' }).click()
   await page.getByText('Team U8 A verwijderd.').waitFor()
@@ -184,8 +209,23 @@ try {
   await alsDemo('Tom Opleiding')
   await nav('Spelers').click()
   await rijen().first().waitFor()
-  check((await rijen().count()) === 84, 'TVJO ziet alle spelers')
+  check((await aantalRijen(83)) === 83, 'TVJO ziet alle spelers (83 na verwijdering)')
   check(await nav('Administration Center').isVisible(), 'TVJO ziet clubadministratie (bekijken)')
+
+  await alsDemo('Lien Secretaris')
+  await nav('Spelers').click()
+  await rijen().first().waitFor()
+  await page.getByRole('button', { name: /verwijderen$/ }).first().click()
+  check(
+    (await page.getByRole('button', { name: /halen \(historiek blijft\)/ }).count()) === 1 &&
+      !(await page.getByRole('button', { name: 'Definitief verwijderen (alle gegevens)' }).count()),
+    'clubadministrator kan uit team halen, niet definitief verwijderen',
+  )
+  await alsDemo('Kris Trainer')
+  await nav('Spelers').click()
+  await rijen().first().waitFor()
+  check(!(await page.getByRole('button', { name: 'Nieuwe speler' }).count()) && !(await page.getByRole('button', { name: /verwijderen$/ }).count()), 'trainer kan geen spelers toevoegen of verwijderen')
+  await alsDemo('Tom Opleiding')
 
   console.log('Planning (TVJO plant, trainer bekijkt)')
   await nav('Planning').click()

@@ -2,9 +2,17 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
-import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden } from '../ui'
+import { leesDatum } from '../data/importcontrole'
+import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
-type Rij = { persoon: Persoon; teamId: string; team: string; rugnummer: number | null; beschikbaarheid: string | null }
+type Rij = {
+  persoon: Persoon
+  stId: string
+  teamId: string
+  team: string
+  rugnummer: number | null
+  beschikbaarheid: string | null
+}
 
 // Spelers van het actieve seizoen, gefilterd op de teams waarvoor de gebruiker recht heeft.
 function useSpelers() {
@@ -22,30 +30,186 @@ function useSpelers() {
     for (const x of st) {
       const team = teams.get(x.teamId)
       const persoon = personen.get(x.persoonId)
-      if (!team || !persoon || persoon.gearchiveerd || (x.tot && x.tot < new Date().toISOString().slice(0, 10))) continue
+      if (!team || !persoon || persoon.gearchiveerd || (x.tot && x.tot <= vandaag())) continue
       if (!s.heeft('spelers', 'B', team.id)) continue
-      rijen.push({ persoon, teamId: team.id, team: team.naam, rugnummer: x.rugnummer, beschikbaarheid: besch.get(persoon.id) ?? null })
+      rijen.push({ persoon, stId: x.id, teamId: team.id, team: team.naam, rugnummer: x.rugnummer, beschikbaarheid: besch.get(persoon.id) ?? null })
     }
-    return rijen.sort(
-      (a, b) => a.team.localeCompare(b.team) || (a.rugnummer ?? 99) - (b.rugnummer ?? 99) || a.persoon.achternaam.localeCompare(b.persoon.achternaam),
-    )
+    return {
+      rijen: rijen.sort(
+        (a, b) => a.team.localeCompare(b.team) || (a.rugnummer ?? 99) - (b.rugnummer ?? 99) || a.persoon.achternaam.localeCompare(b.persoon.achternaam),
+      ),
+      personen: ps,
+      spelerTeams: st,
+      beschikbaarheid: bs,
+    }
   }, [s])
 }
 
 export function Spelers() {
   const s = useSessie()
-  const { data, fout } = useSpelers()
+  const actie = useActie()
+  const { data, fout, herlaad } = useSpelers()
   const [team, setTeam] = useState('')
   const [zoek, setZoek] = useState('')
-  const alle = data ?? []
+  const [nieuw, setNieuw] = useState(false)
+  const [weg, setWeg] = useState<Rij | null>(null)
+  const alle = data?.rijen ?? []
   const teams = Array.from(new Map(alle.map((r) => [r.teamId, r.team])).entries())
   const lijst = alle.filter(
     (r) => (!team || r.teamId === team) && (!zoek || volledigeNaam(r.persoon).toLowerCase().includes(zoek.toLowerCase())),
   )
+  // Toevoegen kan in de teams van het actieve seizoen waarvoor de gebruiker "Aanmaken" heeft
+  const aanmaakTeams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief && s.heeft('spelers', 'A', t.id))
+  const magUitTeam = (r: Rij) => s.heeft('spelers', 'W', r.teamId)
+  const magVerwijderen = (r: Rij) => s.heeft('spelers', 'V', r.teamId)
+  const acties = alle.some((r) => magUitTeam(r) || magVerwijderen(r))
+
+  function toevoegen(form: FormData) {
+    void actie.voer(async () => {
+      const v = (k: string) => String(form.get(k) ?? '').trim()
+      const geboorte = leesDatum(v('geboortedatum'))
+      if (!v('voornaam') || !v('achternaam')) throw new Error('Voornaam en achternaam zijn verplicht.')
+      if (geboorte === null || geboorte === 'ongeldig' || geboorte > vandaag()) throw new Error('Geef een geldige geboortedatum.')
+      const teamId = v('team')
+      if (!aanmaakTeams.some((t) => t.id === teamId)) throw new Error('Kies een team waarvoor u spelers mag toevoegen.')
+      const bestaat = data!.personen.find(
+        (p) =>
+          !p.gearchiveerd &&
+          p.voornaam.toLowerCase() === v('voornaam').toLowerCase() &&
+          p.achternaam.toLowerCase() === v('achternaam').toLowerCase() &&
+          p.geboortedatum === geboorte,
+      )
+      if (bestaat) throw new Error(`${volledigeNaam(bestaat)} (${datumNl(geboorte)}) bestaat al.`)
+      const rug = v('rugnummer')
+      if (rug && alle.some((r) => r.teamId === teamId && r.rugnummer === Number(rug)))
+        throw new Error(`Rugnummer ${rug} is al in gebruik in dit team.`)
+      const p = await s.repo.maak('personen', {
+        Title: `${v('voornaam')} ${v('achternaam')}`,
+        Voornaam: v('voornaam'),
+        Achternaam: v('achternaam'),
+        Geboortedatum: geboorte,
+        Telefoon: v('telefoon'),
+        Gearchiveerd: false,
+      })
+      await s.repo.maak('spelerTeams', {
+        Title: p.id,
+        PersoonId: p.id,
+        TeamId: teamId,
+        Van: vandaag(),
+        Rugnummer: rug ? Number(rug) : null,
+      })
+      setNieuw(false)
+      herlaad()
+      return `${v('voornaam')} ${v('achternaam')} toegevoegd aan ${s.teams.find((t) => t.id === teamId)?.naam}.`
+    })
+  }
+
+  // Uit het team halen: de koppeling krijgt een einddatum; de historiek blijft
+  function uitTeam(r: Rij) {
+    void actie.voer(async () => {
+      await s.repo.wijzig('spelerTeams', r.stId, { Tot: vandaag() })
+      setWeg(null)
+      herlaad()
+      return `${volledigeNaam(r.persoon)} is uit ${r.team} gehaald (historiek bewaard).`
+    })
+  }
+
+  // Definitief: persoon, teamhistoriek en beschikbaarheid verwijderen
+  function definitief(r: Rij) {
+    void actie.voer(async () => {
+      const id = r.persoon.id
+      const koppelingen = data!.spelerTeams.filter((x) => x.persoonId === id)
+      if (koppelingen.some((x) => !s.heeft('spelers', 'V', x.teamId)))
+        throw new Error('Deze speler zit ook in een team waarvoor u geen recht Verwijderen heeft.')
+      for (const x of koppelingen) await s.repo.verwijder('spelerTeams', x.id, `teamkoppeling van ${volledigeNaam(r.persoon)}`)
+      for (const b of data!.beschikbaarheid.filter((x) => x.persoonId === id))
+        await s.repo.verwijder('beschikbaarheid', b.id, `beschikbaarheid van ${volledigeNaam(r.persoon)}`)
+      await s.repo.verwijder('personen', id, volledigeNaam(r.persoon))
+      setWeg(null)
+      herlaad()
+      return `${volledigeNaam(r.persoon)} is definitief verwijderd.`
+    })
+  }
 
   return (
     <Vereist ok={s.heeftErgens('spelers')}>
-      <PaginaKop titel="Spelers" uitleg={`Seizoen ${s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.`} />
+      <PaginaKop titel="Spelers" uitleg={`Seizoen ${s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.`}>
+        {aanmaakTeams.length > 0 && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuwe speler</Knop>}
+      </PaginaKop>
+      <Melding ok={actie.ok} fout={actie.fout} />
+
+      {nieuw && (
+        <Kaart className="mb-4 border-geel">
+          <h2 className="mb-3 font-semibold">Nieuwe speler</h2>
+          <form
+            onSubmit={(e) => {
+              // Geen form action: die maakt het formulier leeg, ook bij een foutmelding
+              e.preventDefault()
+              toevoegen(new FormData(e.currentTarget))
+            }}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <div>
+              <label className="label" htmlFor="n-voornaam">Voornaam</label>
+              <input id="n-voornaam" name="voornaam" required className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="n-achternaam">Achternaam</label>
+              <input id="n-achternaam" name="achternaam" required className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="n-geboortedatum">Geboortedatum</label>
+              <input id="n-geboortedatum" name="geboortedatum" type="date" required max={vandaag()} className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="n-team">Team</label>
+              <select id="n-team" name="team" required defaultValue={aanmaakTeams.some((t) => t.id === team) ? team : ''} className="veld">
+                <option value="" disabled>Kies...</option>
+                {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="n-rugnummer">Rugnummer <span className="font-normal text-gedempt">(optioneel)</span></label>
+              <input id="n-rugnummer" name="rugnummer" type="number" min={1} max={99} className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="n-telefoon">Telefoon <span className="font-normal text-gedempt">(optioneel)</span></label>
+              <input id="n-telefoon" name="telefoon" type="tel" className="veld" />
+            </div>
+            <p className="text-xs text-gedempt sm:col-span-2 lg:col-span-3">Enkel fictieve gegevens tot de DPIA en de toestemmingen in orde zijn.</p>
+            <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+              <Knop type="submit" disabled={actie.bezig}>Toevoegen</Knop>
+              <Knop type="button" variant="secundair" onClick={() => setNieuw(false)}>Annuleren</Knop>
+            </div>
+          </form>
+        </Kaart>
+      )}
+
+      {weg && (
+        <Kaart role="dialog" aria-label="Speler verwijderen" className="mb-4 border-rood">
+          <h2 className="mb-1 font-semibold">{volledigeNaam(weg.persoon)} verwijderen</h2>
+          <p className="mb-3 text-sm text-gedempt">Kies wat er moet gebeuren.</p>
+          <div className="flex flex-wrap gap-2">
+            {magUitTeam(weg) && (
+              <Knop variant="secundair" disabled={actie.bezig} onClick={() => uitTeam(weg)}>
+                Uit {weg.team} halen (historiek blijft)
+              </Knop>
+            )}
+            {magVerwijderen(weg) && (
+              <Knop variant="gevaar" disabled={actie.bezig} onClick={() => definitief(weg)}>
+                Definitief verwijderen (alle gegevens)
+              </Knop>
+            )}
+            <Knop variant="stil" onClick={() => setWeg(null)}>Annuleren</Knop>
+          </div>
+          {magVerwijderen(weg) && (
+            <p className="mt-3 text-xs text-gedempt">
+              Definitief verwijdert de persoon, de teamhistoriek en de beschikbaarheid. Eventuele medische gegevens verwijdert het medisch team.
+            </p>
+          )}
+        </Kaart>
+      )}
+
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">
         <div>
           <label className="label" htmlFor="team">Team</label>
@@ -75,11 +239,12 @@ export function Spelers() {
                 <th>Naam</th>
                 <th className="hidden sm:table-cell">Geboortedatum</th>
                 <th>Beschikbaarheid</th>
+                {acties && <th />}
               </tr>
             </thead>
             <tbody>
               {lijst.map((r) => (
-                <tr key={r.persoon.id + r.teamId}>
+                <tr key={r.stId}>
                   <td className="whitespace-nowrap">{r.team}</td>
                   <td>{r.rugnummer ?? ''}</td>
                   <td>
@@ -89,6 +254,15 @@ export function Spelers() {
                   </td>
                   <td className="hidden sm:table-cell">{datumNl(r.persoon.geboortedatum)}</td>
                   <td><BeschikbaarheidBadge waarde={r.beschikbaarheid} /></td>
+                  {acties && (
+                    <td className="text-right">
+                      {(magUitTeam(r) || magVerwijderen(r)) && (
+                        <Knop variant="stil" className="-my-2" aria-label={`${volledigeNaam(r.persoon)} verwijderen`} onClick={() => setWeg(r)}>
+                          Verwijderen
+                        </Knop>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
