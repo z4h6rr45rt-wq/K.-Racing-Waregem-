@@ -146,7 +146,7 @@ export const LIJSTEN = {
     naam: 'RO_Trainingsplannen',
     site: 'hoofd',
     omschrijving: 'Voorbereiding per training uit de planning (Title = thema)',
-    kolommen: { ActiviteitId: 'tekst', Doel: 'lang', Blokken: 'lang', Evaluatie: 'lang', Door: 'tekst' },
+    kolommen: { ActiviteitId: 'tekst', Doel: 'lang', Blokken: 'lang', Evaluatie: 'lang', Door: 'tekst', LeerdoelIds: 'lang' },
     later: true,
   },
   aanwezigheden: {
@@ -160,7 +160,17 @@ export const LIJSTEN = {
     naam: 'RO_Leerdoelen',
     site: 'hoofd',
     omschrijving: 'Leerlijnen: leerdoelen met niveau per leeftijd (Title = leerdoel, Niveaus = JSON code -> a|i|b)',
-    kolommen: { Thema: 'tekst', Omschrijving: 'lang', Niveaus: 'lang', Volgorde: 'getal' },
+    kolommen: {
+      Thema: 'tekst',
+      Omschrijving: 'lang',
+      Niveaus: 'lang',
+      Volgorde: 'getal',
+      Onderdeel: 'tekst',
+      Subthema: 'tekst',
+      Spelfasen: 'lang',
+      Principes: 'lang',
+      Bron: 'tekst',
+    },
     later: true,
   },
   jaarplannen: {

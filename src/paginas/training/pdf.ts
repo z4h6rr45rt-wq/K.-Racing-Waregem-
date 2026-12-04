@@ -13,7 +13,7 @@ export type Fiche = {
   locatie: string
   thema: string
   doel: string
-  focus: { periode: string; onderdelen: { onderdeel: Onderdeel; tekst: string; leerdoelen: string[] }[] } | null
+  focus: { titel: string; onderdelen: { onderdeel: Onderdeel; tekst: string; leerdoelen: string[] }[] } | null
   blokken: (Blok & { oefening?: Oefening })[]
   evaluatie: string
 }
@@ -105,7 +105,7 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
     doc.setFillColor(248, 248, 250)
     doc.setDrawColor(220, 220, 228)
     doc.roundedRect(M, y, breed, totaal, 2, 2, 'FD')
-    tekst(`Focus volgens jaarplan: ${f.focus.periode}`, M + 4, y + 6, { size: 10.5, bold: true, kleur: ROOD })
+    tekst(f.focus.titel, M + 4, y + 6, { size: 10.5, bold: true, kleur: ROOD })
     let yy = y + 11
     f.focus.onderdelen.forEach((d, i) => {
       const kx = M + 4 + (i % 2) * (kol + 2)

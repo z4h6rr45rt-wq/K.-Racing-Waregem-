@@ -54,6 +54,16 @@ export type Leerdoel = {
   /** leeftijdscode (U10) -> niveau */
   niveaus: Record<string, Niveau>
   volgorde: number
+  /** Basics, Teamtactics... (bij import uit het leerplan); anders afgeleid uit het thema */
+  onderdeel: Onderdeel
+  /** bv. Passing, Balaanname (Basic-thema van het leerplan) */
+  subthema: string
+  /** bv. 1a. Opbouw */
+  spelfasen: string[]
+  /** teamprincipes waaraan het leerdoel bijdraagt */
+  principes: string[]
+  /** herkomst, bv. Voetbal Vlaanderen */
+  bron: string
 }
 
 export type Periode = {
@@ -74,6 +84,18 @@ export type Jaarplan = { id: string; seizoenId: string; leeftijdId: string; peri
 // ----------------------------------------------------------------- lezen
 
 const datum = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '')
+
+export function leesLijst(v: unknown): string[] {
+  let ruw: unknown = v
+  if (typeof v === 'string') {
+    try {
+      ruw = JSON.parse(v || '[]')
+    } catch {
+      return []
+    }
+  }
+  return Array.isArray(ruw) ? ruw.filter((x): x is string => typeof x === 'string').slice(0, 50) : []
+}
 
 export function leesNiveaus(tekst: unknown): Record<string, Niveau> {
   let ruw: unknown
@@ -143,9 +165,13 @@ export function leerdoelenVoor(lijst: Leerdoel[], code: string): (Leerdoel & { n
     .map((l) => ({ ...l, niveau: l.niveaus[code] }))
 }
 
-export function sorteerLeerdoelen(lijst: Leerdoel[]): Leerdoel[] {
+export function sorteerLeerdoelen<T extends Leerdoel>(lijst: T[]): T[] {
   return [...lijst].sort(
-    (a, b) => THEMA_CODES.indexOf(a.thema) - THEMA_CODES.indexOf(b.thema) || a.volgorde - b.volgorde || a.titel.localeCompare(b.titel),
+    (a, b) =>
+      THEMA_CODES.indexOf(a.thema) - THEMA_CODES.indexOf(b.thema) ||
+      ONDERDEEL_CODES.indexOf(a.onderdeel) - ONDERDEEL_CODES.indexOf(b.onderdeel) ||
+      a.volgorde - b.volgorde ||
+      a.titel.localeCompare(b.titel),
   )
 }
 
@@ -202,6 +228,107 @@ export function focusPerOnderdeel(p: Periode | null, leerdoelen: Leerdoel[]): { 
   return ONDERDEEL_CODES.map((o) => ({
     onderdeel: o,
     tekst: p.inhoud[o] ?? '',
-    leerdoelen: doelen.filter((l) => onderdeelVan(l.thema) === o),
+    leerdoelen: doelen.filter((l) => l.onderdeel === o),
   })).filter((f) => f.tekst || f.leerdoelen.length)
+}
+
+// ------------------------------------------------- import leerplan (Excel)
+
+/** Een leerdoel zoals het uit het leerplan komt */
+export type LeerplanDoel = Omit<Leerdoel, 'id' | 'omschrijving'>
+
+const schoon = (v: unknown) =>
+  String(v ?? '')
+    .replace(/[\u00a0]/g, ' ')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+const sleutel = (l: { onderdeel: string; thema: string; titel: string }) => `${l.onderdeel}|${l.thema}|${l.titel.toLowerCase()}`
+
+const HOOFDMOMENT: Record<string, Thema> = { balbezit: 'balbezit', balverlies: 'balverlies', omschakeling: 'omschakeling' }
+
+/**
+ * Leest het leerplan (tabblad met één rij per leerlijn, leeftijd en teamprincipe):
+ * kolommen Leerlijn, BA/TT, Basic - Thema, Categorie, LeerlijnFase, Teamprincipe, Spelfase, Hoofdmoment.
+ * Nieuw = aanleren, Reeds gekend = inoefenen.
+ */
+export function leesLeerplan(rijen: unknown[][], bron = 'Voetbal Vlaanderen'): { doelen: LeerplanDoel[]; fouten: string[] } {
+  const kop = rijen.findIndex((r) => r.some((c) => /^leerlijn/i.test(schoon(c))) && r.some((c) => /^ba\s*\/\s*tt$/i.test(schoon(c))))
+  if (kop < 0) return { doelen: [], fouten: ['Geen kolommen Leerlijn en BA/TT gevonden. Kies het tabblad met de leerlijnen (TLeerlijn).'] }
+  const namen = rijen[kop].map((c) => schoon(c).toLowerCase())
+  const kol = (f: (n: string) => boolean) => namen.findIndex(f)
+  const k = {
+    titel: kol((n) => n.startsWith('leerlijn:') || n === 'leerlijn' || n.startsWith('leerlijn ')),
+    soort: kol((n) => /^ba\s*\/\s*tt$/.test(n)),
+    sub: kol((n) => n.startsWith('basic')),
+    cat: kol((n) => n === 'categorie'),
+    fase: kol((n) => n === 'leerlijnfase'),
+    principe: kol((n) => n === 'teamprincipe'),
+    spelfase: kol((n) => n === 'spelfase'),
+    moment: kol((n) => n === 'hoofdmoment'),
+  }
+  const fouten: string[] = []
+  for (const [naam, i] of Object.entries(k)) if (i < 0 && naam !== 'sub' && naam !== 'principe') fouten.push(`Kolom ${naam} ontbreekt.`)
+  if (fouten.length) return { doelen: [], fouten }
+
+  const per = new Map<string, LeerplanDoel & { subs: Map<string, number> }>()
+  rijen.slice(kop + 1).forEach((r, i) => {
+    const titel = schoon(r[k.titel]).slice(0, 300)
+    if (!titel) return
+    const soort = schoon(r[k.soort]).toLowerCase()
+    const onderdeel: Onderdeel = soort.startsWith('team') ? 'teamtactics' : 'basics'
+    const thema = HOOFDMOMENT[schoon(r[k.moment]).toLowerCase()]
+    const code = schoon(r[k.cat]).toUpperCase()
+    if (!thema || !/^U\d{1,2}$/.test(code)) {
+      if (fouten.length < 10) fouten.push(`Rij ${kop + i + 2}: hoofdmoment of categorie onbekend.`)
+      return
+    }
+    const key = sleutel({ onderdeel, thema, titel })
+    let d = per.get(key)
+    if (!d) {
+      d = { titel, thema, onderdeel, subthema: '', spelfasen: [], principes: [], niveaus: {}, volgorde: per.size, bron, subs: new Map() }
+      per.set(key, d)
+    }
+    const niveau: Niveau = /nieuw/i.test(schoon(r[k.fase])) ? 'a' : 'i'
+    if (d.niveaus[code] !== 'a') d.niveaus[code] = niveau
+    const sp = schoon(r[k.spelfase])
+    if (sp && !d.spelfasen.includes(sp)) d.spelfasen.push(sp)
+    const pr = k.principe >= 0 ? schoon(r[k.principe]) : ''
+    if (pr && !d.principes.includes(pr)) d.principes.push(pr)
+    const sub = k.sub >= 0 ? schoon(r[k.sub]).replace(/^B[-+]\s+(?!naar\b)/i, '') : ''
+    if (sub) d.subs.set(sub, (d.subs.get(sub) ?? 0) + 1)
+  })
+  const doelen = [...per.values()].map(({ subs, ...d }) => ({
+    ...d,
+    subthema: [...subs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '',
+    spelfasen: d.spelfasen.sort(),
+    principes: d.principes.sort(),
+  }))
+  return { doelen, fouten }
+}
+
+/** Velden om een leerdoel uit het leerplan te bewaren */
+export const leerplanVelden = (d: LeerplanDoel) => ({
+  Title: d.titel,
+  Thema: d.thema,
+  Onderdeel: d.onderdeel,
+  Subthema: d.subthema,
+  Spelfasen: JSON.stringify(d.spelfasen),
+  Principes: JSON.stringify(d.principes),
+  Niveaus: JSON.stringify(d.niveaus),
+  Bron: d.bron,
+})
+
+/** Welke leerdoelen nieuw zijn en welke bestaande bijgewerkt worden (zelfde onderdeel, thema en tekst) */
+export function leerplanSamenvoegen(bestaand: Leerdoel[], doelen: LeerplanDoel[]) {
+  const index = new Map(bestaand.map((l) => [sleutel(l), l]))
+  const start = Math.max(0, ...bestaand.map((l) => l.volgorde)) + 1
+  const nieuw: Record<string, unknown>[] = []
+  const wijzigingen: { id: string; velden: Record<string, unknown> }[] = []
+  for (const d of doelen) {
+    const l = index.get(sleutel(d))
+    if (l) wijzigingen.push({ id: l.id, velden: leerplanVelden(d) })
+    else nieuw.push({ ...leerplanVelden(d), Volgorde: start + d.volgorde })
+  }
+  return { nieuw, wijzigingen }
 }

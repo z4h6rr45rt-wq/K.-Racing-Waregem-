@@ -224,7 +224,9 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - **Koppeling met trainingen:** de trainingsfiche toont de periode waarin de training valt.
 - **Wie mag wat:** TVJO alles; coördinatoren maken en wijzigen leerlijnen en jaarplannen; trainers, assistenten, keepers- en fysiek trainers, clubadministratie en bestuur bekijken.
 - Opslag: `RO_Leerdoelen.json` en `RO_Jaarplannen.json` in `Gegevens/`, aangemaakt bij de eerste bewaring.
-- **Bestaande jaarplannen overnemen:** de inhoud uit de sportieve jaarplannen van de club wordt in de app ingevoerd (per periode en onderdeel). Een automatische import uit de SharePoint-map *Sportieve jaarplannen* kan volgen zodra het bestandsformaat vastligt.
+- **Leerplan importeren (Excel):** de TVJO laadt het leerplan van de opleidingsvisie van Voetbal Vlaanderen op (het .xlsx-bestand, bv. uit de SharePoint-map *Sportieve jaarplannen*). De app leest het tabblad *TLeerlijn*: elke leerlijn wordt een leerdoel met onderdeel (Basic → **Basics**, Teamtactic → **Teamtactics**), thema (hoofdmoment balbezit, balverlies, omschakeling), Basic-thema (bv. Passing, Balaanname), spelfasen en teamprincipes. Per leeftijd: *Nieuw* → aanleren, *Reeds gekend* → inoefenen. Opnieuw importeren werkt bestaande leerdoelen bij. De inhoud komt in `RO_Leerdoelen.json` in SharePoint en staat **niet** in deze (publieke) code.
+- **Op de trainingsfiche** kiest de trainer per onderdeel leerdoelen uit de leerlijn van zijn leeftijd (nieuwe leerdoelen staan aangeduid). Ze staan samen met de focus van het jaarplan op de fiche en in de PDF.
+- Inhoud van de eigen sportieve jaarplannen (periodes) wordt per periode en onderdeel ingevoerd in het jaarplan.
 - De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
 
 ## Volgende stappen

@@ -5,7 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
-import { isThema, leesNiveaus, leesPeriodes, type Jaarplan, type Leerdoel } from './opleiding'
+import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
@@ -198,6 +198,7 @@ export const map = {
     blokken: leesBlokken(i.Blokken),
     evaluatie: s(i.Evaluatie),
     door: s(i.Door),
+    leerdoelIds: leesLijst(i.LeerdoelIds),
   }),
   aanwezigheden: (i: Item): Aanwezigheden => {
     let ruw: Record<string, unknown> = {}
@@ -217,6 +218,11 @@ export const map = {
     omschrijving: s(i.Omschrijving),
     niveaus: leesNiveaus(i.Niveaus),
     volgorde: n(i.Volgorde) ?? 0,
+    onderdeel: isOnderdeel(i.Onderdeel) ? i.Onderdeel : onderdeelVan(isThema(i.Thema) ? i.Thema : 'balbezit'),
+    subthema: s(i.Subthema),
+    spelfasen: leesLijst(i.Spelfasen),
+    principes: leesLijst(i.Principes),
+    bron: s(i.Bron),
   }),
   jaarplan: (i: Item): Jaarplan => ({
     id: i.id,
@@ -274,6 +280,12 @@ export class Repo {
   async wijzig(lijst: LijstSleutel, id: string, velden: Record<string, unknown>): Promise<void> {
     await this.store.wijzig(lijst, id, velden)
     await this.log('GEWIJZIGD', lijst, id, velden)
+  }
+
+  async bulk(lijst: LijstSleutel, nieuw: Record<string, unknown>[], wijzigingen: { id: string; velden: Record<string, unknown> }[], omschrijving: string) {
+    const n = await this.store.bulk(lijst, nieuw, wijzigingen)
+    await this.log('IMPORT', lijst, '', `${omschrijving}: ${nieuw.length} nieuw, ${wijzigingen.length} bijgewerkt`)
+    return n
   }
 
   async verwijder(lijst: LijstSleutel, id: string, omschrijving = ''): Promise<void> {

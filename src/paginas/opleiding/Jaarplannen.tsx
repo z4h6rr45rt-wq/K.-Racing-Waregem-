@@ -10,7 +10,6 @@ import {
   THEMA_CODES,
   kopieerPeriodes,
   leerdoelenVoor,
-  onderdeelVan,
   openWeken,
   overlappingen,
   periodeOp,
@@ -224,7 +223,7 @@ export function JaarplanDetail() {
                     !p.rust && (
                       <div className="mt-2 grid gap-2 text-sm md:grid-cols-2">
                         {ONDERDEEL_CODES.map((o) => {
-                          const ld = p.leerdoelIds.map((id) => doelNaam.get(id)).filter((d) => d && onderdeelVan(d.thema) === o)
+                          const ld = p.leerdoelIds.map((id) => doelNaam.get(id)).filter((d) => d && d.onderdeel === o)
                           if (!p.inhoud[o] && !ld.length) return null
                           return (
                             <div key={o}>
@@ -325,7 +324,7 @@ function PeriodeForm({ p, zet, doelen }: { p: Periode; zet: (v: Partial<Periode>
       {!p.rust && (
         <div className="grid gap-3 md:grid-cols-2">
           {ONDERDEEL_CODES.map((o: Onderdeel) => {
-            const hier = doelen.filter((d) => onderdeelVan(d.thema) === o)
+            const hier = doelen.filter((d) => d.onderdeel === o)
             return (
               <fieldset key={o} className="rounded-md border border-rand p-2" style={{ borderTop: `3px solid ${ONDERDELEN[o].kleur}` }}>
                 <legend className="px-1 text-sm font-semibold">{ONDERDELEN[o].naam}</legend>
@@ -342,7 +341,7 @@ function PeriodeForm({ p, zet, doelen }: { p: Periode; zet: (v: Partial<Periode>
                   className="veld text-sm"
                 />
                 {hier.length > 0 && (
-                  <div className="mt-2 space-y-1">
+                  <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-1">
                     {hier.map((d) => (
                       <label key={d.id} className="flex items-center gap-2 text-xs">
                         <input
@@ -350,7 +349,7 @@ function PeriodeForm({ p, zet, doelen }: { p: Periode; zet: (v: Partial<Periode>
                           checked={p.leerdoelIds.includes(d.id)}
                           onChange={(e) => zet({ leerdoelIds: e.target.checked ? [...p.leerdoelIds, d.id] : p.leerdoelIds.filter((x) => x !== d.id) })}
                         />
-                        <NiveauBadge n={d.niveau} klein /> {d.titel}
+                        <NiveauBadge n={d.niveau} klein /> <span>{d.titel}{d.subthema && <span className="text-gedempt"> ({d.subthema})</span>}</span>
                       </label>
                     ))}
                   </div>

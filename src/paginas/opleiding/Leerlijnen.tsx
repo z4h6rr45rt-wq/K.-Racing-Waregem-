@@ -4,6 +4,13 @@ import { useSessie, type Sessie } from '../../sessie'
 import { map } from '../../data/repo'
 import {
   NIVEAUS,
+  ONDERDELEN,
+  ONDERDEEL_CODES,
+  leerplanSamenvoegen,
+  leesLeerplan,
+  onderdeelVan,
+  type LeerplanDoel,
+  type Onderdeel,
   THEMAS,
   THEMA_CODES,
   leerdoelenVoor,
@@ -61,7 +68,7 @@ function Legende() {
   )
 }
 
-type Form = { id?: string; titel: string; thema: Thema; omschrijving: string }
+type Form = { id?: string; titel: string; thema: Thema; omschrijving: string; onderdeel: Onderdeel }
 
 export function Leerlijnen() {
   const s = useSessie()
@@ -74,10 +81,12 @@ export function Leerlijnen() {
   const [code, setCode] = useState(eigenLeeftijd?.code ?? 'U12')
   const [wijzigingen, setWijzigingen] = useState<Record<string, Record<string, Niveau>>>({})
   const [form, setForm] = useState<Form | null>(null)
+  const [onderdeel, setOnderdeel] = useState<Onderdeel | ''>('')
+  const [importeren, setImporteren] = useState(false)
 
   const codes = s.leeftijden.map((l) => l.code)
   const lijst = sorteerLeerdoelen((data ?? []).map((l) => (wijzigingen[l.id] ? { ...l, niveaus: wijzigingen[l.id] } : l)))
-  const gefilterd = lijst.filter((l) => !thema || l.thema === thema)
+  const gefilterd = lijst.filter((l) => (!thema || l.thema === thema) && (!onderdeel || l.onderdeel === onderdeel))
   const aantalGewijzigd = Object.keys(wijzigingen).length
 
   function klik(l: Leerdoel, c: string) {
@@ -96,7 +105,7 @@ export function Leerlijnen() {
     const f = form!
     void actie.voer(async () => {
       if (!f.titel.trim()) throw new Error('Geef het leerdoel een naam.')
-      const velden = { Title: f.titel.trim(), Thema: f.thema, Omschrijving: f.omschrijving.trim() }
+      const velden = { Title: f.titel.trim(), Thema: f.thema, Omschrijving: f.omschrijving.trim(), Onderdeel: f.onderdeel }
       if (f.id) await s.repo.wijzig('leerdoelen', f.id, velden)
       else await s.repo.maak('leerdoelen', { ...velden, Niveaus: '{}', Volgorde: Math.max(0, ...lijst.map((l) => l.volgorde)) + 1 })
       setForm(null)
@@ -131,10 +140,18 @@ export function Leerlijnen() {
         <div className="niet-afdrukken flex flex-wrap gap-2">
           <Link to="/opleiding/jaarplannen"><Knop variant="secundair">Jaarplannen</Knop></Link>
           <Knop variant="secundair" onClick={() => window.print()}>Afdrukken</Knop>
-          {r.aanmaken && <Knop onClick={() => setForm({ titel: '', thema: thema || 'balbezit', omschrijving: '' })}>Nieuw leerdoel</Knop>}
+          {r.aanmaken && r.wijzigen && <Knop variant="secundair" onClick={() => setImporteren(!importeren)}>Leerplan importeren</Knop>}
+          {r.aanmaken && <Knop onClick={() => setForm({ titel: '', thema: thema || 'balbezit', omschrijving: '', onderdeel: onderdeel || onderdeelVan(thema || 'balbezit') })}>Nieuw leerdoel</Knop>}
         </div>
       </PaginaKop>
       <Melding ok={actie.ok} fout={actie.fout} />
+
+      {importeren && data && (
+        <LeerplanImport
+          bestaand={data}
+          klaar={herlaad}
+        />
+      )}
 
       {form && (
         <Kaart className="mb-4">
@@ -143,7 +160,7 @@ export function Leerlijnen() {
               e.preventDefault()
               bewaarForm()
             }}
-            className="grid gap-3 md:grid-cols-[2fr_1fr_2fr_auto] md:items-end"
+            className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_2fr_auto] md:items-end"
           >
             <div>
               <label className="label" htmlFor="ld-titel">Leerdoel</label>
@@ -153,6 +170,12 @@ export function Leerlijnen() {
               <label className="label" htmlFor="ld-thema">Thema</label>
               <select id="ld-thema" value={form.thema} onChange={(e) => setForm({ ...form, thema: e.target.value as Thema })} className="veld">
                 {THEMA_CODES.map((t) => <option key={t} value={t}>{THEMAS[t].naam}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="ld-onderdeel">Onderdeel</label>
+              <select id="ld-onderdeel" value={form.onderdeel} onChange={(e) => setForm({ ...form, onderdeel: e.target.value as Onderdeel })} className="veld">
+                {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
               </select>
             </div>
             <div>
@@ -180,6 +203,13 @@ export function Leerlijnen() {
           <select id="ll-thema" value={thema} onChange={(e) => setThema(e.target.value as Thema | '')} className="veld min-w-44">
             <option value="">Alle thema's</option>
             {THEMA_CODES.map((t) => <option key={t} value={t}>{THEMAS[t].naam}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ll-onderdeel">Onderdeel</label>
+          <select id="ll-onderdeel" value={onderdeel} onChange={(e) => setOnderdeel(e.target.value as Onderdeel | '')} className="veld min-w-40">
+            <option value="">Alle onderdelen</option>
+            {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
           </select>
         </div>
         {weergave === 'leeftijd' && (
@@ -224,7 +254,7 @@ export function Leerlijnen() {
                     magWijzigen={r.wijzigen}
                     magVerwijderen={r.verwijderen}
                     klik={klik}
-                    bewerk={(l) => setForm({ id: l.id, titel: l.titel, thema: l.thema, omschrijving: l.omschrijving })}
+                    bewerk={(l) => setForm({ id: l.id, titel: l.titel, thema: l.thema, omschrijving: l.omschrijving, onderdeel: l.onderdeel })}
                     verplaats={verplaats}
                     verwijder={verwijder}
                   />
@@ -246,6 +276,89 @@ export function Leerlijnen() {
         <PerLeeftijd lijst={gefilterd} code={code} codes={codes} />
       )}
     </Vereist>
+  )
+}
+
+/** Onderdeel, subthema, spelfasen en omschrijving onder een leerdoel */
+export function DoelInfo({ l }: { l: Leerdoel }) {
+  const o = ONDERDELEN[l.onderdeel]
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gedempt" title={l.principes.length ? `Teamprincipes:\n${l.principes.join('\n')}` : undefined}>
+      <span className="font-semibold" style={{ color: o.kleur }}>{o.naam}{l.subthema ? `: ${l.subthema}` : ''}</span>
+      {l.spelfasen.length > 0 && <span>{l.spelfasen.join(' · ')}</span>}
+      {l.bron && <span className="italic">{l.bron}</span>}
+      {l.omschrijving && <span className="basis-full">{l.omschrijving}</span>}
+    </span>
+  )
+}
+
+/** Leerplan (Excel, bv. van Voetbal Vlaanderen) inlezen en als leerdoelen bewaren */
+function LeerplanImport({ bestaand, klaar }: { bestaand: Leerdoel[]; klaar: () => void }) {
+  const s = useSessie()
+  const actie = useActie()
+  const [bron, setBron] = useState('Voetbal Vlaanderen')
+  const [gelezen, setGelezen] = useState<{ bestand: string; blad: string; doelen: LeerplanDoel[]; fouten: string[] } | null>(null)
+
+  async function lees(f: File) {
+    actie.setFout(null)
+    setGelezen(null)
+    try {
+      const { default: leesXlsx } = await import('read-excel-file/browser')
+      const bladen = await leesXlsx(f)
+      const resultaten = bladen.map((b) => ({ blad: b.sheet, ...leesLeerplan(b.data as unknown[][], bron.trim() || 'Leerplan') }))
+      const beste = resultaten.sort((a, b) => b.doelen.length - a.doelen.length)[0]
+      if (!beste?.doelen.length) throw new Error(beste?.fouten[0] ?? 'Geen leerlijnen gevonden in dit bestand.')
+      setGelezen({ bestand: f.name, ...beste })
+    } catch (e) {
+      actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
+    }
+  }
+  const plan = gelezen ? leerplanSamenvoegen(bestaand, gelezen.doelen) : null
+  const tel = (o: Onderdeel) => gelezen?.doelen.filter((d) => d.onderdeel === o).length ?? 0
+
+  return (
+    <Kaart className="mb-4">
+      <h2 className="mb-1 font-semibold">Leerplan importeren</h2>
+      <p className="mb-3 text-sm text-gedempt">
+        Excel-bestand met één rij per leerlijn en leeftijd, zoals het leerplan van de opleidingsvisie van Voetbal Vlaanderen (tabblad <em>TLeerlijn</em>: Leerlijn, BA/TT, Basic - Thema,
+        Categorie, LeerlijnFase, Teamprincipe, Spelfase, Hoofdmoment). Basic wordt <strong>Basics</strong>, Teamtactic <strong>Teamtactics</strong>; <em>Nieuw</em> wordt aanleren, <em>Reeds gekend</em> inoefenen.
+        Leerdoelen die al bestaan (zelfde tekst) worden bijgewerkt.
+      </p>
+      <Melding ok={actie.ok} fout={actie.fout} />
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="label" htmlFor="lp-bron">Bron</label>
+          <input id="lp-bron" value={bron} onChange={(e) => setBron(e.target.value)} className="veld min-w-52" />
+        </div>
+        <div>
+          <label className="label" htmlFor="lp-bestand">Excel-bestand (.xlsx)</label>
+          <input id="lp-bestand" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => e.target.files?.[0] && void lees(e.target.files[0])} className="text-sm" />
+        </div>
+      </div>
+      {gelezen && plan && (
+        <div className="mt-3 rounded-md border border-rand p-3 text-sm">
+          <p>
+            <strong>{gelezen.bestand}</strong>, tabblad {gelezen.blad}: {gelezen.doelen.length} leerdoelen ({tel('basics')} Basics, {tel('teamtactics')} Teamtactics).{' '}
+            {plan.nieuw.length} nieuw, {plan.wijzigingen.length} bij te werken.
+          </p>
+          {gelezen.fouten.length > 0 && <p className="mt-1 text-xs text-rood">{gelezen.fouten.length} rij(en) overgeslagen: {gelezen.fouten.slice(0, 3).join(' ')}</p>}
+          <Knop
+            className="mt-2"
+            disabled={actie.bezig}
+            onClick={() =>
+              void actie.voer(async () => {
+                await s.repo.bulk('leerdoelen', plan.nieuw, plan.wijzigingen, `Leerplan ${gelezen.bestand}`)
+                setGelezen(null)
+                klaar()
+                return `${plan.nieuw.length} leerdoelen toegevoegd, ${plan.wijzigingen.length} bijgewerkt.`
+              })
+            }
+          >
+            {gelezen.doelen.length} leerdoelen importeren
+          </Knop>
+        </div>
+      )}
+    </Kaart>
   )
 }
 
@@ -273,7 +386,7 @@ function ThemaRijen(p: {
         <tr key={l.id} className={cn('border-b border-rand/60', p.gewijzigd[l.id] ? 'bg-geel/10' : '')}>
           <td className="sticky left-0 z-10 bg-kaart px-3 py-1.5" style={{ boxShadow: `inset 3px 0 0 ${kleur}` }}>
             <span className="font-medium">{l.titel}</span>
-            {l.omschrijving && <span className="block text-xs text-gedempt">{l.omschrijving}</span>}
+            <DoelInfo l={l} />
           </td>
           {p.codes.map((c) => {
             const n = l.niveaus[c]
@@ -329,7 +442,7 @@ function PerLeeftijd({ lijst, code, codes }: { lijst: Leerdoel[]; code: string; 
                 <span>
                   {l.titel}
                   {nieuwIn(l, code, codes) && <span className="ml-1 rounded bg-geel/30 px-1 text-[10px] font-semibold">{l.niveau === 'a' ? 'nieuw' : 'stap hoger'}</span>}
-                  {l.omschrijving && <span className="block text-xs text-gedempt">{l.omschrijving}</span>}
+                  <DoelInfo l={l} />
                 </span>
               </li>
             ))}

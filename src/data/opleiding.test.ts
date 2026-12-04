@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   focusPerOnderdeel,
+  leerplanSamenvoegen,
+  leesLeerplan,
   kopieerPeriodes,
   onderdeelVan,
   leerdoelenVoor,
@@ -17,7 +19,10 @@ import {
   type Periode,
 } from './opleiding'
 
-const ld = (v: Partial<Leerdoel>): Leerdoel => ({ id: 'x', titel: 'Doel', thema: 'balbezit', omschrijving: '', niveaus: {}, volgorde: 0, ...v })
+const ld = (v: Partial<Leerdoel>): Leerdoel => ({
+  id: 'x', titel: 'Doel', thema: 'balbezit', omschrijving: '', niveaus: {}, volgorde: 0,
+  onderdeel: onderdeelVan(v.thema ?? 'balbezit'), subthema: '', spelfasen: [], principes: [], bron: '', ...v,
+})
 const per = (v: Partial<Periode>): Periode => ({ id: 'p', van: '2026-09-07', tot: '2026-09-27', titel: 'Blok', thema: '', leerdoelIds: [], notitie: '', rust: false, inhoud: {}, ...v })
 
 describe('leerlijnen', () => {
@@ -98,5 +103,45 @@ describe('onderdelen', () => {
       ['fysiek', 'Loopschool', []],
     ])
     expect(focusPerOnderdeel(per({ rust: true, leerdoelIds: ['1'] }), doelen)).toEqual([])
+  })
+})
+
+describe('leerplan importeren', () => {
+  const kop = ['Leerlijn: de speler kan…', 'BA/TT', 'Basic - Thema', 'Categorie', 'LeerlijnFase', 'Teamprincipe', 'Spelfase', 'Hoofdmoment', 'Format']
+  const rijen = [
+    ['TITEL'],
+    kop,
+    ['01. bal\u00a0aannemen\u200b', 'Basic', 'Balaanname', 'U8', 'Nieuw', '01. Opbouw', '1a. Opbouw', 'Balbezit', '5v5'],
+    ['01. bal aannemen', 'Basic', 'Balaanname', 'U9', 'Reeds gekend', '02. Infiltratie', '2a. Doelkans', 'Balbezit', '5v5'],
+    ['01. bal aannemen', 'Basic', 'B- iets', 'U9', 'Reeds gekend', '01. Opbouw', '1a. Opbouw', 'Balbezit', '5v5'],
+    ['01. Openen: breed', 'Teamtactic', null, 'U10', 'Nieuw', '01. Opbouw', '1a. Opbouw', 'Balbezit', '8v8'],
+    ['05. Druk zetten', 'Teamtactic', null, 'U12', 'Nieuw', '05. Pressing', '1b. Opbouw verstoren', 'Balverlies', '8v8'],
+    ['x', 'Basic', 'Passing', 'U99', 'Nieuw', '', '', 'Onbekend', ''],
+  ]
+  it('groepeert per leerlijn met niveau per leeftijd', () => {
+    const { doelen, fouten } = leesLeerplan(rijen)
+    expect(fouten).toHaveLength(1)
+    expect(doelen.map((d) => [d.titel, d.onderdeel, d.thema])).toEqual([
+      ['01. bal aannemen', 'basics', 'balbezit'],
+      ['01. Openen: breed', 'teamtactics', 'balbezit'],
+      ['05. Druk zetten', 'teamtactics', 'balverlies'],
+    ])
+    expect(doelen[0].niveaus).toEqual({ U8: 'a', U9: 'i' })
+    expect(doelen[0].spelfasen).toEqual(['1a. Opbouw', '2a. Doelkans'])
+    expect(doelen[0].subthema).toBe('Balaanname')
+    expect(doelen[0].principes).toEqual(['01. Opbouw', '02. Infiltratie'])
+  })
+  it('weigert een blad zonder leerlijnen', () => {
+    expect(leesLeerplan([['OPLEIDINGSVISIE', 'LEERPLAN']]).fouten[0]).toMatch(/TLeerlijn/)
+  })
+  it('werkt bestaande leerdoelen bij en voegt de rest toe', () => {
+    const { doelen } = leesLeerplan(rijen)
+    const bestaand = [ld({ id: '7', titel: '01. Bal aannemen', onderdeel: 'basics', thema: 'balbezit', volgorde: 4 })]
+    const r = leerplanSamenvoegen(bestaand, doelen)
+    expect(r.wijzigingen.map((w) => w.id)).toEqual(['7'])
+    expect(r.nieuw.map((n) => [n.Title, n.Onderdeel, n.Volgorde])).toEqual([
+      ['01. Openen: breed', 'teamtactics', 6],
+      ['05. Druk zetten', 'teamtactics', 7],
+    ])
   })
 })

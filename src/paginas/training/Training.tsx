@@ -17,7 +17,18 @@ import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, us
 import { bibliotheekRechten } from './Oefeningen'
 import { heeftInhoud } from '../../data/schets'
 import { SchetsSpeler } from './schets/Speler'
-import { ONDERDELEN, ONDERDEEL_CODES, focusPerOnderdeel, isOnderdeel, periodeOp, type Onderdeel } from '../../data/opleiding'
+import {
+  ONDERDELEN,
+  ONDERDEEL_CODES,
+  THEMAS,
+  THEMA_CODES,
+  focusPerOnderdeel,
+  isOnderdeel,
+  periodeOp,
+  sorteerLeerdoelen,
+  type Leerdoel,
+  type Onderdeel,
+} from '../../data/opleiding'
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
 import { download } from './schets/export'
 
@@ -148,7 +159,40 @@ export function Trainingen() {
 
 // ------------------------------------------------------------------ detail
 
-type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string }
+const kortTekst = (t: string, n = 95) => (t.length > n ? `${t.slice(0, n - 1)}…` : t)
+
+/** Leerdoel uit de leerlijn kiezen voor een onderdeel, eerst die van de leeftijd */
+function LeerdoelKiezer(p: { onderdeel: Onderdeel; leerdoelen: Leerdoel[]; code: string; gekozen: Set<string>; kies: (id: string) => void }) {
+  const vanOnderdeel = p.leerdoelen.filter((l) => l.onderdeel === p.onderdeel && !p.gekozen.has(l.id))
+  const hier = vanOnderdeel.filter((l) => l.niveaus[p.code])
+  const lijst = hier.length ? hier : vanOnderdeel
+  if (!lijst.length) return null
+  return (
+    <select
+      aria-label={`Leerdoel kiezen voor ${ONDERDELEN[p.onderdeel].naam}`}
+      value=""
+      onChange={(e) => e.target.value && p.kies(e.target.value)}
+      className="veld niet-afdrukken mt-2 text-xs"
+    >
+      <option value="">+ Leerdoel uit de leerlijn{hier.length ? ` (${p.code})` : ''}...</option>
+      {THEMA_CODES.filter((t) => lijst.some((l) => l.thema === t)).map((t) => (
+        <optgroup key={t} label={THEMAS[t].naam}>
+          {lijst
+            .filter((l) => l.thema === t)
+            .map((l) => (
+              <option key={l.id} value={l.id} title={l.titel}>
+                {l.niveaus[p.code] === 'a' ? 'NIEUW · ' : ''}
+                {kortTekst(l.titel)}
+                {l.subthema ? ` (${l.subthema})` : ''}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </select>
+  )
+}
+
+type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; leerdoelIds: string[] }
 
 export function TrainingDetail() {
   const { id = '' } = useParams()
@@ -196,6 +240,8 @@ export function TrainingDetail() {
       periode,
       focus: focusPerOnderdeel(periode, leerdoelen),
       leeftijdId: team?.leeftijdId ?? null,
+      code: s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? '',
+      leerdoelen: sorteerLeerdoelen(leerdoelen),
     }
   }, [s, id])
   const [concept, setConcept] = useState<Plan | null>(null)
@@ -203,13 +249,24 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet, periode, focus, jaarplan, leeftijdId } = data
+  const { a, plan, aanw, oefeningen, spelers, niet, periode, focus, jaarplan, leeftijdId, code, leerdoelen } = data
+  const doelMap = new Map(leerdoelen.map((l) => [l.id, l]))
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
   const teamNaam = a.teamIds.map((t) => s.teams.find((x) => x.id === t)?.naam).join(', ')
   const beschikbaar = minutenTussen(a.start, a.einde)
   const oefMap = new Map(oefeningen.map((o) => [o.id, o]))
-  const huidig: Plan = concept ?? (plan ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie } : { thema: '', doel: '', blokken: [], evaluatie: '' })
+  const huidig: Plan =
+    concept ??
+    (plan
+      ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds }
+      : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [] })
+  /** Leerdoelen van een onderdeel: uit het jaarplan en zelf gekozen */
+  const doelenVan = (o: Onderdeel) => {
+    const uitPlan = focus.find((f) => f.onderdeel === o)?.leerdoelen ?? []
+    const gekozen = huidig.leerdoelIds.map((id) => doelMap.get(id)).filter((l): l is Leerdoel => !!l && l.onderdeel === o && !uitPlan.includes(l))
+    return { uitPlan, gekozen }
+  }
   const zetPlan = (v: Partial<Plan>) => setConcept({ ...huidig, ...v })
   const zetBlok = (i: number, v: Partial<Blok>) => zetPlan({ blokken: huidig.blokken.map((b, k) => (k === i ? { ...b, ...v } : b)) })
   const leeftijdCodes = new Set(
@@ -222,7 +279,9 @@ export function TrainingDetail() {
     zetPlan({ blokken: [...huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(ond ? { onderdeel: ond } : {}) }] })
   }
   // Onderdelen die getoond worden: Basics, Teamtactics, Fysiek en Mentaal altijd, Keeper als er iets is
-  const getoond = ONDERDEEL_CODES.filter((o) => o !== 'keeper' || focus.some((f) => f.onderdeel === o) || huidig.blokken.some((b) => b.onderdeel === o))
+  const getoond = ONDERDEEL_CODES.filter(
+    (o) => o !== 'keeper' || focus.some((f) => f.onderdeel === o) || huidig.blokken.some((b) => b.onderdeel === o) || doelenVan(o).gekozen.length > 0,
+  )
   const fiche = () => ({
     titel: a.titel,
     datum: `${dagNaam(a.datum)} ${datumNl(a.datum)}`,
@@ -231,9 +290,15 @@ export function TrainingDetail() {
     locatie: a.locatie,
     thema: huidig.thema,
     doel: huidig.doel,
-    focus: periode && !periode.rust
-      ? { periode: periode.titel, onderdelen: focus.map((f) => ({ onderdeel: f.onderdeel, tekst: f.tekst, leerdoelen: f.leerdoelen.map((l) => l.titel) })) }
-      : null,
+    focus: {
+      titel: periode && !periode.rust ? `Focus volgens jaarplan: ${periode.titel}` : 'Doelen van deze training',
+      onderdelen: getoond
+        .map((o) => {
+          const d = doelenVan(o)
+          return { onderdeel: o, tekst: focus.find((f) => f.onderdeel === o)?.tekst ?? '', leerdoelen: [...d.uitPlan, ...d.gekozen].map((l) => l.titel) }
+        })
+        .filter((x) => x.tekst || x.leerdoelen.length),
+    },
     blokken: huidig.blokken.map((b) => ({ ...b, oefening: oefMap.get(b.oefeningId) })),
     evaluatie: huidig.evaluatie,
   })
@@ -274,6 +339,7 @@ export function TrainingDetail() {
         Title: huidig.thema.trim(),
         Doel: huidig.doel.trim(),
         Blokken: JSON.stringify(huidig.blokken),
+        LeerdoelIds: JSON.stringify(huidig.leerdoelIds),
         Evaluatie: huidig.evaluatie.trim(),
       }
       if (plan) await s.repo.wijzig('trainingsplannen', plan.id, velden)
@@ -340,22 +406,55 @@ export function TrainingDetail() {
               <section key={o} aria-label={ONDERDELEN[o].naam} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${ONDERDELEN[o].kleur}` }}>
                 <h3 className="text-sm font-bold" style={{ color: ONDERDELEN[o].kleur }}>{ONDERDELEN[o].naam}</h3>
                 {f?.tekst && <p className="mt-1 text-sm whitespace-pre-line">{f.tekst}</p>}
-                {f && f.leerdoelen.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-xs text-gedempt">
-                    {f.leerdoelen.map((l) => {
-                      const n = leeftijdId ? l.niveaus[s.leeftijden.find((x) => x.id === leeftijdId)?.code ?? ''] : undefined
-                      return <li key={l.id} className="flex items-center gap-1">{n && <NiveauBadge n={n} klein />}{l.titel}</li>
-                    })}
-                  </ul>
-                )}
-                {!f && <p className="mt-1 text-xs text-gedempt">{ONDERDELEN[o].uitleg}</p>}
-                <ul className="mt-2 space-y-1 text-sm">
+                {(() => {
+                  const d = doelenVan(o)
+                  const alle = [...d.uitPlan.map((l) => [l, false] as const), ...d.gekozen.map((l) => [l, true] as const)]
+                  if (!f && !alle.length) return <p className="mt-1 text-xs text-gedempt">{ONDERDELEN[o].uitleg}</p>
+                  return (
+                    alle.length > 0 && (
+                      <ul aria-label={`Leerdoelen ${ONDERDELEN[o].naam}`} className="mt-1 space-y-1 text-xs">
+                        {alle.map(([l, eigen]) => {
+                          const n = l.niveaus[code]
+                          return (
+                            <li key={l.id} className="flex items-start gap-1">
+                              {n ? <NiveauBadge n={n} klein /> : <span className="w-5 shrink-0" />}
+                              <span className="flex-1">
+                                {l.titel}
+                                {l.subthema && <span className="text-gedempt"> · {l.subthema}</span>}
+                              </span>
+                              {eigen && magInvullen && (
+                                <button
+                                  type="button"
+                                  className="niet-afdrukken px-1 text-gedempt hover:text-rood"
+                                  aria-label={`Leerdoel ${l.titel} weghalen`}
+                                  onClick={() => zetPlan({ leerdoelIds: huidig.leerdoelIds.filter((x) => x !== l.id) })}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )
+                  )
+                })()}
+                <ul className="mt-2 mb-auto space-y-1 text-sm">
                   {blokken.map(([b, i]) => (
                     <li key={i} className="rounded bg-zinc-500/5 px-2 py-1">
                       <span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span>
                     </li>
                   ))}
                 </ul>
+                {magInvullen && leerdoelen.some((l) => l.onderdeel === o) && (
+                  <LeerdoelKiezer
+                    onderdeel={o}
+                    leerdoelen={leerdoelen}
+                    code={code}
+                    gekozen={new Set([...huidig.leerdoelIds, ...(f?.leerdoelen.map((l) => l.id) ?? [])])}
+                    kies={(id) => zetPlan({ leerdoelIds: [...huidig.leerdoelIds, id] })}
+                  />
+                )}
                 {magInvullen && (
                   <select
                     aria-label={`Oefening toevoegen aan ${ONDERDELEN[o].naam}`}
@@ -364,7 +463,7 @@ export function TrainingDetail() {
                       const x = oefMap.get(e.target.value)
                       if (x) voegToe(x, o)
                     }}
-                    className="veld niet-afdrukken mt-auto pt-1 text-xs"
+                    className="veld niet-afdrukken mt-1 text-xs"
                   >
                     <option value="">+ Oefening toevoegen...</option>
                     {voorstel.map((x) => (

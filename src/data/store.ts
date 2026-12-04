@@ -7,6 +7,8 @@ export interface Store {
   maak(lijst: LijstSleutel, velden: Record<string, unknown>): Promise<Item>
   wijzig(lijst: LijstSleutel, id: string, velden: Record<string, unknown>): Promise<void>
   verwijder(lijst: LijstSleutel, id: string): Promise<void>
+  /** Veel items in één keer toevoegen en wijzigen (één schrijfactie) */
+  bulk(lijst: LijstSleutel, nieuw: Record<string, unknown>[], wijzigingen: { id: string; velden: Record<string, unknown> }[]): Promise<number>
   /** Welke lijsten ontbreken nog (per site) */
   ontbrekend(): Promise<LijstSleutel[]>
   /** Lijst aanmaken met kolommen */
@@ -185,6 +187,10 @@ export class GraphStore implements Store {
     })
   }
 
+  async bulk(lijst: LijstSleutel, nieuw: Record<string, unknown>[], wijzigingen: { id: string; velden: Record<string, unknown> }[]): Promise<number> {
+    return this.bewerk(lijst, (d) => pasBulkToe(d.items, nieuw, wijzigingen, () => String(d.volgende++)))
+  }
+
   async ontbrekend(): Promise<LijstSleutel[]> {
     const uit: LijstSleutel[] = []
     for (const sleutel of Object.keys(LIJSTEN) as LijstSleutel[]) {
@@ -282,6 +288,11 @@ export class DemoStore implements Store {
     this.data[lijst] = (this.data[lijst] ?? []).filter((i) => i.id !== id)
     this.bewaar()
   }
+  async bulk(lijst: LijstSleutel, nieuw: Record<string, unknown>[], wijzigingen: { id: string; velden: Record<string, unknown> }[]) {
+    const n = pasBulkToe((this.data[lijst] ??= []), nieuw, wijzigingen, () => String(this.teller++))
+    this.bewaar()
+    return n
+  }
   async ontbrekend() {
     return (Object.keys(LIJSTEN) as LijstSleutel[]).filter((k) => !this.data[k])
   }
@@ -289,4 +300,14 @@ export class DemoStore implements Store {
     this.data[lijst] ??= []
     this.bewaar()
   }
+}
+
+function pasBulkToe(items: Item[], nieuw: Record<string, unknown>[], wijzigingen: { id: string; velden: Record<string, unknown> }[], id: () => string) {
+  const nu = new Date().toISOString()
+  for (const w of wijzigingen) {
+    const item = items.find((i) => i.id === w.id)
+    if (item) Object.assign(item, w.velden, { Modified: nu })
+  }
+  for (const v of nieuw) items.push({ ...zonderLeeg(v), id: id(), Created: nu })
+  return nieuw.length + wijzigingen.length
 }

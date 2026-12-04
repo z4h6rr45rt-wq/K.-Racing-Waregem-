@@ -61,6 +61,8 @@ export type Trainingsplan = {
   blokken: Blok[]
   evaluatie: string
   door: string
+  /** leerdoelen die de trainer voor deze training koos */
+  leerdoelIds: string[]
 }
 
 export function leesBlokken(tekst: unknown): Blok[] {
