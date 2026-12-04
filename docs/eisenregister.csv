@@ -48,3 +48,4 @@ E46;Oefeningen toevoegen per onderdeel van de training;gebruiker;Trainingsmanage
 E47;Trainingsfiche downloaden als PDF en afdrukken;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan (PDF)
 E48;Leerplan Voetbal Vlaanderen (Excel) importeren als leerdoelen met Basics en Teamtactics;gebruiker;Opleidingsplan;2;getest;opleiding.test.ts, e2e opleidingsplan (testbestand), echt bestand handmatig (105 leerdoelen)
 E49;Trainer kiest per onderdeel leerdoelen uit de leerlijn op de trainingsfiche (ook in de PDF);gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan
+E50;Tekentool rechtstreeks openen vanuit de trainingsfiche, oefening meteen in de training;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan

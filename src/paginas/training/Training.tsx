@@ -11,6 +11,7 @@ import {
   verplaats,
   type Aanwezigheid,
   type Blok,
+  type Categorie,
   type Oefening,
 } from '../../data/training'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
@@ -31,6 +32,7 @@ import {
 } from '../../data/opleiding'
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
 import { download } from './schets/export'
+import { TekenPaneel } from './TekenPaneel'
 
 /** Welke oefeningcategorieën passen bij een onderdeel (eerst voorgesteld) */
 const CATEGORIE_PER_ONDERDEEL: Record<Onderdeel, string[]> = {
@@ -202,6 +204,8 @@ export function TrainingDetail() {
   const opl = opleidingRechten(s)
   const actie = useActie()
   const [pdfBezig, setPdfBezig] = useState(false)
+  /** Tekentool open: nieuwe oefening (met onderdeel) of tekening van een blok aanpassen */
+  const [teken, setTeken] = useState<{ onderdeel: Onderdeel | ''; blok?: number } | null>(null)
   const { data, fout, herlaad } = useLaden(async () => {
     const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen] = await Promise.all([
       s.repo.lijst('activiteiten', map.activiteit),
@@ -334,7 +338,10 @@ export function TrainingDetail() {
   const tel = telAanwezig(spelers.map((p) => huidigeStatus[p.id] ?? ''))
 
   function planOpslaan() {
-    void actie.voer(async () => {
+    void actie.voer(() => bewaarPlan(huidig))
+  }
+  async function bewaarPlan(huidig: Plan) {
+    {
       const velden = {
         Title: huidig.thema.trim(),
         Doel: huidig.doel.trim(),
@@ -347,8 +354,15 @@ export function TrainingDetail() {
       setConcept(null)
       herlaad()
       return 'Voorbereiding opgeslagen.'
-    })
+    }
   }
+  const magTekenen = magInvullen && bib.aanmaken
+  const tekenKnop = (onderdeel: Onderdeel | '', label = '✎ Oefening tekenen', klas = '') =>
+    magTekenen && (
+      <Knop type="button" variant="secundair" className={cn('niet-afdrukken', klas)} onClick={() => setTeken({ onderdeel })} aria-label={`Oefening tekenen${onderdeel ? ` voor ${ONDERDELEN[onderdeel].naam}` : ''}`}>
+        {label}
+      </Knop>
+    )
 
   function aanwezighedenOpslaan() {
     void actie.voer(async () => {
@@ -455,6 +469,7 @@ export function TrainingDetail() {
                     kies={(id) => zetPlan({ leerdoelIds: [...huidig.leerdoelIds, id] })}
                   />
                 )}
+                {tekenKnop(o, '✎ Oefening tekenen', 'mt-1 w-full px-2 py-1.5 text-xs')}
                 {magInvullen && (
                   <select
                     aria-label={`Oefening toevoegen aan ${ONDERDELEN[o].naam}`}
@@ -548,6 +563,16 @@ export function TrainingDetail() {
                         onChange={(e) => zetBlok(i, { notitie: e.target.value })}
                         className="veld mt-2 text-xs"
                       />
+                      {o && bib.wijzigen(o) && (
+                        <button type="button" onClick={() => setTeken({ onderdeel: '', blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
+                          ✎ Tekening aanpassen
+                        </button>
+                      )}
+                      {!o && magTekenen && (
+                        <button type="button" onClick={() => setTeken({ onderdeel: (b.onderdeel as Onderdeel) || '', blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
+                          ✎ Tekenen
+                        </button>
+                      )}
                       {o && (
                         <Link to={`/training/oefeningen/${o.id}`} className="mt-1 inline-block text-xs text-rood hover:underline">
                           Oefening bekijken
@@ -580,6 +605,7 @@ export function TrainingDetail() {
                 <Knop type="button" variant="secundair" onClick={() => zetPlan({ blokken: [...huidig.blokken, { oefeningId: '', titel: '', duur: 10, notitie: '' }] })}>
                   Vrij blok
                 </Knop>
+                {tekenKnop('', '✎ Nieuwe oefening tekenen')}
               </div>
               <div>
                 <label className="label" htmlFor="evaluatie">Evaluatie na de training</label>
@@ -697,6 +723,35 @@ export function TrainingDetail() {
           )}
         </Kaart>
       </div>
+      {teken && (() => {
+        const blok = teken.blok !== undefined ? huidig.blokken[teken.blok] : undefined
+        const bestaand = blok ? oefMap.get(blok.oefeningId) : undefined
+        return (
+          <TekenPaneel
+            oefening={bestaand}
+            onderdeel={teken.onderdeel || ((blok?.onderdeel as Onderdeel | undefined) ?? '')}
+            categorie={teken.onderdeel ? (CATEGORIE_PER_ONDERDEEL[teken.onderdeel][0] as Categorie) : undefined}
+            leeftijd={[...leeftijdCodes].join(',')}
+            magGoedkeuren={bib.goedkeuren}
+            sluit={() => setTeken(null)}
+            klaar={async ({ oefening, nieuw }) => {
+              setTeken(null)
+              void actie.voer(async () => {
+              if (!nieuw) {
+                herlaad()
+                return 'Tekening opgeslagen.'
+              }
+              const ond = teken.onderdeel || blok?.onderdeel || ''
+              const nieuwBlok: Blok = { oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: blok?.notitie ?? '', ...(ond ? { onderdeel: ond } : {}) }
+              const blokken = teken.blok !== undefined ? huidig.blokken.map((b, k) => (k === teken.blok ? nieuwBlok : b)) : [...huidig.blokken, nieuwBlok]
+              await bewaarPlan({ ...huidig, blokken })
+              return `Oefening "${oefening.titel}" getekend en toegevoegd aan de training.`
+              })
+              return ''
+            }}
+          />
+        )
+      })()}
     </Vereist>
   )
 }

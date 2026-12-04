@@ -441,6 +441,17 @@ try {
   await page.reload()
   await page.getByRole('list', { name: 'Leerdoelen Basics' }).getByText(/01\. testdoel/).waitFor()
   ok('gekozen leerdoel blijft bewaard')
+  await page.getByRole('button', { name: 'Oefening tekenen voor Teamtactics' }).click()
+  await page.getByRole('dialog', { name: 'Tekentool' }).getByLabel('Titel').fill('Getekend vanuit de fiche (test)')
+  {
+    const tv = page.getByRole('application', { name: 'Tekenveld' })
+    await page.getByRole('button', { name: 'Kegel', exact: true }).click()
+    const vb = await tv.boundingBox()
+    await page.mouse.click(vb.x + vb.width * 0.4, vb.y + vb.height * 0.5)
+  }
+  await page.getByRole('button', { name: 'Opslaan en toevoegen aan training' }).click()
+  await page.getByText(/getekend en toegevoegd aan de training/).waitFor()
+  check((await page.getByLabel('Blok 2 titel').inputValue()) === 'Getekend vanuit de fiche (test)' && (await page.getByLabel('Blok 2 onderdeel').inputValue()) === 'teamtactics', 'oefening getekend vanuit de trainingsfiche en toegevoegd')
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDF downloaden' }).click()])
   const pdfPad = join(map, 'training.pdf')
   await pdf.saveAs(pdfPad)
