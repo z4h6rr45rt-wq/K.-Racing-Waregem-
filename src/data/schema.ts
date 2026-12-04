@@ -11,6 +11,8 @@ export type Lijstdefinitie = {
   site: Site
   omschrijving: string
   kolommen: Record<string, Kolomtype>
+  /** Toegevoegd na de eerste inrichting: het bestand wordt aangemaakt bij het eerste gebruik */
+  later?: boolean
 }
 
 export const LIJSTEN = {
@@ -93,6 +95,33 @@ export const LIJSTEN = {
     site: 'medisch',
     omschrijving: 'MEDISCH: enkel voor het medisch team (Title = omschrijving)',
     kolommen: { PersoonId: 'tekst', Start: 'tekst', VerwachtHerstel: 'tekst', Status: 'tekst' },
+  },
+  activiteiten: {
+    naam: 'RO_Activiteiten',
+    site: 'hoofd',
+    omschrijving: 'Planning: trainingen, wedstrijden en activiteiten (Title = titel)',
+    kolommen: {
+      Soort: 'tekst',
+      Datum: 'tekst',
+      Start: 'tekst',
+      Einde: 'tekst',
+      TeamIds: 'tekst', // komma-gescheiden; leeg = clubbreed
+      Locatie: 'tekst',
+      Tegenstander: 'tekst',
+      ThuisUit: 'tekst',
+      Status: 'tekst',
+      Notitie: 'lang',
+      ReeksId: 'tekst',
+      Door: 'tekst',
+    },
+    later: true,
+  },
+  terreinen: {
+    naam: 'RO_Terreinen',
+    site: 'hoofd',
+    omschrijving: 'Terreinen en zalen voor de planning (Title = naam)',
+    kolommen: { Actief: 'janee' },
+    later: true,
   },
 } satisfies Record<string, Lijstdefinitie>
 

@@ -1,4 +1,4 @@
-import { LIJSTEN, type Item, type LijstSleutel } from './schema'
+import { LIJSTEN, type Item, type LijstSleutel, type Lijstdefinitie } from './schema'
 
 // Opslaglaag: SharePoint (via Microsoft Graph) of demo (in de browser).
 export interface Store {
@@ -106,8 +106,11 @@ export class GraphStore implements Store {
       meta = await (await this.vraag(await this.url(p))).json()
     } catch (e) {
       // Niet gevonden: bestaat niet, of de map is voor deze persoon niet zichtbaar
-      if ((e as Fout).status === 404 && LIJSTEN[lijst].site === 'hoofd' && !(await this.mapZichtbaar()))
-        throw new GeenToegangFout(this.plaats.map)
+      if ((e as Fout).status === 404 && LIJSTEN[lijst].site === 'hoofd') {
+        if (!(await this.mapZichtbaar())) throw new GeenToegangFout(this.plaats.map)
+        // Later toegevoegde lijst: nog leeg, het bestand komt bij de eerste schrijfactie
+        if ((LIJSTEN[lijst] as Lijstdefinitie).later) return { eTag: '', data: { volgende: 1, items: [] } }
+      }
       throw e
     }
     const bewaard = this.cache.get(p)
@@ -136,10 +139,14 @@ export class GraphStore implements Store {
     for (let poging = 0; poging < 5; poging++) {
       const { eTag, data } = await this.lees(lijst)
       const uit = f(data)
-      const res = await this.vraag(`${await this.url(p)}:/content`, {
+      // Nieuw bestand (eTag leeg): aanmaken, maar niet als iemand anders het intussen deed
+      const res = await this.vraag(`${await this.url(p)}:/content${eTag ? '' : '?@microsoft.graph.conflictBehavior=fail'}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'If-Match': eTag },
+        headers: { 'Content-Type': 'application/json', ...(eTag ? { 'If-Match': eTag } : {}) },
         body: JSON.stringify(data),
+      }).catch((e: Fout) => {
+        if (e.status === 409) return new Response(null, { status: 412 })
+        throw e
       })
       if (res.status === 412) {
         this.cache.delete(p)
@@ -181,6 +188,7 @@ export class GraphStore implements Store {
   async ontbrekend(): Promise<LijstSleutel[]> {
     const uit: LijstSleutel[] = []
     for (const sleutel of Object.keys(LIJSTEN) as LijstSleutel[]) {
+      if ((LIJSTEN[sleutel] as Lijstdefinitie).later) continue
       try {
         await this.vraag(`${await this.url(this.bestandPad(sleutel))}?$select=id`)
       } catch (e) {
@@ -229,7 +237,7 @@ function zonderLeeg(v: Record<string, unknown>): Record<string, unknown> {
 
 // ------------------------------------------------------------------- Demo
 
-const DEMO_SLEUTEL = 'racone-demo-v1'
+const DEMO_SLEUTEL = 'racone-demo-v2'
 
 type DemoData = Record<string, Item[]>
 

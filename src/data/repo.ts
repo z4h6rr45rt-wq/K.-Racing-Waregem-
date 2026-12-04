@@ -3,6 +3,7 @@ import type { Store } from './store'
 import { leesRechten } from './rechten'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import type { ImportRij } from './importcontrole'
+import { SOORTEN, type Activiteit } from './planning'
 
 // ------------------------------------------------------------------ typen
 
@@ -72,6 +73,8 @@ export type Blessure = {
   verwachtHerstel: string
   status: string
 }
+
+export type Terrein = { id: string; naam: string; actief: boolean }
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -151,6 +154,27 @@ export const map = {
     door: s(i.Door),
     details: s(i.Details),
     tijd: s(i.Created),
+  }),
+  activiteit: (i: Item): Activiteit => ({
+    id: i.id,
+    titel: s(i.Title),
+    soort: (SOORTEN as readonly string[]).includes(s(i.Soort)) ? (s(i.Soort) as Activiteit['soort']) : 'activiteit',
+    datum: s(i.Datum),
+    start: s(i.Start) || '00:00',
+    einde: s(i.Einde) || s(i.Start) || '00:00',
+    teamIds: s(i.TeamIds).split(',').map((x) => x.trim()).filter(Boolean),
+    locatie: s(i.Locatie),
+    tegenstander: s(i.Tegenstander),
+    thuisUit: s(i.ThuisUit) === 'uit' ? 'uit' : s(i.ThuisUit) === 'thuis' ? 'thuis' : '',
+    status: s(i.Status) === 'afgelast' ? 'afgelast' : 'gepland',
+    notitie: s(i.Notitie),
+    reeksId: s(i.ReeksId),
+    door: s(i.Door),
+  }),
+  terrein: (i: Item): Terrein => ({
+    id: i.id,
+    naam: s(i.Title),
+    actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
   }),
   blessure: (i: Item): Blessure => ({
     id: i.id,

@@ -17,10 +17,20 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Medische opvolging in een aparte, afgeschermde map; trainers zien enkel beschikbaarheid | klaar, getest (demo) |
 | Import CSV (vanuit Excel) met voorbeeld, controle en terugdraaien | klaar, getest |
 | Eerste inrichting: mappen en bestanden aanmaken en startgegevens zetten met één knop | klaar, getest (demo) |
+| **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
-| Fase 2: planning, trainingsbibliotheek, tekentool, jaarplannen | wacht op goedkeuring fase 1 |
+| Fase 2: trainingsbibliotheek, tekentool, jaarplannen | wacht op goedkeuring fase 1 |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
+
+## Planning en kalender
+
+- **Wie plant:** enkel coördinatoren (sportief en jeugd), TVJO, clubadministratie en Super Administrator voegen trainingen, wedstrijden en activiteiten toe, wijzigen ze of verwijderen ze. Trainers en de andere rollen bekijken enkel de planning van hun eigen team(s) en de clubbrede activiteiten. Dit staat in de rechtenmatrix (module *Planning en kalender*) en is daar aanpasbaar.
+- **Wekelijkse reeks:** vul *Wekelijks herhalen tot* in om bijvoorbeeld alle trainingen tot de winterstop in één keer te plannen (max. 52). Bij verwijderen kan je kiezen: enkel deze of ook alle volgende van de reeks.
+- **Afgelast:** zet de status op *afgelast*; de activiteit blijft zichtbaar, doorstreept.
+- **Terreinen en zalen:** beheer je onderaan het planningsscherm. Overlapt een activiteit met een andere op hetzelfde terrein of met hetzelfde team, dan toont de app een waarschuwing.
+- **Naar agenda (.ics):** de komende 26 weken (gefilterd op team) als bestand voor Outlook, Google Agenda of gsm. Recht *Exporteren* nodig (standaard TVJO en clubadministratie).
+- De module staat bij een nieuwe inrichting **uit** (fase 2). Aanzetten: Administration Center → Modules. In de demo staat ze aan.
 
 ## Waar de gegevens staan
 

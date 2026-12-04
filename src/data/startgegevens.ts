@@ -33,6 +33,8 @@ export const VASTE_MODULES = ['admin', 'audit', 'clubadministratie']
 
 type Rol = { code: string; naam: string; isSuper?: boolean; rechten: Record<string, string> }
 
+// Planning: enkel coordinatoren, TVJO en administratoren plannen (aanmaken,
+// wijzigen, verwijderen); alle andere rollen bekijken enkel.
 export const ROLLEN: Rol[] = [
   { code: 'super_admin', naam: 'Super Administrator', isSuper: true, rechten: {} },
   {
@@ -63,7 +65,7 @@ export const ROLLEN: Rol[] = [
   {
     code: 'hoofdtrainer',
     naam: 'Hoofdtrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'BA', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW' },
   },
   {
     code: 'assistent_trainer',

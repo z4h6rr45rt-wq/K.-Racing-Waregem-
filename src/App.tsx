@@ -5,6 +5,7 @@ import { config } from './config'
 import { Start } from './paginas/Start'
 import { Spelers, SpelerDetail } from './paginas/Spelers'
 import { Medisch } from './paginas/Medisch'
+import { Planning } from './paginas/Planning'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
 import { Gebruikers, GebruikerDetail } from './paginas/admin/Gebruikers'
 import { Rollen, RolDetail } from './paginas/admin/Rollen'
@@ -21,6 +22,7 @@ export function App() {
     dashboard: { naar: '/', ok: true },
     clubadministratie: { naar: '/admin/structuur', ok: s.heeft('clubadministratie') || s.heeft('admin', 'W') },
     spelers: { naar: '/spelers', ok: s.heeftErgens('spelers') },
+    planning: { naar: '/planning', ok: s.heeftErgens('planning') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
@@ -93,6 +95,7 @@ export function App() {
             <Route path="/spelers" element={<Spelers />} />
             <Route path="/spelers/:id" element={<SpelerDetail />} />
             <Route path="/medisch" element={<Medisch />} />
+            <Route path="/planning" element={<Planning />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />
               <Route path="gebruikers" element={<Gebruikers />} />

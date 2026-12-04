@@ -1,5 +1,6 @@
 import type { Item } from './schema'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
+import { plusDagen, weekStart } from './planning'
 
 // FICTIEVE gegevens voor de demomodus (bewaard in de browser).
 
@@ -19,7 +20,10 @@ export function demoStartgegevens(): Record<string, Item[]> {
   let id = 1
   const nieuw = (v: Record<string, unknown>): Item => ({ ...v, id: String(id++), Created: new Date().toISOString() })
 
-  const modules = MODULES.map((m) => nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief }))
+  // In de demo staat de planning (fase 2) al aan om ze te kunnen bekijken
+  const modules = MODULES.map((m) =>
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || m.code === 'planning' }),
+  )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
   )
@@ -78,8 +82,58 @@ export function demoStartgegevens(): Record<string, Item[]> {
   const geblesseerd = spelerTeams.filter((st) => st.TeamId === u12a)[1].PersoonId
   const herstel = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
 
+  // Fictieve planning: deze en volgende week
+  const terreinen = ['Terrein 1 (kunstgras)', 'Terrein 2', 'Terrein 3', 'Sporthal'].map((n) => nieuw({ Title: n, Actief: true }))
+  const maandag = weekStart(new Date().toISOString().slice(0, 10))
+  const teamId = (naam: string) => teams.find((t) => t.Title === naam)!.id
+  const door = 'tvjo@racone.test'
+  const activiteiten: Item[] = []
+  const trainingen: [string, number[], string, string, string][] = [
+    ['U10 A', [1, 3], '17:30', '18:45', 'Terrein 3'],
+    ['U12 A', [1, 3], '18:00', '19:30', 'Terrein 1 (kunstgras)'],
+    ['U12 B', [1, 3], '18:00', '19:30', 'Terrein 2'],
+    ['U13 A', [0, 2], '18:00', '19:30', 'Terrein 1 (kunstgras)'],
+    ['U14 A', [0, 2], '19:00', '20:30', 'Terrein 2'],
+    ['U16 A', [1, 3], '19:30', '21:00', 'Terrein 1 (kunstgras)'],
+    ['U17 A', [0, 2], '19:30', '21:00', 'Terrein 1 (kunstgras)'],
+  ]
+  for (const [team, dagen, start, einde, locatie] of trainingen) {
+    const reeks = `demo-${team}`
+    for (const week of [0, 7])
+      for (const d of dagen)
+        activiteiten.push(
+          nieuw({ Title: `Training ${team}`, Soort: 'training', Datum: plusDagen(maandag, week + d), Start: start, Einde: einde, TeamIds: teamId(team), Locatie: locatie, Status: 'gepland', ReeksId: reeks, Door: door }),
+        )
+  }
+  const tegenstanders = ['SV Fictief', 'FC Voorbeeld', 'KVC Demo', 'Sporting Test']
+  ;['U10 A', 'U12 A', 'U12 B', 'U13 A', 'U14 A', 'U16 A', 'U17 A'].forEach((team, i) => {
+    const thuis = i % 2 === 0
+    const tegen = tegenstanders[i % 4]
+    for (const week of [0, 7])
+      activiteiten.push(
+        nieuw({
+          Title: thuis ? `${team} - ${tegen}` : `${tegen} - ${team}`,
+          Soort: 'wedstrijd',
+          Datum: plusDagen(maandag, week + 5),
+          Start: `${String(9 + i).padStart(2, '0')}:00`,
+          Einde: `${String(10 + i).padStart(2, '0')}:30`,
+          TeamIds: teamId(team),
+          Locatie: thuis ? (i % 4 === 0 ? 'Terrein 1 (kunstgras)' : 'Terrein 2') : `Bij ${tegen}`,
+          Tegenstander: tegen,
+          ThuisUit: thuis ? 'thuis' : 'uit',
+          Status: 'gepland',
+          Door: door,
+        }),
+      )
+  })
+  activiteiten.push(
+    nieuw({ Title: 'Trainersvergadering', Soort: 'vergadering', Datum: plusDagen(maandag, 2), Start: '20:30', Einde: '22:00', TeamIds: '', Locatie: 'Kantine', Status: 'gepland', Door: door }),
+  )
+
   return {
     modules,
+    activiteiten,
+    terreinen,
     rollen,
     leeftijden,
     seizoenen: [seizoen],

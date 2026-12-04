@@ -109,6 +109,19 @@ describe('GraphStore (bestanden in een SharePoint-map)', () => {
     await expect(store.alle('personen')).rejects.toMatchObject({ status: 404 })
   })
 
+  it('later toegevoegde lijst: leeg zolang het bestand ontbreekt, aangemaakt bij eerste schrijfactie', async () => {
+    const b = bibliotheek({})
+    const { store, oproepen } = nepGraph((u, i) => (u.endsWith(`${BASIS}?$select=id`) ? antwoord(200, { id: 'map' }) : b.route(u, i)))
+    expect(await store.alle('activiteiten')).toEqual([])
+    const item = await store.maak('activiteiten', { Title: 'Training U12 A' })
+    expect(item.id).toBe('1')
+    const put = oproepen.find((o) => o.init.method === 'PUT')!
+    expect(put.url).toContain('conflictBehavior=fail')
+    expect((put.init.headers as Record<string, string>)['If-Match']).toBeUndefined()
+    expect(JSON.parse(b.inhoud.get('Gegevens/RO_Activiteiten.json')!).items).toHaveLength(1)
+    expect(await store.ontbrekend()).not.toContain('activiteiten')
+  })
+
   it('inrichten maakt submappen en lege bestanden; ontbrekend wordt leeg', async () => {
     const b = bibliotheek({})
     const mappen = new Set<string>()
