@@ -1,0 +1,336 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useSessie, type Sessie } from '../../sessie'
+import { map } from '../../data/repo'
+import { CATEGORIEEN, filterOefeningen, oefeningZichtbaar, schetsNaarTekst, type Oefening, type SchetsItem } from '../../data/training'
+import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLaden } from '../../ui'
+import { SchetsBeeld, SchetsEditor } from './Schets'
+
+/** Rechten in de bibliotheek. Goedkeuren: standaard coordinatoren en TVJO. */
+export function bibliotheekRechten(s: Sessie) {
+  const aanmaken = s.heeftErgens('training', 'A')
+  const goedkeuren = s.heeftErgens('training', 'G')
+  const eigen = (o: Oefening) => o.door.toLowerCase() === s.email.toLowerCase()
+  return {
+    aanmaken,
+    goedkeuren,
+    wijzigen: (o: Oefening) => goedkeuren || (eigen(o) && o.status === 'concept' && aanmaken),
+    verwijderen: (o: Oefening) => s.heeftErgens('training', 'V') || (eigen(o) && o.status === 'concept'),
+    zien: (o: Oefening) => oefeningZichtbaar(o, s.email, goedkeuren),
+  }
+}
+
+export function Oefeningen() {
+  const s = useSessie()
+  const r = bibliotheekRechten(s)
+  const { data, fout } = useLaden(() => s.repo.lijst('oefeningen', map.oefening), [s])
+  const [zoek, setZoek] = useState('')
+  const [categorie, setCategorie] = useState('')
+  const [leeftijd, setLeeftijd] = useState('')
+  const zichtbaar = (data ?? []).filter(r.zien)
+  const lijst = filterOefeningen(zichtbaar, { zoek, categorie, leeftijd }).sort(
+    (a, b) => (a.status === b.status ? a.titel.localeCompare(b.titel) : a.status === 'concept' ? -1 : 1),
+  )
+
+  return (
+    <Vereist ok={s.heeftErgens('training')}>
+      <PaginaKop titel="Oefeningenbibliotheek" uitleg="Oefeningen van de club, met schets. Nieuwe oefeningen zijn een concept tot een coördinator of de TVJO ze goedkeurt.">
+        <div className="flex gap-2">
+          <Link to="/training" className="self-center text-sm text-gedempt hover:text-rood">← Trainingen</Link>
+          {r.aanmaken && (
+            <Link to="/training/oefeningen/nieuw">
+              <Knop>Nieuwe oefening</Knop>
+            </Link>
+          )}
+        </div>
+      </PaginaKop>
+      <Kaart className="mb-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label className="label" htmlFor="o-zoek">Zoeken</label>
+          <input id="o-zoek" value={zoek} onChange={(e) => setZoek(e.target.value)} className="veld" placeholder="titel of doel..." />
+        </div>
+        <div>
+          <label className="label" htmlFor="o-cat">Categorie</label>
+          <select id="o-cat" value={categorie} onChange={(e) => setCategorie(e.target.value)} className="veld">
+            <option value="">Alle</option>
+            {CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="o-lft">Leeftijd</label>
+          <select id="o-lft" value={leeftijd} onChange={(e) => setLeeftijd(e.target.value)} className="veld">
+            <option value="">Alle</option>
+            {s.leeftijden.map((l) => <option key={l.id}>{l.code}</option>)}
+          </select>
+        </div>
+        <span className="ml-auto text-xs text-gedempt">{lijst.length} oefening(en)</span>
+      </Kaart>
+      {fout ? (
+        <p className="text-sm text-rood">{fout}</p>
+      ) : !data ? (
+        <Laden />
+      ) : lijst.length === 0 ? (
+        <Kaart className="text-sm text-gedempt">Geen oefeningen gevonden.</Kaart>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {lijst.map((o) => (
+            <Link key={o.id} to={`/training/oefeningen/${o.id}`} aria-label={o.titel}>
+              <Kaart className="h-full p-3 hover:border-rood">
+                {o.schets.length > 0 ? (
+                  <SchetsBeeld items={o.schets} className="mb-2" />
+                ) : (
+                  <div className="mb-2 flex aspect-[100/64] items-center justify-center rounded bg-zinc-500/10 text-xs text-gedempt">geen schets</div>
+                )}
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-semibold leading-snug">{o.titel}</h2>
+                  {o.status === 'concept' && <Badge kleur="geel">concept</Badge>}
+                </div>
+                <p className="mt-1 text-xs text-gedempt">
+                  {o.categorie} · {o.duur} min{o.leeftijden.length ? ` · ${o.leeftijden.join(', ')}` : ''}
+                </p>
+                {o.doel && <p className="mt-1 line-clamp-2 text-sm">{o.doel}</p>}
+              </Kaart>
+            </Link>
+          ))}
+        </div>
+      )}
+    </Vereist>
+  )
+}
+
+const LEEG: Omit<Oefening, 'id'> = {
+  titel: '',
+  categorie: 'spelvorm',
+  leeftijden: [],
+  duur: 15,
+  spelers: '',
+  materiaal: '',
+  doel: '',
+  beschrijving: '',
+  coaching: '',
+  schets: [],
+  status: 'concept',
+  door: '',
+}
+
+export function OefeningDetail() {
+  const { id = '' } = useParams()
+  const s = useSessie()
+  const r = bibliotheekRechten(s)
+  const navigate = useNavigate()
+  const actie = useActie()
+  const nieuw = id === 'nieuw'
+  const { data, fout, herlaad } = useLaden(
+    async () => (nieuw ? null : ((await s.repo.lijst('oefeningen', map.oefening)).find((o) => o.id === id) ?? false)),
+    [s, id],
+  )
+  const [concept, setConcept] = useState<Omit<Oefening, 'id'> | null>(null)
+
+  if (fout) return <p className="text-sm text-rood">{fout}</p>
+  if (!nieuw && data === null) return <Laden />
+  const o = data || null
+  if (!nieuw && (!o || !r.zien(o))) return <p className="text-sm text-rood">Oefening niet gevonden of geen toegang.</p>
+  if (nieuw && !r.aanmaken) return <p className="text-sm text-rood">U mag geen oefeningen toevoegen.</p>
+  const bewerken = concept ?? (nieuw ? { ...LEEG, door: s.email } : null)
+  const zet = (v: Partial<Omit<Oefening, 'id'>>) => setConcept({ ...(bewerken ?? LEEG), ...v })
+
+  function opslaan() {
+    const c = bewerken!
+    void actie.voer(async () => {
+      if (!c.titel.trim()) throw new Error('Geef de oefening een titel.')
+      const velden = {
+        Title: c.titel.trim(),
+        Categorie: c.categorie,
+        Leeftijden: c.leeftijden.join(','),
+        Duur: Math.max(1, Math.round(c.duur) || 1),
+        Spelers: c.spelers.trim(),
+        Materiaal: c.materiaal.trim(),
+        Doel: c.doel.trim(),
+        Beschrijving: c.beschrijving.trim(),
+        Coaching: c.coaching.trim(),
+        Schets: schetsNaarTekst(c.schets),
+        // Wie niet mag goedkeuren, bewaart altijd als concept
+        Status: r.goedkeuren ? c.status : 'concept',
+      }
+      if (nieuw) {
+        const item = await s.repo.maak('oefeningen', { ...velden, Door: s.email })
+        setConcept(null)
+        navigate(`/training/oefeningen/${item.id}`, { replace: true })
+        return r.goedkeuren ? 'Oefening toegevoegd.' : 'Oefening toegevoegd als concept; een coördinator of de TVJO keurt ze goed.'
+      }
+      await s.repo.wijzig('oefeningen', o!.id, velden)
+      setConcept(null)
+      herlaad()
+      return 'Oefening opgeslagen.'
+    })
+  }
+
+  function goedkeuren() {
+    void actie.voer(async () => {
+      await s.repo.wijzig('oefeningen', o!.id, { Status: 'goedgekeurd' })
+      herlaad()
+      return 'Oefening goedgekeurd; ze is nu zichtbaar voor alle trainers.'
+    })
+  }
+
+  function verwijderen() {
+    if (!window.confirm(`Oefening "${o!.titel}" verwijderen?`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('oefeningen', o!.id, o!.titel)
+      navigate('/training/oefeningen')
+    })
+  }
+
+  return (
+    <Vereist ok={s.heeftErgens('training')}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link to="/training/oefeningen" className="text-sm text-gedempt hover:text-rood">← Bibliotheek</Link>
+          <h1 className="text-2xl font-bold">{nieuw ? 'Nieuwe oefening' : o!.titel}</h1>
+          {o && (
+            <p className="text-sm text-gedempt">
+              {o.status === 'concept' ? <Badge kleur="geel">concept</Badge> : <Badge kleur="groen">goedgekeurd</Badge>} · door {o.door || 'onbekend'}
+            </p>
+          )}
+        </div>
+        {o && !bewerken && (
+          <div className="flex flex-wrap gap-2">
+            {r.goedkeuren && o.status === 'concept' && <Knop onClick={goedkeuren} disabled={actie.bezig}>Goedkeuren</Knop>}
+            {r.wijzigen(o) && <Knop variant="secundair" onClick={() => setConcept({ ...o })}>Wijzigen</Knop>}
+            {r.verwijderen(o) && <Knop variant="gevaar" onClick={verwijderen} disabled={actie.bezig}>Verwijderen</Knop>}
+          </div>
+        )}
+      </div>
+      <Melding ok={actie.ok} fout={actie.fout} />
+
+      {bewerken ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            opslaan()
+          }}
+          className="grid gap-4 lg:grid-cols-[1fr_1.2fr]"
+        >
+          <Kaart className="space-y-3">
+            <div>
+              <label className="label" htmlFor="titel">Titel</label>
+              <input id="titel" required value={bewerken.titel} onChange={(e) => zet({ titel: e.target.value })} className="veld" />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="label" htmlFor="categorie">Categorie</label>
+                <select id="categorie" value={bewerken.categorie} onChange={(e) => zet({ categorie: e.target.value as Oefening['categorie'] })} className="veld">
+                  {CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="duur">Duur (min)</label>
+                <input id="duur" type="number" min={1} max={120} value={bewerken.duur} onChange={(e) => zet({ duur: Number(e.target.value) })} className="veld" />
+              </div>
+              <div>
+                <label className="label" htmlFor="spelers">Spelers</label>
+                <input id="spelers" value={bewerken.spelers} placeholder="8-12" onChange={(e) => zet({ spelers: e.target.value })} className="veld" />
+              </div>
+            </div>
+            <fieldset>
+              <legend className="label">Leeftijden <span className="font-normal text-gedempt">(geen = alle)</span></legend>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {s.leeftijden.map((l) => (
+                  <label key={l.id} className="flex items-center gap-1 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={bewerken.leeftijden.includes(l.code)}
+                      onChange={(e) =>
+                        zet({ leeftijden: e.target.checked ? [...bewerken.leeftijden, l.code] : bewerken.leeftijden.filter((x) => x !== l.code) })
+                      }
+                    />
+                    {l.code}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label className="label" htmlFor="materiaal">Materiaal</label>
+              <input id="materiaal" value={bewerken.materiaal} onChange={(e) => zet({ materiaal: e.target.value })} className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="doel">Doel</label>
+              <input id="doel" value={bewerken.doel} onChange={(e) => zet({ doel: e.target.value })} className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="beschrijving">Beschrijving en organisatie</label>
+              <textarea id="beschrijving" rows={4} value={bewerken.beschrijving} onChange={(e) => zet({ beschrijving: e.target.value })} className="veld" />
+            </div>
+            <div>
+              <label className="label" htmlFor="coaching">Coachingspunten <span className="font-normal text-gedempt">(één per lijn)</span></label>
+              <textarea id="coaching" rows={3} value={bewerken.coaching} onChange={(e) => zet({ coaching: e.target.value })} className="veld" />
+            </div>
+            {r.goedkeuren && (
+              <div>
+                <label className="label" htmlFor="ostatus">Status</label>
+                <select id="ostatus" value={bewerken.status} onChange={(e) => zet({ status: e.target.value as Oefening['status'] })} className="veld">
+                  <option value="concept">concept</option>
+                  <option value="goedgekeurd">goedgekeurd</option>
+                </select>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Knop type="submit" disabled={actie.bezig}>Opslaan</Knop>
+              <Knop type="button" variant="secundair" onClick={() => (nieuw ? navigate('/training/oefeningen') : setConcept(null))}>
+                Annuleren
+              </Knop>
+            </div>
+          </Kaart>
+          <Kaart>
+            <h2 className="mb-2 font-semibold">Schets</h2>
+            <SchetsEditor waarde={bewerken.schets} onChange={(v: SchetsItem[]) => zet({ schets: v })} />
+          </Kaart>
+        </form>
+      ) : (
+        <OefeningInfo o={o!} />
+      )}
+    </Vereist>
+  )
+}
+
+export function OefeningInfo({ o }: { o: Oefening }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <Kaart className="space-y-3 text-sm">
+        <p className="text-gedempt">
+          {o.categorie} · {o.duur} min{o.spelers ? ` · ${o.spelers} spelers` : ''}
+          {o.leeftijden.length ? ` · ${o.leeftijden.join(', ')}` : ' · alle leeftijden'}
+        </p>
+        {o.doel && (
+          <div>
+            <h2 className="font-semibold">Doel</h2>
+            <p>{o.doel}</p>
+          </div>
+        )}
+        {o.materiaal && (
+          <div>
+            <h2 className="font-semibold">Materiaal</h2>
+            <p>{o.materiaal}</p>
+          </div>
+        )}
+        {o.beschrijving && (
+          <div>
+            <h2 className="font-semibold">Beschrijving en organisatie</h2>
+            <p className="whitespace-pre-line">{o.beschrijving}</p>
+          </div>
+        )}
+        {o.coaching && (
+          <div>
+            <h2 className="font-semibold">Coachingspunten</h2>
+            <ul className="list-disc pl-5">
+              {o.coaching.split('\n').filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}
+            </ul>
+          </div>
+        )}
+      </Kaart>
+      <Kaart>
+        {o.schets.length ? <SchetsBeeld items={o.schets} /> : <p className="text-sm text-gedempt">Geen schets.</p>}
+      </Kaart>
+    </div>
+  )
+}

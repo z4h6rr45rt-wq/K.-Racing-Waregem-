@@ -18,6 +18,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Import CSV (vanuit Excel) met voorbeeld, controle en terugdraaien | klaar, getest |
 | Eerste inrichting: mappen en bestanden aanmaken en startgegevens zetten met één knop | klaar, getest (demo) |
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool, voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 | Fase 2: trainingsbibliotheek, tekentool, jaarplannen | wacht op goedkeuring fase 1 |
 
@@ -31,6 +32,29 @@ Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het d
 - **Terreinen en zalen:** beheer je onderaan het planningsscherm. Overlapt een activiteit met een andere op hetzelfde terrein of met hetzelfde team, dan toont de app een waarschuwing.
 - **Naar agenda (.ics):** de komende 26 weken (gefilterd op team) als bestand voor Outlook, Google Agenda of gsm. Recht *Exporteren* nodig (standaard TVJO en clubadministratie).
 - De module staat bij een nieuwe inrichting **uit** (fase 2). Aanzetten: Administration Center → Modules. In de demo staat ze aan.
+
+## Trainingsmanagement
+
+Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
+
+- **Trainingen:** overzicht van de komende 3 en de afgelopen 6 weken van je eigen team(s), met per training of ze voorbereid is en het aanwezigheidspercentage.
+- **Voorbereiding per training:** thema, doel, blokken (oefening uit de bibliotheek of een vrij blok) met duur en notitie, volgorde aanpassen, totale duur tegenover de duur van de training, evaluatie achteraf. Met *Afdrukken* krijg je een trainingsfiche met de schetsen.
+- **Aanwezigheden:** per speler aanwezig, afwezig, verontschuldigd of blessure. Spelers die in het medisch luik *niet beschikbaar* staan, worden aangeduid en met *Rest aanwezig* automatisch op blessure gezet. Blessures tellen niet mee in het percentage.
+- **Oefeningenbibliotheek:** oefeningen met categorie, leeftijden, duur, materiaal, doel, beschrijving, coachingspunten en een schets (spelers, tegenstanders, kegels, ballen, doelen, pass, loopactie, dribbel). Animaties zijn nog niet voorzien.
+- **Wie mag wat (rechtenmatrix, module *Trainingsmanagement*):**
+
+  | Rol | Rechten |
+  |---|---|
+  | TVJO | alles, ook goedkeuren en definitief verwijderen |
+  | Coördinatoren | voorbereiden, oefeningen maken en goedkeuren |
+  | Hoofdtrainer, keeperstrainer, fysiek trainer | voorbereiden en aanwezigheden voor hun team, oefeningen voorstellen |
+  | Assistent-trainer | voorbereiding en aanwezigheden aanvullen, oefeningen voorstellen |
+  | Clubadministratie | bekijken, wijzigen, exporteren |
+  | Bestuurslid | bekijken |
+
+  Een nieuwe oefening van een trainer is een **concept**: enkel de maker en wie mag goedkeuren ziet ze, tot een coördinator of de TVJO ze goedkeurt.
+- Opslag: `RO_Oefeningen.json`, `RO_Trainingsplannen.json` en `RO_Aanwezigheden.json` in `Gegevens/`. Ze worden aangemaakt bij de eerste bewaring; opnieuw inrichten is niet nodig.
+- De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
 
 ## Waar de gegevens staan
 
@@ -184,4 +208,4 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 4. Rechtenmatrix bevestigen (blauwdruk sectie 6).
 5. PSD schriftelijk vragen welke export of API toegelaten is.
 6. DPIA en verwerkersovereenkomsten.
-7. Na goedkeuring: fase 2 (planning, trainingsbibliotheek met tekentool, jaarplannen U10-U17), met een pilot bij U12-U13.
+7. Pilot van planning en trainingsmanagement bij U12-U13; daarna jaarplannen en leerlijnen U10-U17 (opleidingsplan).

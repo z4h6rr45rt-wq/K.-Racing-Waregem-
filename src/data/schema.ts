@@ -123,6 +123,39 @@ export const LIJSTEN = {
     kolommen: { Actief: 'janee' },
     later: true,
   },
+  oefeningen: {
+    naam: 'RO_Oefeningen',
+    site: 'hoofd',
+    omschrijving: 'Trainingsbibliotheek: oefeningen met schets (Title = titel)',
+    kolommen: {
+      Categorie: 'tekst',
+      Leeftijden: 'tekst', // komma-gescheiden codes; leeg = alle
+      Duur: 'getal',
+      Spelers: 'tekst',
+      Materiaal: 'tekst',
+      Doel: 'tekst',
+      Beschrijving: 'lang',
+      Coaching: 'lang',
+      Schets: 'lang', // JSON
+      Status: 'tekst', // concept | goedgekeurd
+      Door: 'tekst',
+    },
+    later: true,
+  },
+  trainingsplannen: {
+    naam: 'RO_Trainingsplannen',
+    site: 'hoofd',
+    omschrijving: 'Voorbereiding per training uit de planning (Title = thema)',
+    kolommen: { ActiviteitId: 'tekst', Doel: 'lang', Blokken: 'lang', Evaluatie: 'lang', Door: 'tekst' },
+    later: true,
+  },
+  aanwezigheden: {
+    naam: 'RO_Aanwezigheden',
+    site: 'hoofd',
+    omschrijving: 'Aanwezigheden per training (Statussen = JSON persoonId -> status)',
+    kolommen: { ActiviteitId: 'tekst', Statussen: 'lang' },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

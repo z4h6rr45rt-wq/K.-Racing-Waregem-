@@ -1,0 +1,452 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useSessie } from '../../sessie'
+import { map, volledigeNaam, type Persoon } from '../../data/repo'
+import { dagNaam, plusDagen, type Activiteit } from '../../data/planning'
+import {
+  AANWEZIGHEID,
+  minutenTussen,
+  telAanwezig,
+  totaleDuur,
+  verplaats,
+  type Aanwezigheid,
+  type Blok,
+  type Oefening,
+} from '../../data/training'
+import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
+import { bibliotheekRechten } from './Oefeningen'
+import { SchetsBeeld } from './Schets'
+
+const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
+
+/** Recht voor alle teams van de training (bekijken of voorbereiden/aanwezigheden invullen) */
+function useTrainingRecht() {
+  const s = useSessie()
+  return {
+    zien: (a: Activiteit) => a.teamIds.length > 0 && a.teamIds.some((t) => s.heeft('training', 'B', t)),
+    invullen: (a: Activiteit) =>
+      a.teamIds.length > 0 && a.teamIds.every((t) => s.heeft('training', 'A', t) || s.heeft('training', 'W', t)),
+  }
+}
+
+// ---------------------------------------------------------------- overzicht
+
+export function Trainingen() {
+  const s = useSessie()
+  const recht = useTrainingRecht()
+  const [periode, setPeriode] = useState<'komend' | 'afgelopen'>('komend')
+  const [team, setTeam] = useState('')
+  const { data, fout } = useLaden(async () => {
+    const [act, plannen, aanw] = await Promise.all([
+      s.repo.lijst('activiteiten', map.activiteit),
+      s.repo.lijst('trainingsplannen', map.trainingsplan),
+      s.repo.lijst('aanwezigheden', map.aanwezigheden),
+    ])
+    return { trainingen: act.filter((a) => a.soort === 'training' && recht.zien(a)), plannen, aanw }
+  }, [s])
+
+  const nu = vandaag()
+  const teamNaam = new Map(s.teams.map((t) => [t.id, t.naam]))
+  const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && s.heeft('training', 'B', t.id))
+  const lijst = (data?.trainingen ?? [])
+    .filter((a) => (!team || a.teamIds.includes(team)) &&
+      (periode === 'komend' ? a.datum >= nu && a.datum <= plusDagen(nu, 21) : a.datum < nu && a.datum >= plusDagen(nu, -42)))
+    .sort((a, b) => (periode === 'komend' ? 1 : -1) * (a.datum + a.start).localeCompare(b.datum + b.start))
+
+  return (
+    <Vereist ok={s.heeftErgens('training')}>
+      <PaginaKop titel="Trainingsmanagement" uitleg="Voorbereiding en aanwezigheden van de trainingen uit de planning.">
+        <Link to="/training/oefeningen">
+          <Knop variant="secundair">Oefeningenbibliotheek</Knop>
+        </Link>
+      </PaginaKop>
+      <Kaart className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="flex overflow-hidden rounded-md border border-rand text-sm">
+          {(['komend', 'afgelopen'] as const).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriode(p)}
+              className={cn('px-3 py-2', periode === p ? 'bg-rood text-white' : 'hover:text-rood')}
+            >
+              {p === 'komend' ? 'Komende 3 weken' : 'Afgelopen 6 weken'}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto">
+          <label className="label" htmlFor="t-team">Team</label>
+          <select id="t-team" value={team} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
+            <option value="">Alle teams</option>
+            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+          </select>
+        </div>
+      </Kaart>
+      <Kaart className="overflow-x-auto p-0">
+        {fout ? (
+          <p className="p-5 text-sm text-rood">{fout}</p>
+        ) : !data ? (
+          <div className="p-5"><Laden /></div>
+        ) : lijst.length === 0 ? (
+          <p className="p-5 text-sm text-gedempt">
+            Geen trainingen. Trainingen worden ingepland in <Link to="/planning" className="text-rood">Planning en kalender</Link>.
+          </p>
+        ) : (
+          <table className="tabel">
+            <thead>
+              <tr><th>Datum</th><th>Uur</th><th>Team</th><th>Voorbereiding</th><th>Aanwezig</th></tr>
+            </thead>
+            <tbody>
+              {lijst.map((a) => {
+                const plan = data.plannen.find((p) => p.activiteitId === a.id)
+                const aanw = data.aanw.find((x) => x.activiteitId === a.id)
+                const tel = aanw ? telAanwezig(Object.values(aanw.statussen)) : null
+                return (
+                  <tr key={a.id} className={a.status === 'afgelast' ? 'opacity-60' : ''}>
+                    <td className="whitespace-nowrap">
+                      <Link to={`/training/${a.id}`} className="font-medium hover:text-rood">{kort(a.datum)}</Link>
+                    </td>
+                    <td className="whitespace-nowrap">{a.start}–{a.einde}</td>
+                    <td>{a.teamIds.map((t) => teamNaam.get(t)).join(', ')}</td>
+                    <td>
+                      {a.status === 'afgelast' ? (
+                        <Badge kleur="rood">afgelast</Badge>
+                      ) : plan ? (
+                        <Link to={`/training/${a.id}`} className="hover:text-rood">
+                          {plan.thema || 'Voorbereid'} <span className="text-xs text-gedempt">({totaleDuur(plan.blokken)} min)</span>
+                        </Link>
+                      ) : (
+                        <Link to={`/training/${a.id}`} className="text-gedempt hover:text-rood">
+                          {recht.invullen(a) ? 'Voorbereiden' : 'nog niet voorbereid'}
+                        </Link>
+                      )}
+                    </td>
+                    <td>{tel?.percentage != null ? `${tel.percentage}%` : ''}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </Kaart>
+    </Vereist>
+  )
+}
+
+// ------------------------------------------------------------------ detail
+
+type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string }
+
+export function TrainingDetail() {
+  const { id = '' } = useParams()
+  const s = useSessie()
+  const recht = useTrainingRecht()
+  const bib = bibliotheekRechten(s)
+  const actie = useActie()
+  const { data, fout, herlaad } = useLaden(async () => {
+    const [act, plannen, aanw, oef, st, ps, bs] = await Promise.all([
+      s.repo.lijst('activiteiten', map.activiteit),
+      s.repo.lijst('trainingsplannen', map.trainingsplan),
+      s.repo.lijst('aanwezigheden', map.aanwezigheden),
+      s.repo.lijst('oefeningen', map.oefening),
+      s.repo.lijst('spelerTeams', map.spelerTeam),
+      s.repo.lijst('personen', map.persoon),
+      s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
+    ])
+    const a = act.find((x) => x.id === id) ?? null
+    const personen = new Map(ps.map((p) => [p.id, p]))
+    // Spelers die op de dag van de training in het team zaten
+    const spelers: Persoon[] = a
+      ? [...new Set(st.filter((x) => a.teamIds.includes(x.teamId) && x.van <= a.datum && (!x.tot || x.tot >= a.datum)).map((x) => x.persoonId))]
+          .map((pid) => personen.get(pid))
+          .filter((p): p is Persoon => !!p && !p.gearchiveerd)
+          .sort((x, y) => x.achternaam.localeCompare(y.achternaam))
+      : []
+    return {
+      a,
+      plan: plannen.find((p) => p.activiteitId === id) ?? null,
+      aanw: aanw.find((x) => x.activiteitId === id) ?? null,
+      oefeningen: oef.filter(bib.zien),
+      spelers,
+      niet: new Set(bs.filter((b) => b.status === 'niet beschikbaar').map((b) => b.persoonId)),
+    }
+  }, [s, id])
+  const [concept, setConcept] = useState<Plan | null>(null)
+  const [statussen, setStatussen] = useState<Record<string, Aanwezigheid> | null>(null)
+
+  if (fout) return <p className="text-sm text-rood">{fout}</p>
+  if (!data) return <Laden />
+  const { a, plan, aanw, oefeningen, spelers, niet } = data
+  if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
+  const magInvullen = recht.invullen(a)
+  const teamNaam = a.teamIds.map((t) => s.teams.find((x) => x.id === t)?.naam).join(', ')
+  const beschikbaar = minutenTussen(a.start, a.einde)
+  const oefMap = new Map(oefeningen.map((o) => [o.id, o]))
+  const huidig: Plan = concept ?? (plan ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie } : { thema: '', doel: '', blokken: [], evaluatie: '' })
+  const zetPlan = (v: Partial<Plan>) => setConcept({ ...huidig, ...v })
+  const zetBlok = (i: number, v: Partial<Blok>) => zetPlan({ blokken: huidig.blokken.map((b, k) => (k === i ? { ...b, ...v } : b)) })
+  const leeftijdCodes = new Set(
+    a.teamIds.map((t) => s.leeftijden.find((l) => l.id === s.teams.find((x) => x.id === t)?.leeftijdId)?.code).filter(Boolean),
+  )
+  const passend = (o: Oefening) => o.status === 'goedgekeurd' && (o.leeftijden.length === 0 || o.leeftijden.some((l) => leeftijdCodes.has(l)))
+  const keuze = [...oefeningen.filter(passend), ...oefeningen.filter((o) => o.status === 'goedgekeurd' && !passend(o))]
+
+  const huidigeStatus: Record<string, Aanwezigheid> = statussen ?? aanw?.statussen ?? {}
+  const tel = telAanwezig(spelers.map((p) => huidigeStatus[p.id] ?? ''))
+
+  function planOpslaan() {
+    void actie.voer(async () => {
+      const velden = {
+        Title: huidig.thema.trim(),
+        Doel: huidig.doel.trim(),
+        Blokken: JSON.stringify(huidig.blokken),
+        Evaluatie: huidig.evaluatie.trim(),
+      }
+      if (plan) await s.repo.wijzig('trainingsplannen', plan.id, velden)
+      else await s.repo.maak('trainingsplannen', { ...velden, ActiviteitId: a!.id, Door: s.email })
+      setConcept(null)
+      herlaad()
+      return 'Voorbereiding opgeslagen.'
+    })
+  }
+
+  function aanwezighedenOpslaan() {
+    void actie.voer(async () => {
+      const tekst = JSON.stringify(huidigeStatus)
+      if (aanw) await s.repo.wijzig('aanwezigheden', aanw.id, { Statussen: tekst })
+      else await s.repo.maak('aanwezigheden', { Title: 'Aanwezigheden', ActiviteitId: a!.id, Statussen: tekst })
+      setStatussen(null)
+      herlaad()
+      return 'Aanwezigheden opgeslagen.'
+    })
+  }
+
+  return (
+    <Vereist ok={s.heeftErgens('training')}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link to="/training" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← Trainingen</Link>
+          <h1 className="text-2xl font-bold">
+            {a.titel} {a.status === 'afgelast' && <Badge kleur="rood">afgelast</Badge>}
+          </h1>
+          <p className="text-sm text-gedempt">
+            {dagNaam(a.datum)} {datumNl(a.datum)} · {a.start}–{a.einde} ({beschikbaar} min) · {teamNaam}
+            {a.locatie ? ` · ${a.locatie}` : ''}
+          </p>
+        </div>
+        <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
+      </div>
+      <Melding ok={actie.ok} fout={actie.fout} />
+
+      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Kaart>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Voorbereiding</h2>
+            <span className={cn('text-sm', totaleDuur(huidig.blokken) > beschikbaar ? 'font-semibold text-rood' : 'text-gedempt')}>
+              {totaleDuur(huidig.blokken)} / {beschikbaar} min
+            </span>
+          </div>
+          {magInvullen ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                planOpslaan()
+              }}
+              className="space-y-3"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="thema">Thema</label>
+                  <input id="thema" value={huidig.thema} onChange={(e) => zetPlan({ thema: e.target.value })} className="veld" placeholder="bv. Balbezit" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="pdoel">Doel van de training</label>
+                  <input id="pdoel" value={huidig.doel} onChange={(e) => zetPlan({ doel: e.target.value })} className="veld" />
+                </div>
+              </div>
+              <ol className="space-y-2">
+                {huidig.blokken.map((b, i) => {
+                  const o = oefMap.get(b.oefeningId)
+                  return (
+                    <li key={i} className="rounded-md border border-rand p-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="w-5 text-xs text-gedempt">{i + 1}.</span>
+                        <input
+                          aria-label={`Blok ${i + 1} titel`}
+                          value={b.titel}
+                          onChange={(e) => zetBlok(i, { titel: e.target.value })}
+                          className="veld w-auto! min-w-40 flex-1"
+                        />
+                        <input
+                          aria-label={`Blok ${i + 1} duur`}
+                          type="number"
+                          min={0}
+                          max={240}
+                          value={b.duur}
+                          onChange={(e) => zetBlok(i, { duur: Math.max(0, Number(e.target.value)) })}
+                          className="veld w-20!"
+                        />
+                        <span className="text-xs text-gedempt">min</span>
+                        <span className="niet-afdrukken flex">
+                          <Knop type="button" variant="stil" className="px-2" aria-label="Omhoog" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i - 1) })}>↑</Knop>
+                          <Knop type="button" variant="stil" className="px-2" aria-label="Omlaag" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i + 1) })}>↓</Knop>
+                          <Knop type="button" variant="stil" className="px-2" aria-label={`Blok ${i + 1} verwijderen`} onClick={() => zetPlan({ blokken: huidig.blokken.filter((_, k) => k !== i) })}>×</Knop>
+                        </span>
+                      </div>
+                      <input
+                        aria-label={`Blok ${i + 1} notitie`}
+                        value={b.notitie}
+                        placeholder="notitie (groepen, aanpassing...)"
+                        onChange={(e) => zetBlok(i, { notitie: e.target.value })}
+                        className="veld mt-2 text-xs"
+                      />
+                      {o && (
+                        <Link to={`/training/oefeningen/${o.id}`} className="mt-1 inline-block text-xs text-rood hover:underline">
+                          Oefening bekijken
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+              <div className="niet-afdrukken flex flex-wrap items-end gap-2">
+                <div className="min-w-56 flex-1">
+                  <label className="label" htmlFor="uitbib">Oefening uit de bibliotheek toevoegen</label>
+                  <select
+                    id="uitbib"
+                    value=""
+                    onChange={(e) => {
+                      const o = oefMap.get(e.target.value)
+                      if (o) zetPlan({ blokken: [...huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '' }] })
+                    }}
+                    className="veld"
+                  >
+                    <option value="">Kies een oefening...</option>
+                    {keuze.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.titel} ({o.categorie}, {o.duur} min){passend(o) ? '' : ' - andere leeftijd'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Knop type="button" variant="secundair" onClick={() => zetPlan({ blokken: [...huidig.blokken, { oefeningId: '', titel: '', duur: 10, notitie: '' }] })}>
+                  Vrij blok
+                </Knop>
+              </div>
+              <div>
+                <label className="label" htmlFor="evaluatie">Evaluatie na de training</label>
+                <textarea id="evaluatie" rows={2} value={huidig.evaluatie} onChange={(e) => zetPlan({ evaluatie: e.target.value })} className="veld" />
+              </div>
+              <div className="niet-afdrukken flex gap-2">
+                <Knop type="submit" disabled={actie.bezig || (!concept && !!plan)}>Voorbereiding opslaan</Knop>
+                {concept && <Knop type="button" variant="secundair" onClick={() => setConcept(null)}>Wijzigingen annuleren</Knop>}
+              </div>
+            </form>
+          ) : !plan ? (
+            <p className="text-sm text-gedempt">Deze training is nog niet voorbereid.</p>
+          ) : (
+            <div className="space-y-2 text-sm">
+              {plan.thema && <p><strong>Thema:</strong> {plan.thema}</p>}
+              {plan.doel && <p><strong>Doel:</strong> {plan.doel}</p>}
+              <ol className="space-y-1">
+                {plan.blokken.map((b, i) => (
+                  <li key={i}>
+                    {i + 1}. {b.titel} <span className="text-gedempt">({b.duur} min){b.notitie ? ` · ${b.notitie}` : ''}</span>
+                  </li>
+                ))}
+              </ol>
+              {plan.evaluatie && <p><strong>Evaluatie:</strong> {plan.evaluatie}</p>}
+            </div>
+          )}
+          {/* Schetsen van de gekozen oefeningen (ook op papier) */}
+          {huidig.blokken.some((b) => oefMap.get(b.oefeningId)?.schets.length) && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {huidig.blokken.map((b, i) => {
+                const o = oefMap.get(b.oefeningId)
+                return o?.schets.length ? (
+                  <figure key={i}>
+                    <SchetsBeeld items={o.schets} />
+                    <figcaption className="mt-1 text-xs text-gedempt">{i + 1}. {o.titel}</figcaption>
+                  </figure>
+                ) : null
+              })}
+            </div>
+          )}
+        </Kaart>
+
+        <Kaart className="h-fit">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Aanwezigheden</h2>
+            <span className="text-sm text-gedempt">
+              {tel.aanwezig}/{spelers.length}
+              {tel.percentage != null ? ` · ${tel.percentage}%` : ''}
+            </span>
+          </div>
+          {spelers.length === 0 ? (
+            <p className="text-sm text-gedempt">Geen spelers in dit team.</p>
+          ) : (
+            <>
+              {magInvullen && (
+                <div className="niet-afdrukken mb-2 flex flex-wrap gap-2">
+                  <Knop
+                    type="button"
+                    variant="secundair"
+                    className="px-2 py-1 text-xs"
+                    onClick={() =>
+                      setStatussen(Object.fromEntries(spelers.map((p) => [p.id, huidigeStatus[p.id] ?? (niet.has(p.id) ? 'geblesseerd' : 'aanwezig')])))
+                    }
+                  >
+                    Rest aanwezig
+                  </Knop>
+                </div>
+              )}
+              <ul className="divide-y divide-rand text-sm">
+                {spelers.map((p) => {
+                  const st = huidigeStatus[p.id]
+                  return (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                      <span>
+                        {volledigeNaam(p)}
+                        {niet.has(p.id) && !st && <span className="ml-1 text-xs text-rood">(niet beschikbaar)</span>}
+                      </span>
+                      {magInvullen ? (
+                        <span role="group" aria-label={`Aanwezigheid ${volledigeNaam(p)}`} className="flex overflow-hidden rounded border border-rand text-xs">
+                          {AANWEZIGHEID.map((x) => (
+                            <button
+                              key={x}
+                              type="button"
+                              aria-pressed={st === x}
+                              title={x}
+                              onClick={() => setStatussen({ ...huidigeStatus, [p.id]: x })}
+                              className={cn(
+                                'px-1.5 py-0.5',
+                                st === x
+                                  ? x === 'aanwezig'
+                                    ? 'bg-emerald-600 text-white'
+                                    : x === 'afwezig'
+                                      ? 'bg-rood text-white'
+                                      : 'bg-geel text-zinc-900'
+                                  : 'text-gedempt hover:text-rood',
+                              )}
+                            >
+                              {x === 'verontschuldigd' ? 'verontsch.' : x === 'geblesseerd' ? 'blessure' : x}
+                            </button>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gedempt">{st ?? '-'}</span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+              {magInvullen && (
+                <Knop className="niet-afdrukken mt-3" onClick={aanwezighedenOpslaan} disabled={actie.bezig || !statussen}>
+                  Aanwezigheden opslaan
+                </Knop>
+              )}
+            </>
+          )}
+        </Kaart>
+      </div>
+    </Vereist>
+  )
+}

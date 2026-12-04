@@ -55,3 +55,17 @@ body {
 .tabel td {
   @apply border-b border-rand px-3 py-2 align-top;
 }
+
+/* Afdrukken (trainingsfiche): enkel de inhoud */
+@media print {
+  .niet-afdrukken {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .kaart,
+  section {
+    break-inside: avoid;
+  }
+}

@@ -6,6 +6,8 @@ import { Start } from './paginas/Start'
 import { Spelers, SpelerDetail } from './paginas/Spelers'
 import { Medisch } from './paginas/Medisch'
 import { Planning } from './paginas/Planning'
+import { Trainingen, TrainingDetail } from './paginas/training/Training'
+import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
 import { Gebruikers, GebruikerDetail } from './paginas/admin/Gebruikers'
 import { Rollen, RolDetail } from './paginas/admin/Rollen'
@@ -23,6 +25,7 @@ export function App() {
     clubadministratie: { naar: '/admin/structuur', ok: s.heeft('clubadministratie') || s.heeft('admin', 'W') },
     spelers: { naar: '/spelers', ok: s.heeftErgens('spelers') },
     planning: { naar: '/planning', ok: s.heeftErgens('planning') },
+    training: { naar: '/training', ok: s.heeftErgens('training') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
@@ -36,7 +39,7 @@ export function App() {
   return (
     <HashRouter>
       <div className="flex min-h-screen flex-col md:flex-row">
-        <aside className="flex shrink-0 flex-col bg-rood text-white md:sticky md:top-0 md:h-screen md:w-64">
+        <aside className="niet-afdrukken flex shrink-0 flex-col bg-rood text-white md:sticky md:top-0 md:h-screen md:w-64">
           <NavLink to="/" className="flex items-center gap-3 px-5 py-4">
             <Logo />
             <div>
@@ -100,6 +103,10 @@ export function App() {
             <Route path="/spelers/:id" element={<SpelerDetail />} />
             <Route path="/medisch" element={<Medisch />} />
             <Route path="/planning" element={<Planning />} />
+            <Route path="/training" element={<Trainingen />} />
+            <Route path="/training/oefeningen" element={<Oefeningen />} />
+            <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
+            <Route path="/training/:id" element={<TrainingDetail />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />
               <Route path="gebruikers" element={<Gebruikers />} />

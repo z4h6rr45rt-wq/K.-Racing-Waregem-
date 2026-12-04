@@ -4,6 +4,7 @@ import { leesRechten } from './rechten'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
+import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesSchets, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
 
@@ -75,6 +76,7 @@ export type Blessure = {
 }
 
 export type Terrein = { id: string; naam: string; actief: boolean }
+export type Aanwezigheden = { id: string; activiteitId: string; statussen: Record<string, Aanwezigheid> }
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -171,6 +173,41 @@ export const map = {
     reeksId: s(i.ReeksId),
     door: s(i.Door),
   }),
+  oefening: (i: Item): Oefening => ({
+    id: i.id,
+    titel: s(i.Title),
+    categorie: (CATEGORIEEN as readonly string[]).includes(s(i.Categorie)) ? (s(i.Categorie) as Oefening['categorie']) : 'spelvorm',
+    leeftijden: s(i.Leeftijden).split(',').map((x) => x.trim()).filter(Boolean),
+    duur: n(i.Duur) ?? 0,
+    spelers: s(i.Spelers),
+    materiaal: s(i.Materiaal),
+    doel: s(i.Doel),
+    beschrijving: s(i.Beschrijving),
+    coaching: s(i.Coaching),
+    schets: leesSchets(i.Schets),
+    status: s(i.Status) === 'goedgekeurd' ? 'goedgekeurd' : 'concept',
+    door: s(i.Door),
+  }),
+  trainingsplan: (i: Item): Trainingsplan => ({
+    id: i.id,
+    activiteitId: s(i.ActiviteitId),
+    thema: s(i.Title),
+    doel: s(i.Doel),
+    blokken: leesBlokken(i.Blokken),
+    evaluatie: s(i.Evaluatie),
+    door: s(i.Door),
+  }),
+  aanwezigheden: (i: Item): Aanwezigheden => {
+    let ruw: Record<string, unknown> = {}
+    try {
+      ruw = JSON.parse(s(i.Statussen) || '{}') as Record<string, unknown>
+    } catch {
+      ruw = {}
+    }
+    const statussen: Record<string, Aanwezigheid> = {}
+    for (const [k, v] of Object.entries(ruw)) if ((AANWEZIGHEID as readonly unknown[]).includes(v)) statussen[k] = v as Aanwezigheid
+    return { id: i.id, activiteitId: s(i.ActiviteitId), statussen }
+  },
   terrein: (i: Item): Terrein => ({
     id: i.id,
     naam: s(i.Title),
