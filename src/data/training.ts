@@ -51,7 +51,8 @@ export function filterOefeningen(lijst: Oefening[], f: { zoek?: string; categori
 
 // ----------------------------------------------------------- trainingsplan
 
-export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string }
+/** onderdeel: basics, teamtactics... (zie ONDERDELEN in opleiding.ts); leeg = geen */
+export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string; onderdeel?: string }
 export type Trainingsplan = {
   id: string
   activiteitId: string
@@ -73,6 +74,7 @@ export function leesBlokken(tekst: unknown): Blok[] {
         titel: String(b.titel ?? ''),
         duur: Math.max(0, Math.min(240, Math.round(Number(b.duur) || 0))),
         notitie: String(b.notitie ?? ''),
+        ...(typeof b.onderdeel === 'string' && /^[a-z]{2,20}$/.test(b.onderdeel) ? { onderdeel: b.onderdeel } : {}),
       }))
   } catch {
     return []

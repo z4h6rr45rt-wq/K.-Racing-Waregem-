@@ -1,3 +1,5 @@
+import { Leerlijnen } from './paginas/opleiding/Leerlijnen'
+import { JaarplanDetail, Jaarplannen } from './paginas/opleiding/Jaarplannen'
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useSessie } from './sessie'
 import { Logo, cn } from './ui'
@@ -26,6 +28,7 @@ export function App() {
     spelers: { naar: '/spelers', ok: s.heeftErgens('spelers') },
     planning: { naar: '/planning', ok: s.heeftErgens('planning') },
     training: { naar: '/training', ok: s.heeftErgens('training') },
+    opleidingsplan: { naar: '/opleiding', ok: s.heeftErgens('opleidingsplan') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
@@ -107,6 +110,9 @@ export function App() {
             <Route path="/training/oefeningen" element={<Oefeningen />} />
             <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
             <Route path="/training/:id" element={<TrainingDetail />} />
+            <Route path="/opleiding" element={<Leerlijnen />} />
+            <Route path="/opleiding/jaarplannen" element={<Jaarplannen />} />
+            <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />
               <Route path="gebruikers" element={<Gebruikers />} />

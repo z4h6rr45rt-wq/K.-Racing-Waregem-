@@ -40,4 +40,10 @@ E38;Aanwezigheden per training met percentage;voorstel;Trainingsmanagement;2;get
 E39;Oefeningen van trainers als concept, goedkeuring door coördinator of TVJO;voorstel;Trainingsmanagement;2;getest;e2e training
 E40;Schets als afbeelding en video exporteren en delen;gebruiker;Trainingsmanagement;2;getest;e2e training (PNG en MP4)
 E41;Oefening kopiëren om aan te passen;gebruiker;Trainingsmanagement;2;getest;e2e training
-E42;Zones in meerdere vormen met arcering; kleur en afmetingen van elk onderdeel aanpasbaar;gebruiker;Trainingsmanagement;2;getest;schets.test.ts, e2e training
+E42;Zones in meerdere vormen met arcering, kleur en afmetingen van elk onderdeel aanpasbaar;gebruiker;Trainingsmanagement;2;getest;schets.test.ts, e2e training
+E43;Leerlijn: leerdoelen per thema met niveau (aanleren, inoefenen, beheersen) per leeftijd;opleidingsplan;Opleidingsplan;2;getest;opleiding.test.ts, e2e opleidingsplan
+E44;Jaarplan per leeftijd en seizoen met periodes, focus per onderdeel (Basics, Teamtactics...) en leerdoelen;gebruiker;Opleidingsplan;2;getest;opleiding.test.ts, e2e opleidingsplan
+E45;Trainer opent vanuit de kalender zijn training en ziet de focus van het jaarplan per onderdeel;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan
+E46;Oefeningen toevoegen per onderdeel van de training;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan
+E47;Trainingsfiche downloaden als PDF en afdrukken;gebruiker;Trainingsmanagement;2;getest;e2e opleidingsplan (PDF)
+E48;Inhoud van de sportieve jaarplannen (SharePoint) overnemen in de app;gebruiker;Opleidingsplan;2;open;wacht op bestanden of formaat

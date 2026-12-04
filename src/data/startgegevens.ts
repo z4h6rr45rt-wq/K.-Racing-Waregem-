@@ -33,6 +33,8 @@ export const VASTE_MODULES = ['admin', 'audit', 'clubadministratie']
 
 type Rol = { code: string; naam: string; isSuper?: boolean; rechten: Record<string, string> }
 
+// Opleidingsplan: leerlijnen en jaarplannen opstellen doen TVJO en coordinatoren;
+// trainers en staf bekijken.
 // Planning: enkel coordinatoren, TVJO en administratoren plannen (aanmaken,
 // wijzigen, verwijderen); alle andere rollen bekijken enkel.
 export const ROLLEN: Rol[] = [
@@ -40,12 +42,12 @@ export const ROLLEN: Rol[] = [
   {
     code: 'clubadministrator',
     naam: 'Clubadministrator',
-    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', evaluaties: 'B', financieel: 'BAWVE' },
+    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE' },
   },
   {
     code: 'bestuurslid',
     naam: 'Bestuurslid',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', evaluaties: 'B', financieel: 'BE' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', opleidingsplan: 'B', evaluaties: 'B', financieel: 'BE' },
   },
   {
     code: 'tvjo',
@@ -70,17 +72,17 @@ export const ROLLEN: Rol[] = [
   {
     code: 'assistent_trainer',
     naam: 'Assistent-trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', evaluaties: 'A' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A' },
   },
   {
     code: 'keeperstrainer',
     naam: 'Keeperstrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', evaluaties: 'A' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A' },
   },
   {
     code: 'fysieke_trainer',
     naam: 'Fysieke trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', evaluaties: 'A', performance: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW' },
   },
   { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW' } },
   {

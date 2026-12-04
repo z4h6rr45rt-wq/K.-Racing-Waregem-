@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map } from '../data/repo'
 import {
@@ -56,6 +57,10 @@ export function Planning() {
 
   // Wijzigen/verwijderen: enkel met het recht voor alle teams van de activiteit
   // (standaard: coordinatoren, TVJO en administratoren)
+  /** Trainingen openen in trainingsmanagement (trainingsfiche) */
+  const fiche = (a: Activiteit) =>
+    a.soort === 'training' && a.teamIds.some((t) => s.heeft('training', 'B', t)) ? `/training/${a.id}` : undefined
+
   function mag(a: Activiteit, h: 'W' | 'V') {
     return a.teamIds.length ? a.teamIds.every((t) => magTeam(h, t)) : s.heeft('planning', h)
   }
@@ -157,7 +162,7 @@ export function Planning() {
 
   return (
     <Vereist ok={s.heeftErgens('planning')}>
-      <PaginaKop titel="Planning en kalender" uitleg="Trainingen, wedstrijden en activiteiten van de teams waarvoor u bevoegd bent.">
+      <PaginaKop titel="Planning en kalender" uitleg="Trainingen, wedstrijden en activiteiten van de teams waarvoor u bevoegd bent. Klik op een training om de trainingsfiche te openen.">
         <div className="flex flex-wrap gap-2">
           {magExport && (
             <Knop variant="secundair" onClick={exporteren} title="Komende 26 weken als agenda-bestand (Outlook, Google, gsm)">
@@ -344,7 +349,7 @@ export function Planning() {
                 </div>
                 <div className="space-y-1.5">
                   {vanDag.map((a) => (
-                    <Blok key={a.id} a={a} teams={a.teamIds.map(naamVan)} klik={mag(a, 'W') ? () => setConcept({ ...a, herhaalTot: '' }) : undefined} />
+                    <Blok key={a.id} a={a} teams={a.teamIds.map(naamVan)} naar={fiche(a)} klik={mag(a, 'W') ? () => setConcept({ ...a, herhaalTot: '' }) : undefined} />
                   ))}
                 </div>
               </section>
@@ -355,6 +360,7 @@ export function Planning() {
         <Lijst
           activiteiten={gefilterd.filter((a) => a.datum >= maandag && a.datum < plusDagen(maandag, 8 * 7))}
           naamVan={naamVan}
+          naar={fiche}
           klik={(a) => (mag(a, 'W') ? () => setConcept({ ...a, herhaalTot: '' }) : undefined)}
         />
       )}
@@ -364,7 +370,7 @@ export function Planning() {
   )
 }
 
-function Blok({ a, teams, klik }: { a: Activiteit; teams: string[]; klik?: () => void }) {
+function Blok({ a, teams, klik, naar }: { a: Activiteit; teams: string[]; klik?: () => void; naar?: string }) {
   const inhoud = (
     <>
       <div className="text-[11px] text-gedempt">
@@ -378,6 +384,19 @@ function Blok({ a, teams, klik }: { a: Activiteit; teams: string[]; klik?: () =>
     </>
   )
   const klas = cn('block w-full rounded border-l-4 px-2 py-1 text-left', KLEUR[a.soort])
+  if (naar)
+    return (
+      <div className="relative">
+        <Link to={naar} className={cn(klas, 'hover:ring-1 hover:ring-rood')} title={`Trainingsfiche: ${a.titel}`} aria-label={`Trainingsfiche ${a.titel} ${a.start}`}>
+          {inhoud}
+        </Link>
+        {klik && (
+          <button onClick={klik} className="absolute top-0.5 right-1 rounded px-1 text-xs text-gedempt hover:bg-kaart hover:text-rood" title={`${a.titel} wijzigen`} aria-label={`${a.titel} ${a.start} wijzigen`}>
+            ✎
+          </button>
+        )}
+      </div>
+    )
   return klik ? (
     <button onClick={klik} className={cn(klas, 'hover:ring-1 hover:ring-rood')} title={`${a.titel} wijzigen`}>
       {inhoud}
@@ -391,9 +410,11 @@ function Lijst({
   activiteiten,
   naamVan,
   klik,
+  naar,
 }: {
   activiteiten: Activiteit[]
   naamVan: (id: string) => string
+  naar: (a: Activiteit) => string | undefined
   klik: (a: Activiteit) => (() => void) | undefined
 }) {
   if (activiteiten.length === 0) return <Kaart className="text-sm text-gedempt">Geen activiteiten in de komende 8 weken.</Kaart>
@@ -411,7 +432,7 @@ function Lijst({
                 <td className="whitespace-nowrap">{kort(a.datum)}</td>
                 <td className="whitespace-nowrap">{a.start}–{a.einde}</td>
                 <td className={a.status === 'afgelast' ? 'line-through' : ''}>
-                  {a.titel} {a.status === 'afgelast' && <Badge kleur="rood">afgelast</Badge>}
+                  {naar(a) ? <Link to={naar(a)!} className="font-medium hover:text-rood">{a.titel}</Link> : a.titel} {a.status === 'afgelast' && <Badge kleur="rood">afgelast</Badge>}
                 </td>
                 <td>{a.teamIds.map(naamVan).join(', ') || 'clubbreed'}</td>
                 <td>{a.locatie}</td>

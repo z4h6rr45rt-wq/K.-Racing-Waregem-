@@ -5,6 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
+import { isThema, leesNiveaus, leesPeriodes, type Jaarplan, type Leerdoel } from './opleiding'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
@@ -209,6 +210,21 @@ export const map = {
     for (const [k, v] of Object.entries(ruw)) if ((AANWEZIGHEID as readonly unknown[]).includes(v)) statussen[k] = v as Aanwezigheid
     return { id: i.id, activiteitId: s(i.ActiviteitId), statussen }
   },
+  leerdoel: (i: Item): Leerdoel => ({
+    id: i.id,
+    titel: s(i.Title),
+    thema: isThema(i.Thema) ? i.Thema : 'balbezit',
+    omschrijving: s(i.Omschrijving),
+    niveaus: leesNiveaus(i.Niveaus),
+    volgorde: n(i.Volgorde) ?? 0,
+  }),
+  jaarplan: (i: Item): Jaarplan => ({
+    id: i.id,
+    seizoenId: s(i.SeizoenId),
+    leeftijdId: s(i.LeeftijdId),
+    periodes: leesPeriodes(i.Periodes),
+    door: s(i.Door),
+  }),
   terrein: (i: Item): Terrein => ({
     id: i.id,
     naam: s(i.Title),

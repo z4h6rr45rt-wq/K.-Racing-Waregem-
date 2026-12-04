@@ -149,3 +149,14 @@ export async function deel(blob: Blob, naam: string, titel: string): Promise<'ge
   download(blob, naam)
   return 'gedownload'
 }
+
+/** Enkel het veld als PNG (data-URL), bv. voor de trainingsfiche in PDF */
+export async function veldAfbeelding(schets: Schets, breedte = 900): Promise<string> {
+  const h = Math.round((breedte * SCHETS_H) / SCHETS_B)
+  const c = document.createElement('canvas')
+  c.width = breedte
+  c.height = h
+  const img = await svgBeeld(await markup(schets, 0, 0, isAnimatie(schets)))
+  c.getContext('2d')!.drawImage(img, 0, 0, breedte, h)
+  return c.toDataURL('image/png')
+}

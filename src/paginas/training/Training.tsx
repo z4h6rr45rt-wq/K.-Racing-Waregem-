@@ -17,6 +17,20 @@ import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, us
 import { bibliotheekRechten } from './Oefeningen'
 import { heeftInhoud } from '../../data/schets'
 import { SchetsSpeler } from './schets/Speler'
+import { ONDERDELEN, ONDERDEEL_CODES, focusPerOnderdeel, isOnderdeel, periodeOp, type Onderdeel } from '../../data/opleiding'
+import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
+import { download } from './schets/export'
+
+/** Welke oefeningcategorieën passen bij een onderdeel (eerst voorgesteld) */
+const CATEGORIE_PER_ONDERDEEL: Record<Onderdeel, string[]> = {
+  basics: ['techniek', 'passing', 'afwerking', 'opwarming'],
+  teamtactics: ['positiespel', 'verdedigen', 'spelvorm'],
+  fysiek: ['conditie', 'opwarming', 'cooling-down'],
+  mentaal: ['spelvorm', 'positiespel'],
+  keeper: ['keeper'],
+}
+const onderdeelVoorCategorie = (c: string): Onderdeel | '' =>
+  c === 'opwarming' || c === 'cooling-down' ? '' : (ONDERDEEL_CODES.find((o) => CATEGORIE_PER_ONDERDEEL[o].includes(c)) ?? '')
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
 
@@ -141,9 +155,11 @@ export function TrainingDetail() {
   const s = useSessie()
   const recht = useTrainingRecht()
   const bib = bibliotheekRechten(s)
+  const opl = opleidingRechten(s)
   const actie = useActie()
+  const [pdfBezig, setPdfBezig] = useState(false)
   const { data, fout, herlaad } = useLaden(async () => {
-    const [act, plannen, aanw, oef, st, ps, bs] = await Promise.all([
+    const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen] = await Promise.all([
       s.repo.lijst('activiteiten', map.activiteit),
       s.repo.lijst('trainingsplannen', map.trainingsplan),
       s.repo.lijst('aanwezigheden', map.aanwezigheden),
@@ -151,8 +167,16 @@ export function TrainingDetail() {
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
+      opl.zien ? s.repo.lijst('jaarplannen', map.jaarplan).catch(() => []) : Promise.resolve([]),
+      opl.zien ? s.repo.lijst('leerdoelen', map.leerdoel).catch(() => []) : Promise.resolve([]),
     ])
     const a = act.find((x) => x.id === id) ?? null
+    // Jaarplan van de leeftijd van het (eerste) team, in het seizoen van dat team
+    const team = a ? s.teams.find((t) => a.teamIds.includes(t.id) && t.leeftijdId) : undefined
+    const jaarplan = team && opl.jaarplanZien(team.leeftijdId!)
+      ? jaarplannen.find((j) => j.leeftijdId === team.leeftijdId && j.seizoenId === team.seizoenId) ?? null
+      : null
+    const periode = a ? periodeOp(jaarplan, a.datum) : null
     const personen = new Map(ps.map((p) => [p.id, p]))
     // Spelers die op de dag van de training in het team zaten
     const spelers: Persoon[] = a
@@ -168,6 +192,10 @@ export function TrainingDetail() {
       oefeningen: oef.filter(bib.zien),
       spelers,
       niet: new Set(bs.filter((b) => b.status === 'niet beschikbaar').map((b) => b.persoonId)),
+      jaarplan,
+      periode,
+      focus: focusPerOnderdeel(periode, leerdoelen),
+      leeftijdId: team?.leeftijdId ?? null,
     }
   }, [s, id])
   const [concept, setConcept] = useState<Plan | null>(null)
@@ -175,7 +203,7 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet } = data
+  const { a, plan, aanw, oefeningen, spelers, niet, periode, focus, jaarplan, leeftijdId } = data
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
   const teamNaam = a.teamIds.map((t) => s.teams.find((x) => x.id === t)?.naam).join(', ')
@@ -189,6 +217,53 @@ export function TrainingDetail() {
   )
   const passend = (o: Oefening) => o.status === 'goedgekeurd' && (o.leeftijden.length === 0 || o.leeftijden.some((l) => leeftijdCodes.has(l)))
   const keuze = [...oefeningen.filter(passend), ...oefeningen.filter((o) => o.status === 'goedgekeurd' && !passend(o))]
+  const voegToe = (o: Oefening, onderdeel?: Onderdeel | '') => {
+    const ond = onderdeel ?? onderdeelVoorCategorie(o.categorie)
+    zetPlan({ blokken: [...huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(ond ? { onderdeel: ond } : {}) }] })
+  }
+  // Onderdelen die getoond worden: Basics, Teamtactics, Fysiek en Mentaal altijd, Keeper als er iets is
+  const getoond = ONDERDEEL_CODES.filter((o) => o !== 'keeper' || focus.some((f) => f.onderdeel === o) || huidig.blokken.some((b) => b.onderdeel === o))
+  const fiche = () => ({
+    titel: a.titel,
+    datum: `${dagNaam(a.datum)} ${datumNl(a.datum)}`,
+    uur: `${a.start}–${a.einde}`,
+    team: teamNaam,
+    locatie: a.locatie,
+    thema: huidig.thema,
+    doel: huidig.doel,
+    focus: periode && !periode.rust
+      ? { periode: periode.titel, onderdelen: focus.map((f) => ({ onderdeel: f.onderdeel, tekst: f.tekst, leerdoelen: f.leerdoelen.map((l) => l.titel) })) }
+      : null,
+    blokken: huidig.blokken.map((b) => ({ ...b, oefening: oefMap.get(b.oefeningId) })),
+    evaluatie: huidig.evaluatie,
+  })
+  async function pdf(afdrukken: boolean) {
+    setPdfBezig(true)
+    actie.setFout(null)
+    try {
+      const { maakTrainingsPdf } = await import('./pdf')
+      const blob = await maakTrainingsPdf(fiche())
+      if (!afdrukken) return download(blob, `training-${a!.datum}-${teamNaam.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}.pdf`)
+      const url = URL.createObjectURL(blob)
+      const frame = document.createElement('iframe')
+      frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'
+      frame.src = url
+      frame.onload = () => {
+        try {
+          frame.contentWindow?.focus()
+          frame.contentWindow?.print()
+        } catch {
+          window.open(url, '_blank')
+        }
+        setTimeout(() => { frame.remove(); URL.revokeObjectURL(url) }, 60_000)
+      }
+      document.body.append(frame)
+    } catch (e) {
+      actie.setFout(`PDF maken mislukt: ${(e as Error).message}`)
+    } finally {
+      setPdfBezig(false)
+    }
+  }
 
   const huidigeStatus: Record<string, Aanwezigheid> = statussen ?? aanw?.statussen ?? {}
   const tel = telAanwezig(spelers.map((p) => huidigeStatus[p.id] ?? ''))
@@ -233,9 +308,75 @@ export function TrainingDetail() {
             {a.locatie ? ` · ${a.locatie}` : ''}
           </p>
         </div>
-        <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
+        <div className="niet-afdrukken flex flex-wrap gap-2">
+          {concept && <span className="self-center text-xs text-rood">Niet-opgeslagen wijzigingen staan al in de PDF.</span>}
+          <Knop variant="secundair" disabled={pdfBezig} onClick={() => void pdf(true)}>Afdrukken</Knop>
+          <Knop disabled={pdfBezig} onClick={() => void pdf(false)}>{pdfBezig ? 'PDF maken...' : 'PDF downloaden'}</Knop>
+        </div>
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
+
+      <Kaart className="mb-4">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">
+            {periode && !periode.rust ? <>Focus volgens jaarplan: <span className="text-rood">{periode.titel}</span></> : 'Opbouw van de training'}
+          </h2>
+          {jaarplan && leeftijdId ? (
+            <Link to={`/opleiding/jaarplannen/${leeftijdId}`} className="niet-afdrukken text-xs text-gedempt hover:text-rood">Jaarplan bekijken</Link>
+          ) : opl.zien ? (
+            <span className="text-xs text-gedempt">Nog geen jaarplan voor deze leeftijd.</span>
+          ) : null}
+        </div>
+        {periode?.rust && <p className="mb-2 text-sm text-gedempt">Volgens het jaarplan is dit een rustperiode ({periode.titel}).</p>}
+        <div className={cn('grid gap-3 sm:grid-cols-2', getoond.length > 4 ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}>
+          {getoond.map((o) => {
+            const f = focus.find((x) => x.onderdeel === o)
+            const blokken = huidig.blokken.map((b, i) => [b, i] as const).filter(([b]) => b.onderdeel === o)
+            const voorstel = [
+              ...keuze.filter((x) => CATEGORIE_PER_ONDERDEEL[o].includes(x.categorie) && passend(x)),
+              ...keuze.filter((x) => !(CATEGORIE_PER_ONDERDEEL[o].includes(x.categorie) && passend(x))),
+            ]
+            return (
+              <section key={o} aria-label={ONDERDELEN[o].naam} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${ONDERDELEN[o].kleur}` }}>
+                <h3 className="text-sm font-bold" style={{ color: ONDERDELEN[o].kleur }}>{ONDERDELEN[o].naam}</h3>
+                {f?.tekst && <p className="mt-1 text-sm whitespace-pre-line">{f.tekst}</p>}
+                {f && f.leerdoelen.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-xs text-gedempt">
+                    {f.leerdoelen.map((l) => {
+                      const n = leeftijdId ? l.niveaus[s.leeftijden.find((x) => x.id === leeftijdId)?.code ?? ''] : undefined
+                      return <li key={l.id} className="flex items-center gap-1">{n && <NiveauBadge n={n} klein />}{l.titel}</li>
+                    })}
+                  </ul>
+                )}
+                {!f && <p className="mt-1 text-xs text-gedempt">{ONDERDELEN[o].uitleg}</p>}
+                <ul className="mt-2 space-y-1 text-sm">
+                  {blokken.map(([b, i]) => (
+                    <li key={i} className="rounded bg-zinc-500/5 px-2 py-1">
+                      <span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span>
+                    </li>
+                  ))}
+                </ul>
+                {magInvullen && (
+                  <select
+                    aria-label={`Oefening toevoegen aan ${ONDERDELEN[o].naam}`}
+                    value=""
+                    onChange={(e) => {
+                      const x = oefMap.get(e.target.value)
+                      if (x) voegToe(x, o)
+                    }}
+                    className="veld niet-afdrukken mt-auto pt-1 text-xs"
+                  >
+                    <option value="">+ Oefening toevoegen...</option>
+                    {voorstel.map((x) => (
+                      <option key={x.id} value={x.id}>{x.titel} ({x.categorie}, {x.duur} min){passend(x) ? '' : ' - andere leeftijd'}</option>
+                    ))}
+                  </select>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      </Kaart>
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Kaart>
@@ -286,6 +427,15 @@ export function TrainingDetail() {
                           className="veld w-20!"
                         />
                         <span className="text-xs text-gedempt">min</span>
+                        <select
+                          aria-label={`Blok ${i + 1} onderdeel`}
+                          value={b.onderdeel && isOnderdeel(b.onderdeel) ? b.onderdeel : ''}
+                          onChange={(e) => zetBlok(i, { onderdeel: e.target.value || undefined })}
+                          className="veld w-auto! py-1 text-xs"
+                        >
+                          <option value="">geen onderdeel</option>
+                          {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
+                        </select>
                         <span className="niet-afdrukken flex">
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omhoog" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i - 1) })}>↑</Knop>
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omlaag" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i + 1) })}>↓</Knop>
@@ -316,7 +466,7 @@ export function TrainingDetail() {
                     value=""
                     onChange={(e) => {
                       const o = oefMap.get(e.target.value)
-                      if (o) zetPlan({ blokken: [...huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '' }] })
+                      if (o) voegToe(o)
                     }}
                     className="veld"
                   >

@@ -19,8 +19,8 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Eerste inrichting: mappen en bestanden aanmaken en startgegevens zetten met één knop | klaar, getest (demo) |
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool en animaties (afspelen, video, delen), voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Opleidingsplan en leerlijnen** (fase 2): leerlijn per thema en leeftijd, jaarplan per leeftijd met focus per periode (Basics, Teamtactics...), gekoppeld aan de trainingsfiche | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
-| Fase 2: trainingsbibliotheek, tekentool, jaarplannen | wacht op goedkeuring fase 1 |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
 
@@ -38,7 +38,10 @@ Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het d
 Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
 
 - **Trainingen:** overzicht van de komende 3 en de afgelopen 6 weken van je eigen team(s), met per training of ze voorbereid is en het aanwezigheidspercentage.
-- **Voorbereiding per training:** thema, doel, blokken (oefening uit de bibliotheek of een vrij blok) met duur en notitie, volgorde aanpassen, totale duur tegenover de duur van de training, evaluatie achteraf. Met *Afdrukken* krijg je een trainingsfiche met de schetsen.
+- **Vanuit de kalender:** in *Planning en kalender* ziet de trainer zijn weekschema. Een klik op een training opent de trainingsfiche (met ✎ wijzigt wie mag plannen het tijdstip of de plaats).
+- **Trainingsfiche:** bovenaan de focus van de week volgens het jaarplan, per onderdeel (Basics, Teamtactics, Fysiek en coördinatie, Mentaal en sociaal, Keeper) met de leerdoelen en hun niveau. Per onderdeel voeg je oefeningen toe; de bibliotheek stelt eerst passende oefeningen voor (bv. techniek en passing bij Basics).
+- **Voorbereiding per training:** thema, doel, blokken (oefening uit de bibliotheek of een vrij blok) met duur, onderdeel en notitie, volgorde aanpassen, totale duur tegenover de duur van de training, evaluatie achteraf.
+- **PDF en afdrukken:** *PDF downloaden* maakt een A4-trainingsfiche met clublogo, de focus uit het jaarplan, het verloop met de minuten, per oefening doel, uitleg, coaching, materiaal en de schets, en notitieruimte. *Afdrukken* opent dezelfde PDF meteen in het afdrukvenster. Niet-opgeslagen wijzigingen staan er al in.
 - **Aanwezigheden:** per speler aanwezig, afwezig, verontschuldigd of blessure. Spelers die in het medisch luik *niet beschikbaar* staan, worden aangeduid en met *Rest aanwezig* automatisch op blessure gezet. Blessures tellen niet mee in het percentage.
 - **Oefeningenbibliotheek:** oefeningen met categorie, leeftijden, duur, materiaal, doel, beschrijving, coachingspunten en een schets. Met *Kopie maken* neem je een bestaande oefening over om ze aan te passen (de kopie is een concept).
 - **Tekentool:**
@@ -213,6 +216,16 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - SharePoint bewaart versies van elk bestand (versiegeschiedenis) en een prullenbak van 93 dagen.
 - Een vorige stand terugzetten kan per bestand via *Versiegeschiedenis* → *Terugzetten*.
 - Overweeg Microsoft 365 Backup, of kopieer de map *Soccer app* maandelijks naar een afgeschermde plek.
+
+## Opleidingsplan en leerlijnen
+
+- **Leerlijn:** clubbrede leerdoelen per thema (balbezit, balverlies, omschakeling, techniek, fysiek, mentaal, keeper). Per leeftijd (U6 tot U21) een niveau: **A**anleren, **I**noefenen of **B**eheersen. TVJO en coördinatoren klikken op een vakje om het niveau te wijzigen en bewaren met *Leerlijn opslaan*. *Per leeftijd* toont wat een leeftijd leert, met wat nieuw is of een niveau stijgt.
+- **Jaarplan per leeftijd en seizoen:** periodes (van maandag tot zondag) met titel, hoofdthema, per onderdeel (Basics, Teamtactics, Fysiek en coördinatie, Mentaal en sociaal, Keeper) een focustekst en de leerdoelen van die leeftijd, notitie en rustperiodes (vakanties). Een tijdlijn toont het seizoen in weken, met de open weken en de huidige week. Overlappende periodes geven een waarschuwing. *Kopieer van andere leeftijd* neemt de periodes van een ander jaarplan over.
+- **Koppeling met trainingen:** de trainingsfiche toont de periode waarin de training valt.
+- **Wie mag wat:** TVJO alles; coördinatoren maken en wijzigen leerlijnen en jaarplannen; trainers, assistenten, keepers- en fysiek trainers, clubadministratie en bestuur bekijken.
+- Opslag: `RO_Leerdoelen.json` en `RO_Jaarplannen.json` in `Gegevens/`, aangemaakt bij de eerste bewaring.
+- **Bestaande jaarplannen overnemen:** de inhoud uit de sportieve jaarplannen van de club wordt in de app ingevoerd (per periode en onderdeel). Een automatische import uit de SharePoint-map *Sportieve jaarplannen* kan volgen zodra het bestandsformaat vastligt.
+- De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
 
 ## Volgende stappen
 

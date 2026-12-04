@@ -237,7 +237,7 @@ function zonderLeeg(v: Record<string, unknown>): Record<string, unknown> {
 
 // ------------------------------------------------------------------- Demo
 
-const DEMO_SLEUTEL = 'racone-demo-v5'
+const DEMO_SLEUTEL = 'racone-demo-v7'
 
 type DemoData = Record<string, Item[]>
 

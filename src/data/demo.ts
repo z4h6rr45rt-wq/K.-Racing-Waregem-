@@ -20,9 +20,9 @@ export function demoStartgegevens(): Record<string, Item[]> {
   let id = 1
   const nieuw = (v: Record<string, unknown>): Item => ({ ...v, id: String(id++), Created: new Date().toISOString() })
 
-  // In de demo staan planning en trainingsmanagement (fase 2) al aan om ze te kunnen bekijken
+  // In de demo staan planning, trainingsmanagement en opleidingsplan (fase 2) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || m.code === 'planning' || m.code === 'training' }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -314,8 +314,76 @@ export function demoStartgegevens(): Record<string, Item[]> {
     }),
   ]
 
+  // Fictieve leerlijnen: "U8a U10i U13b" = aanleren vanaf U8, inoefenen vanaf U10, beheersen vanaf U13 (tot U19)
+  const CODES = STANDAARD_LEEFTIJDEN.map((l) => l.code).filter((c) => Number(c.slice(1)) <= 19)
+  const niveaus = (spec: string) => {
+    const delen = spec.split(' ').map((x) => [x.slice(0, -1), x.slice(-1)] as const)
+    const uit: Record<string, string> = {}
+    for (const code of CODES) {
+      const n = Number(code.slice(1))
+      const geldig = delen.filter(([c]) => Number(c.slice(1)) <= n).at(-1)
+      if (geldig) uit[code] = geldig[1]
+    }
+    return JSON.stringify(uit)
+  }
+  const leerdoelDefs: [string, string, string, string][] = [
+    ['balbezit', 'Aanspeelbaar zijn: vrijlopen in de ruimte', 'U8a U10i U13b', 'Uit de schaduw van de tegenstander, op tijd en op de juiste afstand.'],
+    ['balbezit', 'Open lichaamshouding bij de aanname', 'U9a U11i U13b', 'Aanname met de verste voet, zicht op het veld.'],
+    ['balbezit', 'Breedte en diepte in de opbouw', 'U11a U13i U16b', ''],
+    ['balbezit', 'Opbouw van achteruit, met de keeper', 'U12a U14i U16b', ''],
+    ['balbezit', 'Derde man en kaatsen', 'U12a U13i U15b', ''],
+    ['balverlies', 'Onmiddellijk druk zetten na balverlies', 'U10a U12i U14b', 'De dichtste speler valt aan, de rest sluit de ruimte.'],
+    ['balverlies', 'Verdedigend duel 1 tegen 1', 'U8a U10i U12b', 'Afstand, lichaamshouding, niet springen.'],
+    ['balverlies', 'Compact verdedigen als blok', 'U13a U14i U16b', ''],
+    ['balverlies', 'Pressing op signaal', 'U14a U16i U17b', 'Terugspeelbal, slechte aanname, bal naar de zijlijn.'],
+    ['omschakeling', 'Snel diep spelen na balwinst', 'U11a U13i U15b', ''],
+    ['omschakeling', 'Na balverlies eerst de diepte afschermen', 'U12a U13i U15b', ''],
+    ['techniek', 'Dribbelen met binnen- en buitenkant voet', 'U6a U8i U10b', ''],
+    ['techniek', 'Korte pass met de binnenkant voet', 'U6a U8i U11b', ''],
+    ['techniek', 'Lange bal en wissel van speelkant', 'U12a U13i U15b', ''],
+    ['techniek', 'Afwerken: laag en in de hoek', 'U8a U10i U12b', ''],
+    ['techniek', 'Kopspel', 'U12a U14i U16b', ''],
+    ['fysiek', 'Coördinatie en loopschool', 'U6a U9i U11b', ''],
+    ['fysiek', 'Snelheid en wendbaarheid', 'U10a U12i U14b', ''],
+    ['fysiek', 'Kracht met eigen lichaamsgewicht', 'U14a U16i U18b', ''],
+    ['mentaal', 'Communicatie: medespelers coachen', 'U10a U12i U14b', ''],
+    ['mentaal', 'Omgaan met fouten en tegenslag', 'U8a U10i U13b', ''],
+    ['keeper', 'Basishouding en vangtechniek', 'U8a U10i U12b', ''],
+    ['keeper', 'Opbouw met de voet', 'U10a U12i U14b', ''],
+  ]
+  const leerdoelen = leerdoelDefs.map(([thema, titel, spec, oms], i) =>
+    nieuw({ Title: titel, Thema: thema, Niveaus: niveaus(spec), Omschrijving: oms, Volgorde: i }),
+  )
+  const ldId = (titel: string) => leerdoelen.find((l) => l.Title === titel)!.id
+  const P = (id: string, van: string, tot: string, titel: string, thema: string, doelen: string[], rust = false, notitie = '', inhoud: Record<string, string> = {}) => ({
+    id, van, tot, titel, thema, leerdoelIds: doelen.map(ldId), notitie, rust, inhoud,
+  })
+  const jaarplannen = [
+    nieuw({
+      Title: 'U12 2026-2027', SeizoenId: seizoen.id, LeeftijdId: leeftijdId('U12'), Door: door,
+      Periodes: JSON.stringify([
+        P('p1', '2026-08-03', '2026-08-30', 'Voorbereiding: balgevoel en coördinatie', 'techniek', ['Dribbelen met binnen- en buitenkant voet', 'Korte pass met de binnenkant voet', 'Coördinatie en loopschool']),
+        P('p2', '2026-08-31', '2026-09-27', 'Aanspeelbaar zijn', 'balbezit', ['Aanspeelbaar zijn: vrijlopen in de ruimte', 'Open lichaamshouding bij de aanname']),
+        P('p3', '2026-09-28', '2026-10-25', 'Druk zetten na balverlies', 'balverlies', ['Onmiddellijk druk zetten na balverlies', 'Verdedigend duel 1 tegen 1']),
+        P('p4', '2026-10-26', '2026-11-01', 'Herfstvakantie', '', [], true),
+        P('p5', '2026-11-02', '2026-11-29', 'Omschakelen naar de aanval', 'omschakeling', ['Snel diep spelen na balwinst', 'Snelheid en wendbaarheid']),
+        P('p6', '2026-11-30', '2026-12-20', 'Opbouw van achteruit', 'balbezit', ['Opbouw van achteruit, met de keeper', 'Breedte en diepte in de opbouw', 'Opbouw met de voet'], false, 'Elke training een positiespel met keeper.', {
+          basics: 'Pass en aanname met de binnenkant voet over 10 tot 15 meter; aanname met de verste voet, open draaien.',
+          teamtactics: 'Opbouw van achteruit met de keeper: centrale verdedigers gaan breed, flankspelers hoog en breed, middenvelder zakt tussen de lijnen.',
+          fysiek: 'Wendbaarheid: korte sprints met richtingsverandering in de opwarming.',
+          mentaal: 'Durven de bal vragen, ook na balverlies.',
+        }),
+        P('p7', '2026-12-21', '2027-01-03', 'Kerstvakantie', '', [], true),
+        P('p8', '2027-01-04', '2027-01-31', 'Afwerken', 'techniek', ['Afwerken: laag en in de hoek', 'Derde man en kaatsen']),
+        P('p9', '2027-02-01', '2027-02-28', 'Duels en communicatie', 'balverlies', ['Verdedigend duel 1 tegen 1', 'Communicatie: medespelers coachen']),
+      ]),
+    }),
+  ]
+
   return {
     modules,
+    leerdoelen,
+    jaarplannen,
     oefeningen,
     trainingsplannen,
     aanwezigheden,

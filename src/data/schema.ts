@@ -156,6 +156,20 @@ export const LIJSTEN = {
     kolommen: { ActiviteitId: 'tekst', Statussen: 'lang' },
     later: true,
   },
+  leerdoelen: {
+    naam: 'RO_Leerdoelen',
+    site: 'hoofd',
+    omschrijving: 'Leerlijnen: leerdoelen met niveau per leeftijd (Title = leerdoel, Niveaus = JSON code -> a|i|b)',
+    kolommen: { Thema: 'tekst', Omschrijving: 'lang', Niveaus: 'lang', Volgorde: 'getal' },
+    later: true,
+  },
+  jaarplannen: {
+    naam: 'RO_Jaarplannen',
+    site: 'hoofd',
+    omschrijving: 'Jaarplan per leeftijdscategorie en seizoen (Periodes = JSON)',
+    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Periodes: 'lang', Door: 'tekst' },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN
