@@ -1,0 +1,33 @@
+nr;eis;bron;module;fase;status;bewijs
+E01;Aanmelden enkel op uitnodiging, geen publieke registratie;masterprompt;Administration Center;1;te testen;db T01, e2e stap 1
+E02;MFA (authenticator-app) voor alle gebruikers beschikbaar;masterprompt;Administration Center;1;te testen;e2e stap 1 en 8
+E03;MFA verplicht voor Super Administrator, Clubadministrator, TVJO, Medisch;blauwdruk 6;Administration Center;1;te testen;db T03, e2e stap 8
+E04;Rechten server-side per rij (RLS), niet enkel in de interface;blauwdruk 4;alle;1;te testen;db T05-T09, T18-T20
+E05;Meerdere rollen per gebruiker met scope team/leeftijd/seizoen;blauwdruk 6;Administration Center;1;te testen;db T05, e2e stap 2
+E06;17 rollen met startmatrix uit de blauwdruk;blauwdruk 6;Administration Center;1;te testen;supabase/seed.sql
+E07;Rollen en rechten aanpasbaar zonder code;masterprompt 3;Administration Center;1;te testen;db T13b, e2e stap 3
+E08;Geen escalatie: clubadmin kan geen super-rol of medisch recht geven;voorstel;Administration Center;1;te testen;db T10
+E09;Gebruikers aanmaken, wijzigen, blokkeren, archiveren;masterprompt 3;Administration Center;1;te testen;e2e stap 2, db T18
+E10;Modules activeren en uitschakelen;masterprompt 3;Administration Center;1;te testen;db T20, e2e stap 6
+E11;Clubstructuur als data: seizoenen, leeftijden, teams, groepen;blauwdruk 5;Clubadministratie;1;te testen;e2e stap 4
+E12;Seizoen kopieren en activeren (vorige archiveren);blauwdruk 7;Clubadministratie;1;te testen;app.seizoen_kopieren
+E13;Teamhistoriek per speler zonder gegevensverlies;blauwdruk 5;Spelersbeheer;1;te testen;app.speler_team_historiek
+E14;Import uit Excel/CSV met voorbeeld, validatie en rollback;overdracht;Administration Center;1;te testen;db T16, e2e stap 5
+E15;Auditlog van elke wijziging, append-only;blauwdruk 5;Administration Center;1;te testen;db T15, e2e stap 7
+E16;Medische gegevens in apart schema;blauwdruk 5;Medische opvolging;1;te testen;db T07
+E17;Trainers zien enkel beschikbaarheid, geen diagnose;blauwdruk 5;Medische opvolging;1;te testen;db T07
+E18;Super Administrator standaard geen medische toegang;blauwdruk 6;Medische opvolging;1;te testen;db T04
+E19;Gelogde nooddoorbraak voor medische gegevens;overdracht;Medische opvolging;1;te testen;db T13-T14, e2e stap 6
+E20;Elke medische lezing gelogd;blauwdruk 5;Medische opvolging;1;te testen;db T12
+E21;Ouder ziet enkel eigen kind;blauwdruk 6;Spelersbeheer;1;te testen;db T09
+E22;Meerdere clubs mogelijk (club_id + RLS);blauwdruk 4;alle;1;te testen;app.mijn_club()
+E23;Huisstijl rood/geel, licht en donker thema;blauwdruk 7;alle;1;te testen;src/app/globals.css
+E24;Bruikbaar op telefoon, tablet en computer;blauwdruk 4;alle;1;te testen;e2e stap 9 (gsm)
+E25;Back-up- en herstelprocedure;blauwdruk 10;Administration Center;1;in ontwikkeling;docs/back-up-en-herstel.md
+E26;ER-diagram en datamodel;blauwdruk 5;alle;1;te testen;docs/datamodel.md
+E27;GDPR: DPIA, verwerkingsregister, verwerkersovereenkomsten, toestemmingen;blauwdruk 10;alle;1;gepland;club (juridisch)
+E28;Wireframes fase 2;blauwdruk 12;Planning, Training, Opleidingsplan;2;gepland;
+E29;Trainingsbibliotheek en tekentool met animaties (migratie prototype);prototype;Trainingsmanagement;2;gepland;
+E30;Jaarplannen U10-U17 gekoppeld aan weken (migratie prototype);prototype;Opleidingsplan;2;gepland;
+E31;Weekkalender trainingen en wedstrijden;prototype;Planning en kalender;2;gepland;
+E32;PSD: toegelaten export of API schriftelijk bevestigd;blauwdruk 11;Import;1;gepland;vraag aan PSD

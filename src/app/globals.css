@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Huisstijl K. Racing Waregem: rood en geel */
+:root {
+  --rood: #c8102e;
+  --rood-donker: #9b0c23;
+  --geel: #ffd100;
+  --achtergrond: #f6f6f7;
+  --kaart: #ffffff;
+  --tekst: #18181b;
+  --gedempt: #63636b;
+  --rand: #e4e4e7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --achtergrond: #111113;
+    --kaart: #1b1b1f;
+    --tekst: #f2f2f3;
+    --gedempt: #a1a1aa;
+    --rand: #2e2e33;
+  }
+}
+
+@theme inline {
+  --color-rood: var(--rood);
+  --color-rood-donker: var(--rood-donker);
+  --color-geel: var(--geel);
+  --color-achtergrond: var(--achtergrond);
+  --color-kaart: var(--kaart);
+  --color-tekst: var(--tekst);
+  --color-gedempt: var(--gedempt);
+  --color-rand: var(--rand);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+body {
+  background: var(--achtergrond);
+  color: var(--tekst);
+}
+
+/* Formulierelementen consistent */
+.veld {
+  @apply w-full rounded-md border border-rand bg-kaart px-3 py-2 text-sm outline-none focus:border-rood focus:ring-2 focus:ring-rood/20;
+}
+.label {
+  @apply mb-1 block text-sm font-medium;
+}
+.tabel {
+  @apply w-full text-left text-sm;
+}
+.tabel th {
+  @apply border-b border-rand px-3 py-2 font-semibold text-gedempt;
+}
+.tabel td {
+  @apply border-b border-rand px-3 py-2 align-top;
+}
