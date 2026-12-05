@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
 import { leesDatum } from '../data/importcontrole'
@@ -49,7 +49,8 @@ export function Spelers() {
   const s = useSessie()
   const actie = useActie()
   const { data, fout, herlaad } = useSpelers()
-  const [team, setTeam] = useState('')
+  const [params] = useSearchParams()
+  const [team, setTeam] = useState(params.get('team') ?? '')
   const [zoek, setZoek] = useState('')
   const [nieuw, setNieuw] = useState(false)
   const [weg, setWeg] = useState<Rij | null>(null)

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Icoon } from '../../iconen'
+import { Link } from 'react-router-dom'
+import { Icoon, type IcoonNaam } from '../../iconen'
 import { useSessie } from '../../sessie'
-import { map } from '../../data/repo'
+import { map, type Leeftijd, type Team } from '../../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, cn, datumNl, useActie, useLaden } from '../../ui'
 import { useAdminRechten } from './Layout'
 
@@ -19,6 +20,9 @@ export function Structuur() {
   const [beheerLeeftijden, setBeheerLeeftijden] = useState(false)
   const [filter, setFilter] = useState('')
   const [zoek, setZoek] = useState('')
+  const [bewerk, setBewerk] = useState<string | null>(null)
+  const [sleep, setSleep] = useState<string | null>(null)
+  const [lokaal, setLokaal] = useState<string[] | null>(null)
   const seizoenId = gekozen || s.actiefSeizoen?.id || seizoenen?.[0]?.id || ''
   const teams = s.teams.filter((t) => t.seizoenId === seizoenId)
   const lft = new Map(s.leeftijden.map((l) => [l.id, l.code]))
@@ -79,6 +83,8 @@ export function Structuur() {
         Soort: String(form.get('soort')),
         Niveau: String(form.get('niveau') ?? ''),
         Actief: true,
+        // Achteraan als de lijst al een eigen volgorde heeft, anders op naam tussen de andere
+        Volgorde: teams.length && teams.every((t) => t.volgorde !== null) ? Math.max(...teams.map((t) => t.volgorde!)) + 1 : '',
       })
       setToonTeam(false)
       return klaar(`Team ${naam} toegevoegd.`)
@@ -90,6 +96,49 @@ export function Structuur() {
       await s.repo.wijzig('teams', id, { Actief: !actief })
       return klaar(actief ? 'Team gedeactiveerd.' : 'Team geactiveerd.')
     })
+  }
+
+  function bewaarTeam(id: string, form: FormData) {
+    void actie.voer(async () => {
+      const naam = String(form.get('naam')).trim()
+      if (!naam) throw new Error('Geef het team een naam.')
+      if (teams.some((t) => t.id !== id && t.naam.toLowerCase() === naam.toLowerCase())) throw new Error('Dit team bestaat al in dit seizoen.')
+      await s.repo.wijzig('teams', id, {
+        Title: naam,
+        LeeftijdId: String(form.get('leeftijd') ?? ''),
+        Soort: String(form.get('soort')),
+        Niveau: String(form.get('niveau') ?? ''),
+      })
+      setBewerk(null)
+      return klaar(`Team ${naam} bewaard.`)
+    })
+  }
+
+  /** Volgorde bewaren: enkel de teams waarvan de plaats veranderde */
+  function bewaarVolgorde(ids: string[]) {
+    setLokaal(ids)
+    void actie.voer(async () => {
+      const wijzigingen = ids
+        .map((id, i) => ({ id, velden: { Volgorde: i + 1 }, oud: teams.find((t) => t.id === id)?.volgorde }))
+        .filter((x) => x.oud !== x.velden.Volgorde)
+        .map(({ id, velden }) => ({ id, velden }))
+      try {
+        for (const w of wijzigingen) await s.repo.wijzig('teams', w.id, w.velden)
+      } catch (e) {
+        setLokaal(null)
+        throw e
+      }
+      return klaar('Volgorde bewaard.')
+    })
+  }
+
+  function verplaats(id: string, naar: string | number) {
+    const ids = geordend.map((t) => t.id)
+    const van = ids.indexOf(id)
+    const doel = typeof naar === 'number' ? naar : ids.indexOf(naar)
+    if (van < 0 || doel < 0 || doel >= ids.length || van === doel) return
+    ids.splice(doel, 0, ...ids.splice(van, 1))
+    bewaarVolgorde(ids)
   }
 
   /** Wat hangt er nog aan? Lege lijst = veilig om te verwijderen */
@@ -148,10 +197,14 @@ export function Structuur() {
   const perNiveau = niveaus.map((n) => ({ n, aantal: actieveTeams.filter((t) => t.niveau === n).length })).filter((x) => x.aantal > 0)
   const perLeeftijd = s.leeftijden.map((l) => ({ ...l, aantal: actieveTeams.filter((t) => t.leeftijdId === l.id).length }))
   const q = zoek.trim().toLowerCase()
-  const zichtbaar = teams
-    .filter((t) => !filter || t.niveau === filter)
-    .filter((t) => !q || t.naam.toLowerCase().includes(q))
-    .sort((a, b) => Number(b.actief) - Number(a.actief) || a.naam.localeCompare(b.naam, 'nl', { numeric: true }))
+  // Na het slepen meteen de nieuwe volgorde tonen; teams die er later bij komen, achteraan
+  const plaats = (t: Team) => {
+    const i = lokaal ? lokaal.indexOf(t.id) : -1
+    return i >= 0 ? i : 10000 + (t.volgorde ?? 10000)
+  }
+  const geordend = [...teams].sort((a, b) => plaats(a) - plaats(b) || a.naam.localeCompare(b.naam, 'nl', { numeric: true }))
+  const zichtbaar = geordend.filter((t) => !filter || t.niveau === filter).filter((t) => !q || t.naam.toLowerCase().includes(q))
+  const magSlepen = schrijf && !filter && !q
 
   return (
     <Vereist ok={r.club || r.beheer}>
@@ -230,63 +283,43 @@ export function Structuur() {
             </Kaart>
           </div>
 
-          {/* Teams */}
-          <Kaart className="p-0 md:p-0">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rand px-5 py-4 md:px-6">
+          {/* Teams: lijst in eigen volgorde, slepen met de greep */}
+          <Kaart className="overflow-hidden p-0! md:p-0!">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-inkt px-5 py-3 text-white md:px-6">
               <h2 className="font-semibold">Teams {seizoen?.naam}</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="flex items-center gap-2 rounded-xl border border-rand px-3 text-gedempt focus-within:border-inkt">
-                  <Icoon naam="zoek" grootte={16} />
-                  <input aria-label="Zoek team" placeholder="Zoek team" value={zoek} onChange={(e) => setZoek(e.target.value)} className="w-32 bg-transparent py-2 text-sm text-tekst outline-none" />
-                </label>
-                <div role="group" aria-label="Filter op niveau" className="flex rounded-xl bg-zinc-500/10 p-0.5">
-                  {['', ...niveaus].map((n) => (
-                    <button
-                      key={n || 'alle'}
-                      aria-pressed={filter === n}
-                      onClick={() => setFilter(n)}
-                      className={cn('rounded-[10px] px-3 py-1.5 text-xs font-semibold', filter === n ? 'bg-kaart shadow-sm' : 'text-gedempt hover:text-tekst')}
-                    >
-                      {n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Alle'}
-                    </button>
-                  ))}
-                </div>
-                {schrijf && seizoenId && (
-                  <Knop aria-expanded={toonTeam} onClick={() => setToonTeam(!toonTeam)}>
-                    <Icoon naam="plus" grootte={16} /> Team toevoegen
-                  </Knop>
-                )}
+              {schrijf && seizoenId && (
+                <Knop aria-expanded={toonTeam} onClick={() => setToonTeam(!toonTeam)}>
+                  <Icoon naam="plus" grootte={16} /> Toevoegen
+                </Knop>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-b border-rand px-5 py-3 md:px-6">
+              <label className="flex items-center gap-2 rounded-xl border border-rand px-3 text-gedempt focus-within:border-inkt">
+                <Icoon naam="zoek" grootte={16} />
+                <input aria-label="Zoek team" placeholder="Zoek team" value={zoek} onChange={(e) => setZoek(e.target.value)} className="w-32 bg-transparent py-2 text-sm text-tekst outline-none" />
+              </label>
+              <div role="group" aria-label="Filter op niveau" className="flex rounded-xl bg-zinc-500/10 p-0.5">
+                {['', ...niveaus].map((n) => (
+                  <button
+                    key={n || 'alle'}
+                    aria-pressed={filter === n}
+                    onClick={() => setFilter(n)}
+                    className={cn('rounded-[10px] px-3 py-1.5 text-xs font-semibold', filter === n ? 'bg-kaart shadow-sm' : 'text-gedempt hover:text-tekst')}
+                  >
+                    {n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Alle'}
+                  </button>
+                ))}
               </div>
+              {schrijf && (
+                <span className="ml-auto text-xs text-gedempt">
+                  {magSlepen ? 'Sleep aan ≡ om de volgorde te wijzigen' : 'Volgorde wijzigen kan zonder zoeken of filter'}
+                </span>
+              )}
             </div>
 
             {schrijf && seizoenId && toonTeam && (
               <form action={nieuwTeam} className="flex flex-wrap items-end gap-3 border-b border-rand bg-rood/5 px-5 py-4 md:px-6">
-                <div className="min-w-36 flex-1">
-                  <label className="label" htmlFor="naam">Teamnaam</label>
-                  <input id="naam" name="naam" required placeholder="bv. U13 B" className="veld" />
-                </div>
-                <div className="min-w-28 flex-1">
-                  <label className="label" htmlFor="leeftijd">Leeftijd</label>
-                  <select id="leeftijd" name="leeftijd" className="veld">
-                    <option value="">-</option>
-                    {s.leeftijden.map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}
-                  </select>
-                </div>
-                <div className="min-w-36 flex-1">
-                  <label className="label" htmlFor="soort">Soort</label>
-                  <select id="soort" name="soort" className="veld">
-                    <option value="wedstrijdteam">wedstrijdteam</option>
-                    <option value="trainingsgroep">trainingsgroep</option>
-                    <option value="keepersgroep">keepersgroep</option>
-                  </select>
-                </div>
-                <div className="min-w-36 flex-1">
-                  <label className="label" htmlFor="niveau">Niveau</label>
-                  <select id="niveau" name="niveau" className="veld">
-                    <option value="">-</option>
-                    {niveaus.map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
+                <TeamVelden leeftijden={s.leeftijden} niveaus={niveaus} />
                 <div className="flex gap-2">
                   <Knop type="button" variant="secundair" onClick={() => setToonTeam(false)}>Annuleren</Knop>
                   <Knop type="submit" disabled={actie.bezig}>Opslaan</Knop>
@@ -299,60 +332,94 @@ export function Structuur() {
             ) : zichtbaar.length === 0 ? (
               <p className="px-6 py-8 text-center text-sm text-gedempt">Geen teams gevonden voor deze filter.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="tabel min-w-[640px]">
-                  <thead>
-                    <tr>
-                      <th className="pl-5 md:pl-6">Team</th>
-                      <th>Leeftijd</th>
-                      <th>Soort</th>
-                      <th>Niveau</th>
-                      <th>Status</th>
-                      {(schrijf || magVerwijderen) && <th className="pr-5 text-right md:pr-6">Acties</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {zichtbaar.map((t) => (
-                      <tr key={t.id} className={cn('hover:bg-zinc-500/5', !t.actief && 'text-gedempt')}>
-                        <td className="pl-5 align-middle! text-[15px] font-semibold md:pl-6">{t.naam}</td>
-                        <td className="align-middle!">{t.leeftijdId ? lft.get(t.leeftijdId) : '–'}</td>
-                        <td className="align-middle!">{t.soort}</td>
-                        <td className="align-middle!">{t.niveau ? <NiveauLabel niveau={t.niveau} tekst={t.niveau} /> : '–'}</td>
-                        <td className="align-middle!">
-                          <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', t.actief ? 'text-emerald-700 dark:text-emerald-400' : 'text-gedempt')}>
-                            <span className={cn('size-2 rounded-full', t.actief ? 'bg-emerald-500' : 'bg-zinc-400')} />
-                            {t.actief ? 'Actief' : 'Inactief'}
-                          </span>
-                        </td>
-                        {(schrijf || magVerwijderen) && (
-                          <td className="whitespace-nowrap pr-5 text-right align-middle! md:pr-6">
-                            {schrijf && (
-                              <button
-                                aria-label={`Team ${t.naam} ${t.actief ? 'deactiveren' : 'activeren'}`}
-                                title={t.actief ? 'Deactiveren' : 'Activeren'}
-                                onClick={() => wisselTeam(t.id, t.actief)}
-                                className="inline-grid size-9 place-items-center rounded-lg text-gedempt hover:bg-zinc-500/10 hover:text-tekst"
-                              >
-                                <Icoon naam={t.actief ? 'pauze' : 'start'} grootte={18} />
-                              </button>
-                            )}
-                            {magVerwijderen && (
-                              <button
-                                aria-label={`Team ${t.naam} verwijderen`}
-                                title="Verwijderen"
-                                onClick={() => verwijder('team', t.id, `Team ${t.naam}`)}
-                                className="inline-grid size-9 place-items-center rounded-lg text-rood hover:bg-rood hover:text-white"
-                              >
-                                <Icoon naam="prullenbak" grootte={18} />
-                              </button>
-                            )}
-                          </td>
+              <ul aria-label="Teams">
+                {zichtbaar.map((t, i) =>
+                  bewerk === t.id ? (
+                    <li key={t.id} className="border-b border-rand bg-geel/10 px-5 py-4 last:border-b-0 md:px-6">
+                      <form action={(f) => bewaarTeam(t.id, f)} className="flex flex-wrap items-end gap-3">
+                        <TeamVelden leeftijden={s.leeftijden} niveaus={niveaus} team={t} />
+                        <div className="flex gap-2">
+                          <Knop type="button" variant="secundair" onClick={() => setBewerk(null)}>Annuleren</Knop>
+                          <Knop type="submit" disabled={actie.bezig}>Bewaren</Knop>
+                        </div>
+                      </form>
+                    </li>
+                  ) : (
+                    <li
+                      key={t.id}
+                      onDragOver={(e) => magSlepen && sleep && e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        if (sleep) verplaats(sleep, t.id)
+                        setSleep(null)
+                      }}
+                      className={cn(
+                        'flex items-center gap-3 border-b border-rand px-3 py-2 last:border-b-0 odd:bg-zinc-500/[0.03] md:px-4',
+                        sleep === t.id && 'opacity-40',
+                        !t.actief && 'text-gedempt',
+                      )}
+                    >
+                      {magSlepen ? (
+                        <button
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'move'
+                            setSleep(t.id)
+                          }}
+                          onDragEnd={() => setSleep(null)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                              e.preventDefault()
+                              verplaats(t.id, i + (e.key === 'ArrowUp' ? -1 : 1))
+                            }
+                          }}
+                          aria-label={`${t.naam} verplaatsen (pijltjes omhoog of omlaag)`}
+                          title="Slepen om te verplaatsen"
+                          className="grid size-8 cursor-grab place-items-center rounded-lg text-gedempt hover:bg-zinc-500/10 hover:text-tekst active:cursor-grabbing"
+                        >
+                          <Icoon naam="greep" grootte={18} />
+                        </button>
+                      ) : (
+                        <span className="size-8" />
+                      )}
+                      <span className="w-6 text-right text-xs text-gedempt tabular-nums">{i + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('font-semibold', !t.actief && 'line-through')}>{t.naam}</span>
+                        <span className="ml-2 text-xs text-gedempt">
+                          {[t.leeftijdId ? lft.get(t.leeftijdId) : '', t.soort].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                      {!t.actief && <Badge>inactief</Badge>}
+                      {t.niveau && <span className="hidden sm:inline"><NiveauLabel niveau={t.niveau} tekst={t.niveau} /></span>}
+                      <span className="flex shrink-0 gap-1">
+                        {schrijf && (
+                          <ActieKnop kleur="bg-geel/30 text-yellow-900 dark:text-geel" label={`Team ${t.naam} bewerken`} titel="Bewerken" onClick={() => setBewerk(t.id)} icoon="potlood" />
                         )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        {magVerwijderen && (
+                          <ActieKnop kleur="bg-rood/10 text-rood" label={`Team ${t.naam} verwijderen`} titel="Verwijderen" onClick={() => verwijder('team', t.id, `Team ${t.naam}`)} icoon="sluit" />
+                        )}
+                        <Link
+                          to={`/spelers?team=${encodeURIComponent(t.id)}`}
+                          aria-label={`Spelers van ${t.naam}`}
+                          title="Spelers"
+                          className="grid size-8 place-items-center rounded-lg bg-sky-500/15 text-sky-800 hover:brightness-95 dark:text-sky-300"
+                        >
+                          <Icoon naam="shirt" grootte={16} />
+                        </Link>
+                        {schrijf && (
+                          <ActieKnop
+                            kleur={t.actief ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-zinc-500/10 text-gedempt'}
+                            label={`Team ${t.naam} ${t.actief ? 'deactiveren' : 'activeren'}`}
+                            titel={t.actief ? 'Actief – klik om te deactiveren' : 'Inactief – klik om te activeren'}
+                            onClick={() => wisselTeam(t.id, t.actief)}
+                            icoon={t.actief ? 'pauze' : 'start'}
+                          />
+                        )}
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ul>
             )}
           </Kaart>
 
@@ -421,4 +488,47 @@ function NiveauLabel({ niveau, tekst }: { niveau: string; tekst: string }) {
         ? 'bg-geel/25 text-yellow-800 dark:text-geel'
         : 'bg-zinc-500/10 text-tekst'
   return <span className={cn('inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', kleur)}>{tekst}</span>
+}
+
+function ActieKnop({ kleur, label, titel, onClick, icoon }: { kleur: string; label: string; titel: string; onClick: () => void; icoon: IcoonNaam }) {
+  return (
+    <button aria-label={label} title={titel} onClick={onClick} className={cn('grid size-8 place-items-center rounded-lg hover:brightness-95', kleur)}>
+      <Icoon naam={icoon} grootte={16} />
+    </button>
+  )
+}
+
+/** Velden voor een nieuw of bestaand team */
+function TeamVelden({ leeftijden, niveaus, team }: { leeftijden: Leeftijd[]; niveaus: string[]; team?: Team }) {
+  const id = (x: string) => (team ? `${x}-${team.id}` : x)
+  return (
+    <>
+      <div className="min-w-36 flex-1">
+        <label className="label" htmlFor={id('naam')}>Teamnaam</label>
+        <input id={id('naam')} name="naam" required defaultValue={team?.naam} placeholder="bv. U13 B" className="veld" />
+      </div>
+      <div className="min-w-28 flex-1">
+        <label className="label" htmlFor={id('leeftijd')}>Leeftijd</label>
+        <select id={id('leeftijd')} name="leeftijd" defaultValue={team?.leeftijdId ?? ''} className="veld">
+          <option value="">-</option>
+          {leeftijden.map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}
+        </select>
+      </div>
+      <div className="min-w-36 flex-1">
+        <label className="label" htmlFor={id('soort')}>Soort</label>
+        <select id={id('soort')} name="soort" defaultValue={team?.soort ?? 'wedstrijdteam'} className="veld">
+          <option value="wedstrijdteam">wedstrijdteam</option>
+          <option value="trainingsgroep">trainingsgroep</option>
+          <option value="keepersgroep">keepersgroep</option>
+        </select>
+      </div>
+      <div className="min-w-36 flex-1">
+        <label className="label" htmlFor={id('niveau')}>Niveau</label>
+        <select id={id('niveau')} name="niveau" defaultValue={team?.niveau ?? ''} className="veld">
+          <option value="">-</option>
+          {niveaus.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </div>
+    </>
+  )
 }
