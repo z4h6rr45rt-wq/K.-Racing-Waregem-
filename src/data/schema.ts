@@ -180,6 +180,25 @@ export const LIJSTEN = {
     kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Periodes: 'lang', Door: 'tekst' },
     later: true,
   },
+  wedstrijdfiches: {
+    naam: 'RO_Wedstrijdfiches',
+    site: 'hoofd',
+    omschrijving: 'Wedstrijdfiche per wedstrijd uit de planning: selectie, opstelling, gebeurtenissen, uitslag en verslag (JSON-velden)',
+    kolommen: {
+      ActiviteitId: 'tekst',
+      Selectie: 'lang',
+      Afwezig: 'lang',
+      Formatie: 'tekst',
+      Opstelling: 'lang',
+      Gebeurtenissen: 'lang',
+      ScoreVoor: 'getal',
+      ScoreTegen: 'getal',
+      Duur: 'getal',
+      Verslag: 'lang',
+      Door: 'tekst',
+    },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

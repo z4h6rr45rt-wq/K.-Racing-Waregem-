@@ -35,6 +35,8 @@ type Rol = { code: string; naam: string; isSuper?: boolean; rechten: Record<stri
 
 // Opleidingsplan: leerlijnen en jaarplannen opstellen doen TVJO en coordinatoren;
 // trainers en staf bekijken.
+// Wedstrijdmanagement: trainers, assistenten en de teamafgevaardigde vullen de
+// wedstrijdfiche van hun team in; coordinatie en administratie voor alle teams.
 // Planning: enkel coordinatoren, TVJO en administratoren plannen (aanmaken,
 // wijzigen, verwijderen); alle andere rollen bekijken enkel.
 export const ROLLEN: Rol[] = [
@@ -42,55 +44,55 @@ export const ROLLEN: Rol[] = [
   {
     code: 'clubadministrator',
     naam: 'Clubadministrator',
-    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE' },
+    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE', wedstrijden: 'BAWVE' },
   },
   {
     code: 'bestuurslid',
     naam: 'Bestuurslid',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', opleidingsplan: 'B', evaluaties: 'B', financieel: 'BE' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', opleidingsplan: 'B', evaluaties: 'B', financieel: 'BE', wedstrijden: 'B' },
   },
   {
     code: 'tvjo',
     naam: 'TVJO',
-    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW' },
+    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE' },
   },
   {
     code: 'sportief_coordinator',
     naam: 'Sportief coordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW' },
   },
   {
     code: 'jeugdcoordinator',
     naam: 'Jeugdcoordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW' },
   },
   {
     code: 'hoofdtrainer',
     naam: 'Hoofdtrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW', wedstrijden: 'BAW' },
   },
   {
     code: 'assistent_trainer',
     naam: 'Assistent-trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'BAW' },
   },
   {
     code: 'keeperstrainer',
     naam: 'Keeperstrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'B' },
   },
   {
     code: 'fysieke_trainer',
     naam: 'Fysieke trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW', wedstrijden: 'B' },
   },
   { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW' } },
   {
     code: 'medisch',
     naam: 'Medische medewerker',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B' },
   },
-  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B' } },
+  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'BAW' } },
   { code: 'speler', naam: 'Speler', rechten: { dashboard: 'B' } },
   { code: 'ouder', naam: 'Ouder', rechten: { dashboard: 'B' } },
   { code: 'vrijwilliger', naam: 'Vrijwilliger', rechten: { dashboard: 'B', planning: 'B' } },

@@ -25,6 +25,7 @@ const PADEN = {
   prullenbak: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   greep: 'M5 8h14M5 12h14M5 16h14',
   shirt: 'M8 3 4 5.5 2.5 10l3.5 1.5V21h12v-9.5l3.5-1.5L20 5.5 16 3a4 4 0 0 1-8 0z',
+  bal: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5l4 2.9-1.5 4.6h-5L8 10.4zM12 3v4.5M16 10.4l4.3-1.4M14.5 15l2.6 3.7M9.5 15l-2.6 3.7M8 10.4 3.7 9',
   afmelden: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
 } as const
 export type IcoonNaam = keyof typeof PADEN
@@ -45,5 +46,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   planning: 'kalender',
   training: 'training',
   opleidingsplan: 'leerlijn',
+  wedstrijden: 'bal',
   medisch: 'medisch',
 }
