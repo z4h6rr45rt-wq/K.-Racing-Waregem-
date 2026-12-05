@@ -1,5 +1,5 @@
 import { useSessie } from '../../sessie'
-import { VASTE_MODULES } from '../../data/startgegevens'
+import { ROLLEN, VASTE_MODULES } from '../../data/startgegevens'
 import { Badge, Kaart, Knop, Melding, Vereist, useActie } from '../../ui'
 
 export function Modules() {
@@ -10,8 +10,20 @@ export function Modules() {
     if (!window.confirm(`${naam} ${actief ? 'uitschakelen' : 'inschakelen'}?`)) return
     void actie.voer(async () => {
       await s.repo.wijzig('modules', id, { Actief: !actief })
+      // Bij het inschakelen: standaardrechten zetten voor de standaardrollen die voor deze module nog niets hebben
+      // (een module van een latere fase zat niet in de rechten bij de eerste inrichting)
+      let aangevuld = 0
+      const code = s.modules.find((m) => m.id === id)?.code
+      if (!actief && code)
+        for (const rol of s.rollen) {
+          const standaard = ROLLEN.find((r) => r.code === rol.code)?.rechten[code]
+          if (!standaard || rol.isSuper || [...rol.rechten].some((x) => x.startsWith(`${code}:`))) continue
+          const rechten = [...rol.rechten, ...standaard.split('').map((h) => `${code}:${h}`)].join(';')
+          await s.repo.wijzig('rollen', rol.id, { Rechten: rechten })
+          aangevuld++
+        }
       s.herlaad()
-      return `${naam} ${actief ? 'uitgeschakeld' : 'ingeschakeld'}.`
+      return `${naam} ${actief ? 'uitgeschakeld' : 'ingeschakeld'}.` + (aangevuld ? ` Standaardrechten gezet voor ${aangevuld} rol(len); aanpasbaar in Rollen en rechten.` : '')
     })
   }
 

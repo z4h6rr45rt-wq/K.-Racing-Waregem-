@@ -6,6 +6,7 @@ import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
+import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
@@ -201,6 +202,20 @@ export const map = {
     evaluatie: s(i.Evaluatie),
     door: s(i.Door),
     leerdoelIds: leesLijst(i.LeerdoelIds),
+  }),
+  wedstrijdfiche: (i: Item): Fiche => ({
+    id: i.id,
+    activiteitId: s(i.ActiviteitId),
+    selectie: leesSelectie(i.Selectie),
+    afwezig: leesAfwezig(i.Afwezig),
+    formatie: s(i.Formatie),
+    opstelling: leesOpstelling(i.Opstelling),
+    gebeurtenissen: leesGebeurtenissen(i.Gebeurtenissen),
+    scoreVoor: leesScore(i.ScoreVoor),
+    scoreTegen: leesScore(i.ScoreTegen),
+    duur: leesDuur(i.Duur, 0),
+    verslag: s(i.Verslag),
+    door: s(i.Door),
   }),
   aanwezigheden: (i: Item): Aanwezigheden => {
     let ruw: Record<string, unknown> = {}

@@ -20,6 +20,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool en animaties (afspelen, video, delen), voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Opleidingsplan en leerlijnen** (fase 2): leerlijn per thema en leeftijd, jaarplan per leeftijd met focus per periode (Basics, Teamtactics...), gekoppeld aan de trainingsfiche | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Wedstrijdmanagement** (fase 3): wedstrijdfiche per wedstrijd met selectie, opstelling op het veld, uitslag, verloop (doelpunten, wissels, kaarten), verslag en speelminuten per speler over het seizoen | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -73,6 +74,17 @@ Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
   Een nieuwe oefening van een trainer is een **concept**: enkel de maker en wie mag goedkeuren ziet ze, tot een coördinator of de TVJO ze goedkeurt.
 - Opslag: `RO_Oefeningen.json`, `RO_Trainingsplannen.json` en `RO_Aanwezigheden.json` in `Gegevens/`. Ze worden aangemaakt bij de eerste bewaring; opnieuw inrichten is niet nodig.
 - De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
+
+## Wedstrijdmanagement
+
+Werkt op de wedstrijden uit *Planning en kalender*: elke wedstrijd krijgt een **wedstrijdfiche**. Openen via het menu *Wedstrijdmanagement*, of door in de planning of op *Vandaag* op een wedstrijd te klikken.
+
+- **Selectie:** alle spelers van het team op de dag van de wedstrijd, standaard geselecteerd. Per speler kies je *geselecteerd* of een reden (geblesseerd, ziek, afwezig, geschorst, niet geselecteerd). Wie volgens het medisch team niet beschikbaar is, staat al op *geblesseerd*. Spelers van een ander team van hetzelfde seizoen kan je aanvullen.
+- **Opstelling:** spelvorm volgens de leeftijd (2v2/3v3 tot U7, 5v5 U8-U9, 8v8 U10-U13, 11v11 vanaf U14), aanpasbaar, met een keuze aan formaties. Per plaats op het veld kies je een speler uit de selectie; de rest staat op de bank.
+- **Uitslag en verloop:** score, wedstrijdduur (standaard volgens de leeftijd), doelpunten met assist, wissels (ook doorlopende wissels: een speler kan er later terug in), gele en rode kaarten, en een verslag van de trainer. De speelminuten van de wedstrijd worden meteen berekend.
+- **Speelminuten:** per team en per speler over het seizoen: aantal wedstrijden, aantal keer in de basis, minuten, % speeltijd (van de wedstrijden waarvoor de speler geselecteerd was), doelpunten, assists en kaarten.
+- **Wie vult in:** de trainers, assistenten en de **teamafgevaardigde** van het eigen team; coördinatoren, TVJO en clubadministratie voor alle teams. Keepers- en fysieke trainers, het medisch team en het bestuur bekijken enkel. Aanpasbaar in de rechtenmatrix (module *Wedstrijdmanagement*).
+- De module staat bij een nieuwe inrichting **uit** (fase 3). Bij het inschakelen in *Administration Center → Modules* krijgen de standaardrollen die nog geen rechten voor de module hebben de standaardrechten hierboven. In de demo staat ze aan; meld aan als *Piet Afgevaardigde* om als afgevaardigde van U12 A te werken.
 
 ## Waar de gegevens staan
 
@@ -247,3 +259,4 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 5. PSD schriftelijk vragen welke export of API toegelaten is.
 6. DPIA en verwerkersovereenkomsten.
 7. Pilot van planning en trainingsmanagement bij U12-U13; daarna jaarplannen en leerlijnen U10-U17 (opleidingsplan).
+8. Wedstrijdmanagement: pilot met één of twee teams (selectie, opstelling, speelminuten). Nadien bekijken: afdrukbare wedstrijdfiche en oproeping, speelminuten-overzicht als export.

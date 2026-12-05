@@ -11,6 +11,7 @@ export const DEMO_GEBRUIKERS = [
   { email: 'trainer.u12a@racone.test', voornaam: 'Kris', achternaam: 'Trainer', rol: 'hoofdtrainer', team: 'U12 A' },
   { email: 'assistent.u12a@racone.test', voornaam: 'Joke', achternaam: 'Assistent', rol: 'assistent_trainer', team: 'U12 A' },
   { email: 'medisch@racone.test', voornaam: 'Ann', achternaam: 'Kine', rol: 'medisch', team: null },
+  { email: 'afgevaardigde.u12a@racone.test', voornaam: 'Piet', achternaam: 'Afgevaardigde', rol: 'teamafgevaardigde', team: 'U12 A' },
 ] as const
 
 const VOORNAMEN = ['Arne', 'Bram', 'Cas', 'Daan', 'Elias', 'Finn', 'Gust', 'Hugo', 'Ibe', 'Jules', 'Kobe', 'Lars', 'Mats', 'Noah', 'Otis', 'Pim', 'Rune', 'Siebe', 'Thibo', 'Vic', 'Warre', 'Xander', 'Yorben', 'Zeno']
@@ -20,9 +21,9 @@ export function demoStartgegevens(): Record<string, Item[]> {
   let id = 1
   const nieuw = (v: Record<string, unknown>): Item => ({ ...v, id: String(id++), Created: new Date().toISOString() })
 
-  // In de demo staan planning, trainingsmanagement en opleidingsplan (fase 2) al aan om ze te kunnen bekijken
+  // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -109,7 +110,8 @@ export function demoStartgegevens(): Record<string, Item[]> {
   ;['U10 A', 'U12 A', 'U12 B', 'U13 A', 'U14 A', 'U16 A', 'U17 A'].forEach((team, i) => {
     const thuis = i % 2 === 0
     const tegen = tegenstanders[i % 4]
-    for (const week of [0, 7])
+    // vorige week (gespeeld), deze en volgende week
+    for (const week of [-7, 0, 7])
       activiteiten.push(
         nieuw({
           Title: thuis ? `${team} - ${tegen}` : `${tegen} - ${team}`,
@@ -126,6 +128,34 @@ export function demoStartgegevens(): Record<string, Item[]> {
         }),
       )
   })
+  // Fictieve wedstrijdfiche van de gespeelde wedstrijd van U12 A (8v8, 60 minuten)
+  const gespeeld = activiteiten.find((a) => a.Soort === 'wedstrijd' && a.TeamIds === u12a && a.Datum === plusDagen(maandag, -2))!
+  const u12 = spelerTeams.filter((st) => st.TeamId === u12a).map((st) => String(st.PersoonId))
+  const opstelling = Object.fromEntries(['K', '1', '2', '3', '4', '5', '6', '7'].map((k, i) => [k, u12[i === 1 ? 8 : i]]))
+  const wedstrijdfiches = [
+    nieuw({
+      Title: gespeeld.Title,
+      ActiviteitId: gespeeld.id,
+      Selectie: JSON.stringify(u12.filter((p) => p !== u12[1] && p !== u12[11])),
+      Afwezig: JSON.stringify({ [u12[1]]: 'geblesseerd', [u12[11]]: 'afwezig' }),
+      Formatie: '3-3-1',
+      Opstelling: JSON.stringify(opstelling),
+      Gebeurtenissen: JSON.stringify([
+        { minuut: 12, soort: 'doelpunt', persoonId: u12[7], assistId: u12[5] },
+        { minuut: 20, soort: 'wissel', persoonId: u12[2], inId: u12[9] },
+        { minuut: 30, soort: 'wissel', persoonId: u12[6], inId: u12[10] },
+        { minuut: 38, soort: 'geel', persoonId: u12[3] },
+        { minuut: 41, soort: 'doelpunt', persoonId: u12[10] },
+        { minuut: 45, soort: 'wissel', persoonId: u12[9], inId: u12[2] },
+      ]),
+      ScoreVoor: 2,
+      ScoreTegen: 1,
+      Duur: 60,
+      Verslag: 'Fictief verslag: goede eerste helft, na de rust minder druk op de bal. Aandachtspunt: omschakelen na balverlies.',
+      Door: 'trainer.u12a@racone.test',
+    }),
+  ]
+
   activiteiten.push(
     nieuw({ Title: 'Trainersvergadering', Soort: 'vergadering', Datum: plusDagen(maandag, 2), Start: '20:30', Einde: '22:00', TeamIds: '', Locatie: 'Kantine', Status: 'gepland', Door: door }),
   )
@@ -388,6 +418,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
     trainingsplannen,
     aanwezigheden,
     activiteiten,
+    wedstrijdfiches,
     terreinen,
     rollen,
     leeftijden,
