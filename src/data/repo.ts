@@ -20,6 +20,7 @@ export type Team = {
   soort: string
   niveau: string
   actief: boolean
+  volgorde: number | null
 }
 export type Persoon = {
   id: string
@@ -96,6 +97,7 @@ export const map = {
     soort: s(i.Soort) || 'wedstrijdteam',
     niveau: s(i.Niveau),
     actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
+    volgorde: n(i.Volgorde),
   }),
   persoon: (i: Item): Persoon => ({
     id: i.id,

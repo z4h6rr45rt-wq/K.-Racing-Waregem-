@@ -32,7 +32,7 @@ export const LIJSTEN = {
     naam: 'RO_Teams',
     site: 'hoofd',
     omschrijving: 'Teams en trainingsgroepen per seizoen (Title = naam)',
-    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Soort: 'tekst', Niveau: 'tekst', Actief: 'janee' },
+    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Soort: 'tekst', Niveau: 'tekst', Actief: 'janee', Volgorde: 'getal' },
   },
   personen: {
     naam: 'RO_Personen',
