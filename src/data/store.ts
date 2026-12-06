@@ -1,4 +1,4 @@
-import { LIJSTEN, type Item, type LijstSleutel, type Lijstdefinitie } from './schema'
+import { LIJSTEN, type Item, type LijstSleutel, type Lijstdefinitie, type Site } from './schema'
 
 // Opslaglaag: SharePoint (via Microsoft Graph) of demo (in de browser).
 export interface Store {
@@ -36,11 +36,16 @@ type Fetch = typeof fetch
 type Bestand = { volgende: number; items: Item[] }
 type Fout = Error & { status?: number }
 
+/** Waar een soort gegevens staat: site, map in de standaard documentbibliotheek, submap */
+export type Locatie = {
+  site: string // /sites/RacingWaregem
+  map: string // Algemeen/Soccer app
+  submap: string // Gegevens
+}
 export type MapLocatie = {
   host: string // dikaioma.sharepoint.com
-  site: string // /sites/RacingWaregem
-  map: string // Algemeen/Soccer app (in de standaard documentbibliotheek)
-  submappen: Record<'hoofd' | 'medisch', string>
+  /** per soort gegevens: hoofd (Gegevens), medisch en sportief kunnen in een eigen, strenger afgeschermde site staan */
+  locaties: Record<Site, Locatie>
 }
 
 const pad = (...delen: string[]) =>
@@ -53,7 +58,7 @@ const pad = (...delen: string[]) =>
 
 export class GraphStore implements Store {
   soort = 'sharepoint' as const
-  private drive: Promise<string> | null = null
+  private drives = new Map<string, Promise<string>>()
   private cache = new Map<string, { eTag: string; data: Bestand }>()
 
   constructor(
@@ -80,55 +85,63 @@ export class GraphStore implements Store {
     return res
   }
 
-  /** id van de standaard documentbibliotheek van de site */
-  private driveId(): Promise<string> {
-    if (!this.drive) {
-      this.drive = this.vraag(`/sites/${this.plaats.host}:${this.plaats.site}:/drive?$select=id`)
+  /** id van de standaard documentbibliotheek van een site */
+  private driveId(site: string): Promise<string> {
+    let d = this.drives.get(site)
+    if (!d) {
+      d = this.vraag(`/sites/${this.plaats.host}:${site}:/drive?$select=id`)
         .then((r) => r.json() as Promise<{ id: string }>)
-        .then((d) => d.id)
-      this.drive.catch(() => (this.drive = null))
+        .then((x) => x.id)
+      d.catch(() => this.drives.delete(site))
+      this.drives.set(site, d)
     }
-    return this.drive
+    return d
+  }
+
+  private locatie(lijst: LijstSleutel): Locatie {
+    return this.plaats.locaties[LIJSTEN[lijst].site]
   }
 
   private bestandPad(lijst: LijstSleutel) {
-    const def = LIJSTEN[lijst]
-    return pad(this.plaats.map, this.plaats.submappen[def.site], `${def.naam}.json`)
+    const l = this.locatie(lijst)
+    return pad(l.map, l.submap, `${LIJSTEN[lijst].naam}.json`)
   }
 
-  private async url(relatief: string) {
-    return `/drives/${await this.driveId()}/root:/${relatief}`
+  private async url(l: Locatie, relatief: string) {
+    return `/drives/${await this.driveId(l.site)}/root:/${relatief}`
   }
 
   /** Leest een bestand; gebruikt de cache als het niet veranderd is */
   private async lees(lijst: LijstSleutel): Promise<{ eTag: string; data: Bestand }> {
     const p = this.bestandPad(lijst)
+    const l = this.locatie(lijst)
+    const sleutel = `${l.site}|${p}`
     let meta: { eTag: string; '@microsoft.graph.downloadUrl'?: string }
     try {
-      meta = await (await this.vraag(await this.url(p))).json()
+      meta = await (await this.vraag(await this.url(l, p))).json()
     } catch (e) {
       // Niet gevonden: bestaat niet, of de map is voor deze persoon niet zichtbaar
-      if ((e as Fout).status === 404 && LIJSTEN[lijst].site === 'hoofd') {
-        if (!(await this.mapZichtbaar())) throw new GeenToegangFout(this.plaats.map)
+      if ((e as Fout).status === 404 && (LIJSTEN[lijst].site === 'hoofd' || (LIJSTEN[lijst] as Lijstdefinitie).later)) {
+        if (!(await this.mapZichtbaar(l))) throw new GeenToegangFout(l.map)
         // Later toegevoegde lijst: nog leeg, het bestand komt bij de eerste schrijfactie
         if ((LIJSTEN[lijst] as Lijstdefinitie).later) return { eTag: '', data: { volgende: 1, items: [] } }
       }
       throw e
     }
-    const bewaard = this.cache.get(p)
+    const bewaard = this.cache.get(sleutel)
     if (bewaard && bewaard.eTag === meta.eTag) return structuredClone(bewaard)
     const inhoud = meta['@microsoft.graph.downloadUrl']
       ? await this.doFetch(meta['@microsoft.graph.downloadUrl'])
-      : await this.vraag(`${await this.url(p)}:/content`)
+      : await this.vraag(`${await this.url(l, p)}:/content`)
     if (!inhoud.ok) throw new Error(`Bestand ${p} kon niet gelezen worden (${inhoud.status})`)
     const data = leesBestand(await inhoud.text())
-    this.cache.set(p, { eTag: meta.eTag, data })
+    this.cache.set(sleutel, { eTag: meta.eTag, data })
     return structuredClone({ eTag: meta.eTag, data })
   }
 
-  private async mapZichtbaar(): Promise<boolean> {
+  private async mapZichtbaar(l: Locatie): Promise<boolean> {
     try {
-      await this.vraag(`${await this.url(pad(this.plaats.map))}?$select=id`)
+      await this.vraag(`${await this.url(l, pad(l.map))}?$select=id`)
       return true
     } catch {
       return false
@@ -138,11 +151,15 @@ export class GraphStore implements Store {
   /** Lezen, aanpassen en terugschrijven; opnieuw bij gelijktijdige wijziging */
   private async bewerk<T>(lijst: LijstSleutel, f: (d: Bestand) => T): Promise<T> {
     const p = this.bestandPad(lijst)
+    const l = this.locatie(lijst)
+    const sleutel = `${l.site}|${p}`
     for (let poging = 0; poging < 5; poging++) {
       const { eTag, data } = await this.lees(lijst)
       const uit = f(data)
+      // Later toegevoegde lijst in een nieuwe submap (bv. Sportief): eerst de map maken
+      if (!eTag && LIJSTEN[lijst].site !== 'hoofd') await this.zorgVoorMap(l)
       // Nieuw bestand (eTag leeg): aanmaken, maar niet als iemand anders het intussen deed
-      const res = await this.vraag(`${await this.url(p)}:/content${eTag ? '' : '?@microsoft.graph.conflictBehavior=fail'}`, {
+      const res = await this.vraag(`${await this.url(l, p)}:/content${eTag ? '' : '?@microsoft.graph.conflictBehavior=fail'}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...(eTag ? { 'If-Match': eTag } : {}) },
         body: JSON.stringify(data),
@@ -151,11 +168,11 @@ export class GraphStore implements Store {
         throw e
       })
       if (res.status === 412) {
-        this.cache.delete(p)
+        this.cache.delete(sleutel)
         continue
       }
       const nieuw = (await res.json()) as { eTag: string }
-      this.cache.set(p, { eTag: nieuw.eTag, data: structuredClone(data) })
+      this.cache.set(sleutel, { eTag: nieuw.eTag, data: structuredClone(data) })
       return uit
     }
     throw new Error('Iemand anders past dezelfde gegevens aan. Probeer opnieuw.')
@@ -196,7 +213,7 @@ export class GraphStore implements Store {
     for (const sleutel of Object.keys(LIJSTEN) as LijstSleutel[]) {
       if ((LIJSTEN[sleutel] as Lijstdefinitie).later) continue
       try {
-        await this.vraag(`${await this.url(this.bestandPad(sleutel))}?$select=id`)
+        await this.vraag(`${await this.url(this.locatie(sleutel), this.bestandPad(sleutel))}?$select=id`)
       } catch (e) {
         if ((e as Fout).status === 404) uit.push(sleutel)
         else if (!(e instanceof GeenToegangFout)) throw e
@@ -205,23 +222,28 @@ export class GraphStore implements Store {
     return uit
   }
 
-  private async zorgVoorMap(naam: string) {
+  private async zorgVoorMap(l: Locatie) {
     try {
-      await this.vraag(`${await this.url(pad(this.plaats.map, naam))}?$select=id`)
+      await this.vraag(`${await this.url(l, pad(l.map, l.submap))}?$select=id`)
     } catch (e) {
       if ((e as Fout).status !== 404) throw e
-      await this.vraag(`${await this.url(pad(this.plaats.map))}:/children`, {
+      await this.vraag(`${await this.url(l, pad(l.map))}:/children`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: naam, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }),
+        body: JSON.stringify({ name: l.submap, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }),
+      }).catch((f: Fout) => {
+        // De map bestaat wel, maar is voor deze persoon niet zichtbaar
+        if (f.status === 409) throw new GeenToegangFout(pad(l.map, l.submap))
+        throw f
       })
     }
   }
 
   async inrichten(lijst: LijstSleutel): Promise<void> {
-    await this.zorgVoorMap(this.plaats.submappen[LIJSTEN[lijst].site])
+    const l = this.locatie(lijst)
+    await this.zorgVoorMap(l)
     const leeg: Bestand = { volgende: 1, items: [] }
-    await this.vraag(`${await this.url(this.bestandPad(lijst))}:/content?@microsoft.graph.conflictBehavior=fail`, {
+    await this.vraag(`${await this.url(l, this.bestandPad(lijst))}:/content?@microsoft.graph.conflictBehavior=fail`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(leeg),

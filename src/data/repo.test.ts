@@ -24,6 +24,21 @@ describe('Repo', () => {
     expect((await store.alle('gebruikerRollen')).length).toBe(1)
   })
 
+  it('medische en sportieve details komen nooit in de gewone auditlog', async () => {
+    const store = leeg()
+    for (const k of Object.keys(LIJSTEN) as LijstSleutel[]) await store.inrichten(k)
+    const repo = new Repo(store, 'a@club.be')
+    await repo.maak('blessures', { Title: 'Kneuzing (fictief)', PersoonId: 'p1' })
+    await repo.maak('scoutspelers', { Title: 'Externe speler (fictief)' })
+    await repo.maak('teams', { Title: 'U12 A' })
+    const gewoon = JSON.stringify(await store.alle('audit'))
+    expect(gewoon).not.toContain('Kneuzing')
+    expect(gewoon).not.toContain('Externe speler')
+    expect(gewoon).toContain('U12 A')
+    expect(JSON.stringify(await store.alle('auditMedisch'))).toContain('Kneuzing')
+    expect(JSON.stringify(await store.alle('auditSportief'))).toContain('Externe speler')
+  })
+
   it('schrijft elke wijziging in de auditlog', async () => {
     const store = leeg()
     for (const k of Object.keys(LIJSTEN) as LijstSleutel[]) await store.inrichten(k)

@@ -1,4 +1,4 @@
-import type { Item, LijstSleutel } from './schema'
+import { LIJSTEN, type Item, type LijstSleutel } from './schema'
 import type { Store } from './store'
 import { leesRechten } from './rechten'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
@@ -449,7 +449,9 @@ export class Repo {
   }
 
   private async log(actie: string, lijst: LijstSleutel, itemId: string, details: unknown) {
-    await this.store.maak('audit', {
+    // De auditlog blijft bij de gegevens: medische en sportieve details nooit in de map Gegevens
+    const site = LIJSTEN[lijst].site
+    await this.store.maak(site === 'medisch' ? 'auditMedisch' : site === 'sportief' ? 'auditSportief' : 'audit', {
       Title: actie,
       Lijst: lijst,
       ItemId: itemId,
@@ -551,6 +553,12 @@ export class Repo {
     for (const l of ontbrekend) {
       melding(`Bestand ${l} aanmaken...`)
       await this.store.inrichten(l)
+    }
+    // Ook de afgeschermde mappen Medisch en Sportief meteen aanmaken (met hun eigen auditlog),
+    // zodat de beheerder de rechten kan instellen voor er gegevens in komen
+    for (const l of ['auditMedisch', 'auditSportief'] as const) {
+      melding(`Map voor ${l === 'auditMedisch' ? 'medische' : 'sportieve'} gegevens aanmaken...`)
+      await this.store.inrichten(l).catch(() => {}) // bestaat al
     }
     if ((await this.store.alle('modules')).length === 0) {
       melding('Modules zetten...')

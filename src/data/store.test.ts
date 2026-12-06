@@ -15,7 +15,11 @@ function nepGraph(routes: (url: string, init: RequestInit) => Response | undefin
   })
   const store = new GraphStore(
     async () => 'TOKEN',
-    { host: 'club.sharepoint.com', site: '/sites/Club', map: 'Algemeen/Soccer app', submappen: { hoofd: 'Gegevens', medisch: 'Medisch' } },
+    { host: 'club.sharepoint.com', locaties: {
+      hoofd: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Gegevens' },
+      medisch: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Medisch' },
+      sportief: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Sportief' },
+    } },
     f as unknown as typeof fetch,
   )
   return { store, oproepen }
@@ -120,6 +124,31 @@ describe('GraphStore (bestanden in een SharePoint-map)', () => {
     expect((put.init.headers as Record<string, string>)['If-Match']).toBeUndefined()
     expect(JSON.parse(b.inhoud.get('Gegevens/RO_Activiteiten.json')!).items).toHaveLength(1)
     expect(await store.ontbrekend()).not.toContain('activiteiten')
+  })
+
+  it('scouting en rekrutering in een eigen map Sportief, die bij de eerste schrijfactie gemaakt wordt', async () => {
+    const b = bibliotheek({})
+    const mappen: string[] = []
+    const { store } = nepGraph((u, i) => {
+      if (u.endsWith(`${BASIS}?$select=id`)) return antwoord(200, { id: 'map' })
+      if (u.endsWith(`${BASIS}:/children`) && i.method === 'POST') {
+        mappen.push(JSON.parse(String(i.body)).name)
+        return antwoord(201, {})
+      }
+      return b.route(u, i)
+    })
+    expect(await store.alle('scoutspelers')).toEqual([])
+    await store.maak('scoutspelers', { Title: 'Fictief' })
+    expect(mappen).toEqual(['Sportief'])
+    expect(JSON.parse(b.inhoud.get('Sportief/RO_ScoutingSpelers.json')!).items).toHaveLength(1)
+  })
+
+  it('map Sportief bestaat maar is niet zichtbaar: geen toegang', async () => {
+    const { store } = nepGraph((u, i) => {
+      if (u.endsWith(`${BASIS}?$select=id`)) return antwoord(200, { id: 'map' })
+      if (u.endsWith(`${BASIS}:/children`) && i.method === 'POST') return antwoord(409, {})
+    })
+    await expect(store.maak('rekrutering', { Title: 'x' })).rejects.toBeInstanceOf(GeenToegangFout)
   })
 
   it('inrichten maakt submappen en lege bestanden; ontbrekend wordt leeg', async () => {

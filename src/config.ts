@@ -10,10 +10,28 @@ export const config = {
   // Map in de standaard documentbibliotheek ("Gedeelde documenten")
   spMap: env.VITE_SP_MAP || 'Algemeen/Soccer app',
   demo: env.VITE_DEMO === 'true',
+  // Optioneel: medische en sportieve gegevens (scouting, rekrutering) in een eigen site,
+  // strenger afgeschermd dan de site van de staf. Leeg = submap op dezelfde plaats.
+  spSiteMedisch: env.VITE_SP_SITE_MEDISCH || '',
+  spMapMedisch: env.VITE_SP_MAP_MEDISCH || 'RAC ONE',
+  spSiteSportief: env.VITE_SP_SITE_SPORTIEF || '',
+  spMapSportief: env.VITE_SP_MAP_SPORTIEF || 'RAC ONE',
+  // Automatisch afmelden na zoveel minuten zonder gebruik (0 = nooit)
+  afmeldenNaMinuten: Number(env.VITE_AFMELDEN_MINUTEN ?? 30) || 0,
 }
 
-/** Submappen: gewone gegevens en (afgeschermde) medische gegevens */
-export const SUBMAPPEN = { hoofd: 'Gegevens', medisch: 'Medisch' } as const
+/** Submappen: gewone gegevens, (afgeschermde) medische gegevens en scouting/rekrutering */
+export const SUBMAPPEN = { hoofd: 'Gegevens', medisch: 'Medisch', sportief: 'Sportief' } as const
+
+/** Waar elke soort gegevens staat */
+export function locaties() {
+  const eigen = (site: string, map: string, submap: string) => (site ? { site, map, submap } : { site: config.spSite, map: config.spMap, submap })
+  return {
+    hoofd: { site: config.spSite, map: config.spMap, submap: SUBMAPPEN.hoofd },
+    medisch: eigen(config.spSiteMedisch, config.spMapMedisch, SUBMAPPEN.medisch),
+    sportief: eigen(config.spSiteSportief, config.spMapSportief, SUBMAPPEN.sportief),
+  }
+}
 
 export function microsoftIngesteld(): boolean {
   return Boolean(config.tenantId && config.clientId && config.spHost)

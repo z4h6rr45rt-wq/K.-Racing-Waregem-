@@ -99,7 +99,8 @@ Werkt op de wedstrijden uit *Planning en kalender*: elke wedstrijd krijgt een **
 dikaioma.sharepoint.com/sites/RacingWaregem
   Gedeelde documenten/Algemeen/Soccer app/
     Gegevens/   RO_Personen.json, RO_Teams.json, RO_Rollen.json, RO_Auditlog.json, ...
-    Medisch/    RO_Blessures.json   (enkel medisch team)
+    Medisch/    RO_Blessures.json, RO_Auditlog.json   (enkel medisch team)
+    Sportief/   RO_ScoutingSpelers.json, RO_Rekrutering.json, RO_Auditlog.json, ...   (scouting en rekrutering)
 ```
 
 Elk bestand bevat de gegevens van één soort (spelers, teams, rollen, ...). RAC ONE leest en schrijft ze via Microsoft Graph. Schrijven twee mensen tegelijk, dan leest de app het bestand opnieuw en past de wijziging nog eens toe; er gaat niets verloren. SharePoint bewaart van elk bestand de **versiegeschiedenis**, zodat elke vroegere stand terug te halen is.
@@ -115,8 +116,12 @@ Zonder server werkt de beveiliging anders dan bij een klassieke webapp:
 3. **De rollen in RAC ONE filteren de schermen.** Een trainer van U12 A ziet in de app enkel U12 A. Wie leesrecht heeft op de map *Gegevens*, kan de bestanden daar wel volledig openen. **De afscherming per team geldt dus enkel binnen de app.** Is dat te weinig, dan is een kleine server nodig (bijvoorbeeld Azure Functions).
 4. **Medische gegevens staan in een aparte map** (*Medisch*). Alleen het medisch team heeft daar toegang. Een trainer ziet enkel de status in `RO_Beschikbaarheid` (beschikbaar, beperkt, niet beschikbaar), tot wanneer, en een functionele beperking die het medisch team schrijft (bv. *geen duels*), nooit de diagnose.
 5. **Er is geen nooddoorbraak in de app.** Moet iemand dringend medische gegevens zien, dan geeft de Microsoft 365-beheerder tijdelijk toegang tot de map *Medisch*. Microsoft logt dat.
-6. **De auditlog (`RO_Auditlog.json`) is niet fraudebestendig**, omdat gebruikers in dat bestand moeten kunnen schrijven. Gebruik als sluitende bron de versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
-7. **De code is publiek** (publieke repository, GitHub Pages). Dat is geen probleem: er staan geen geheimen in. Het adres van de SharePoint-site, de tenant en de client-id zijn openbare gegevens. Zonder clubaccount met toegang komt niemand binnen.
+6. **Scouting en rekrutering staan in een eigen map** (*Sportief*): gegevens van externe spelers, vaak minderjarigen, enkel voor wie ermee werkt.
+7. **De auditlog blijft bij de gegevens.** Wijzigingen aan medische gegevens komen in `Medisch/RO_Auditlog.json`, aan scouting en rekrutering in `Sportief/RO_Auditlog.json`. In de gewone auditlog (map *Gegevens*) komen geen medische of scoutinggegevens.
+8. **Strikte verbindingsregels (Content-Security-Policy).** De pagina laadt enkel haar eigen code en maakt enkel verbinding met de Microsoft-aanmelding, Microsoft Graph en de SharePoint-site van de club. Ingeslopen code kan zo geen gegevens naar een andere server sturen.
+9. **Automatisch afmelden** na 30 minuten zonder gebruik, met een waarschuwing een minuut vooraf. Aan te passen met de variabele `VITE_AFMELDEN_MINUTEN` (0 = nooit). Ook de aanmelding zelf blijft enkel in het tabblad bewaard en verdwijnt als het tabblad sluit.
+10. **De auditlog (`RO_Auditlog.json`) is niet fraudebestendig**, omdat gebruikers in dat bestand moeten kunnen schrijven. Gebruik als sluitende bron de versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
+11. **De code is publiek** (publieke repository, GitHub Pages). Dat is geen probleem: er staan geen geheimen in. Het adres van de SharePoint-site, de tenant en de client-id zijn openbare gegevens. Zonder clubaccount met toegang komt niemand binnen.
 
 ## Instellen in Microsoft 365 (voor de M365-beheerder)
 
@@ -131,6 +136,7 @@ De volgorde is belangrijk:
 | --- | --- | --- |
 | `Soccer app/Gegevens` | stafleden die RAC ONE gebruiken | **Bewerken** (de app schrijft minstens in de auditlog) |
 | `Soccer app/Medisch` | enkel het medisch team | **Bewerken**; verder niemand, ook de Super Administrator van RAC ONE niet |
+| `Soccer app/Sportief` | TVJO, coördinatoren, scouts en wie met rekrutering werkt | **Bewerken**; verder niemand |
 | `Soccer app/Gegevens/RO_Beschikbaarheid.json` | medisch team | **Bewerken** |
 
 Leden van het Teams-team die geen staf zijn (spelers, ouders, ...) mogen geen toegang hebben tot *Gegevens* en *Medisch*. Kijk ook na of de eigenaars van het team niet automatisch toegang houden tot *Medisch*. Siteeigenaars kunnen dat altijd terugdraaien; hou die groep dus klein.
@@ -155,6 +161,24 @@ MFA dwing je af in Microsoft, niet in de app:
 - ofwel met de **beveiligingsstandaarden** (MFA voor iedereen);
 - ofwel met **voorwaardelijke toegang**: MFA verplicht voor alle gebruikers van de app RAC ONE, en zeker voor Super Administrator, Clubadministrator, TVJO en het medisch team.
 
+### Afscherming tegen externen (GDPR-checklist)
+
+Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M365-beheerder af **voor er echte gegevens in komen**:
+
+1. **Eigen sites in plaats van de map van het Teams-kanaal (sterk aangeraden).**
+   - Nu staan de gegevens in `Algemeen/Soccer app` van de site van het Teams-team. Elk lid van dat team (ook spelers, ouders of gasten) kan daar standaard bij. De **eigenaars van het Teams-team** houden altijd volledige toegang tot de hele site, dus ook tot *Medisch*.
+   - Maak daarom een **teamsite zonder Microsoft 365-groep** voor de staf (bv. `/sites/racone`). Maak er nog een **aparte site voor de medische gegevens** (bv. `/sites/racone-medisch`), enkel voor het medisch team. Eventueel een derde site voor scouting en rekrutering.
+   - Maak in de documentbibliotheek van elke extra site een map `RAC ONE`.
+   - Zet daarna in GitHub de variabelen `VITE_SP_SITE` en `VITE_SP_MAP` (staf), `VITE_SP_SITE_MEDISCH` en eventueel `VITE_SP_MAP_MEDISCH` (standaard `RAC ONE`), `VITE_SP_SITE_SPORTIEF` en `VITE_SP_MAP_SPORTIEF`. Laat je die leeg, dan gebruikt de app de submappen *Medisch* en *Sportief* naast *Gegevens*.
+2. **Delen met externen uitzetten** voor die site(s), in het SharePoint-beheercentrum: *Alleen personen in uw organisatie*. Geen gasten en geen koppelingen voor *Iedereen*.
+3. **Enkel toegewezen gebruikers in de app.** Entra-beheercentrum → *Bedrijfstoepassingen* → RAC ONE → *Eigenschappen* → **Toewijzing vereist: Ja**. Wijs daarna enkel een beveiligingsgroep *Staf RAC ONE* toe. Gebruik dezelfde groep voor de rechten op de site. Wie de club verlaat, haal je uit die groep: dan is de toegang tot app en gegevens meteen weg.
+4. **MFA verplicht** voor iedereen in die groep (zie stap 3 hierboven).
+5. **Geen kopieën op privétoestellen.** Zet *Synchroniseren* uit voor de documentbibliotheek(en). Beperk downloaden op toestellen die de club niet beheert met voorwaardelijke toegang, als jullie licentie dat toelaat.
+6. **Minder rechten voor de app.** Gebruik het gedelegeerde `Sites.Selected` in plaats van `Sites.ReadWrite.All`, en geef de app enkel toegang tot de site(s) van RAC ONE (zie stap 2).
+7. **Controle.** Zet de Microsoft 365-auditlog (Purview) aan. Kijk elk seizoen na wie in de groep en op de sites staat.
+
+**Wat dit niet oplost:** binnen de staf is de afscherming per team een filter in de app. Wie leesrecht heeft op de map *Gegevens*, kan de bestanden in SharePoint volledig openen (alle teams, evaluaties, POP/PAP, mededelingen). Medische gegevens en scouting/rekrutering staan daarom in eigen mappen. Moet ook de rest per team afgeschermd zijn, dan is een kleine server nodig (bv. Azure Functions) die de gegevens namens de app leest.
+
 ### 4. GitHub instellen en publiceren
 
 1. In de GitHub-repository: **Settings → Pages → Source: GitHub Actions**.
@@ -167,6 +191,9 @@ MFA dwing je af in Microsoft, niet in de app:
    | `VITE_SP_HOST` | standaard `dikaioma.sharepoint.com` |
    | `VITE_SP_SITE` | standaard `/sites/RacingWaregem` |
    | `VITE_SP_MAP` | standaard `Algemeen/Soccer app` |
+   | `VITE_SP_SITE_MEDISCH`, `VITE_SP_MAP_MEDISCH` | optioneel: eigen site voor medische gegevens (map standaard `RAC ONE`) |
+   | `VITE_SP_SITE_SPORTIEF`, `VITE_SP_MAP_SPORTIEF` | optioneel: eigen site voor scouting en rekrutering |
+   | `VITE_AFMELDEN_MINUTEN` | standaard `30`; `0` = nooit automatisch afmelden |
 
    Klopt een standaardwaarde, dan hoef je die variabele niet toe te voegen.
 
@@ -293,7 +320,7 @@ Opgezet om snel te werken langs het veld, met de manier van werken van gangbare 
 - **Shortlist**: per leeftijd de spelers met status prioriteit of interessant, per positie (een schaduwploeg).
 - **Afscherming**: een scout ziet enkel de spelers die hij aanmaakte, waarover hij schreef of waarvoor hij een opdracht kreeg, en enkel zijn eigen verslagen. Zo beïnvloeden scouts elkaars oordeel niet. TVJO en sportief coördinator (recht G) zien alles. Trainers hebben standaard geen toegang. Net als bij de andere modules gebeurt die afscherming in de app.
 - **Privacy**: enkel sportieve info en enkel het geboortejaar; geen contactgegevens, foto's of gezondheidsinfo. Contact met speler en ouders hoort bij rekrutering (module 12). Onder *Opschonen* staan de dossiers over de bewaartermijn (voorstel: 24 maanden zonder nieuw verslag, of 6 maanden bij *niet weerhouden*; te bevestigen in de DPIA).
-- Gegevens: `RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json` en `RO_Scoutingverslagen.json`.
+- Gegevens in de afgeschermde map *Sportief*: `RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json` en `RO_Scoutingverslagen.json`.
 
 ## Rekrutering en transfers (fase 5)
 
@@ -305,7 +332,7 @@ Opgezet om snel te werken langs het veld, met de manier van werken van gangbare 
 - **Aansluiten**: wie de stap *Akkoord* bereikt, zet u met één knop in Spelersbeheer; daar vult de clubadministratie de geboortedatum en het team aan.
 - **Privacy**: contactgegevens van de ouders enkel met de datum van hun toestemming, anders blijven de velden dicht. Onder *Opschonen* staan afgesloten dossiers ouder dan 12 maanden (voorstel, te bevestigen in de DPIA).
 - **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator bekijken, aanmaken en wijzigen; clubadministrator bekijken en wijzigen (voor de aansluiting). Scouts en trainers standaard niet: zij geven een speler door via scouting.
-- Gegevens: `RO_Rekruteringsstappen.json` en `RO_Rekrutering.json`.
+- Gegevens: de dossiers in de afgeschermde map *Sportief* (`Sportief/RO_Rekrutering.json`); de instelbare stappen in `Gegevens/RO_Rekruteringsstappen.json`.
 
 ## Medische opvolging (uitgebreid)
 

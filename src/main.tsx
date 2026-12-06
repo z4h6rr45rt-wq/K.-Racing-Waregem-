@@ -1,12 +1,13 @@
 import { StrictMode, useMemo, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { SUBMAPPEN, config, microsoftIngesteld } from './config'
+import { config, locaties, microsoftIngesteld } from './config'
 import { DemoStore, GraphStore, type Store } from './data/store'
 import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
 import { SessieProvider } from './sessie'
 import { App } from './App'
 import { AuthKader, Inrichten } from './paginas/Inrichten'
+import { Inactiviteit } from './onderdelen/Inactiviteit'
 import { Knop } from './ui'
 import { aanmelden, afmelden, startMicrosoft, token } from './auth'
 
@@ -28,6 +29,7 @@ function Omhulsel({ store, email, uit, children }: { store: Store; email: string
       inrichten={(klaar) => <Inrichten store={store} email={email} klaar={klaar} afmelden={uit} />}
       geenToegang={(reden) => <GeenToegang reden={reden} afmelden={uit} />}
     >
+      <Inactiviteit minuten={config.afmeldenNaMinuten} afmelden={uit} />
       {children}
     </SessieProvider>
   )
@@ -125,10 +127,11 @@ async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
     )
     return
   }
-  const store = new GraphStore(token, { host: config.spHost, site: config.spSite, map: config.spMap, submappen: SUBMAPPEN })
+  const store = new GraphStore(token, { host: config.spHost, locaties: locaties() })
+  const uit = () => void afmelden()
   root.render(
     <StrictMode>
-      <Omhulsel store={store} email={account.username} uit={() => afmelden()}>
+      <Omhulsel store={store} email={account.username} uit={uit}>
         <App />
       </Omhulsel>
     </StrictMode>,

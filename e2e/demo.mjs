@@ -34,6 +34,8 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 const consoleFouten = []
 page.on('pageerror', (e) => consoleFouten.push(e.message))
+// Overtredingen van de Content-Security-Policy tellen als fout
+page.on('console', (m) => m.type() === 'error' && /Content Security Policy|Content-Security-Policy/i.test(m.text()) && consoleFouten.push(m.text()))
 page.on('dialog', (d) => d.accept())
 
 async function alsDemo(naam) {
@@ -910,6 +912,21 @@ try {
   await page.getByRole('link', { name: 'Nieuwe mededeling' }).click()
   await doelgroep.waitFor()
   check((await doelgroep.getByRole('radio', { name: 'Hele staf' }).count()) === 1, 'clubadministratie stuurt naar de hele staf')
+
+  console.log('Beveiliging')
+  const beleid = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+  check(!!beleid && beleid.includes("script-src 'self'") && beleid.includes('connect-src'), 'Content-Security-Policy staat in de pagina')
+  await page.clock.install()
+  await alsDemo('Kris Trainer')
+  await page.clock.fastForward('29:30')
+  const afmeldVenster = page.getByRole('alertdialog', { name: 'Automatisch afmelden' })
+  await afmeldVenster.waitFor()
+  await afmeldVenster.getByRole('button', { name: 'Aangemeld blijven' }).click()
+  await page.clock.fastForward('20:00')
+  check(!(await afmeldVenster.count()) && (await page.getByRole('heading', { name: /Welkom/ }).count()) === 1, 'aangemeld blijven zet de teller terug')
+  await page.clock.fastForward('31:00')
+  await page.getByRole('heading', { name: 'Demomodus' }).waitFor()
+  ok('automatisch afgemeld na 30 minuten zonder gebruik')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: join(map, 'gsm.png') })

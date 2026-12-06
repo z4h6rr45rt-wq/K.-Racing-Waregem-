@@ -4,7 +4,8 @@
 // Datums worden als tekst JJJJ-MM-DD bewaard (geen tijdzoneproblemen).
 
 export type Kolomtype = 'tekst' | 'lang' | 'getal' | 'janee'
-export type Site = 'hoofd' | 'medisch'
+// hoofd = map Gegevens (alle staf), medisch = enkel het medisch team, sportief = scouting en rekrutering
+export type Site = 'hoofd' | 'medisch' | 'sportief'
 
 export type Lijstdefinitie = {
   naam: string
@@ -89,6 +90,20 @@ export const LIJSTEN = {
     site: 'hoofd',
     omschrijving: 'Wie wat wanneer deed (Title = actie)',
     kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
+  },
+  auditMedisch: {
+    naam: 'RO_Auditlog',
+    site: 'medisch',
+    omschrijving: 'Auditlog van de medische gegevens: blijft in de afgeschermde map Medisch',
+    kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
+    later: true,
+  },
+  auditSportief: {
+    naam: 'RO_Auditlog',
+    site: 'sportief',
+    omschrijving: 'Auditlog van scouting en rekrutering: blijft in de afgeschermde map Sportief',
+    kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
+    later: true,
   },
   blessures: {
     naam: 'RO_Blessures',
@@ -276,14 +291,14 @@ export const LIJSTEN = {
   },
   scoutspelers: {
     naam: 'RO_ScoutingSpelers',
-    site: 'hoofd',
+    site: 'sportief',
     omschrijving: 'Externe spelers die gescout worden (Title = naam). Enkel sportieve info: geen contactgegevens, foto of gezondheidsinfo',
     kolommen: { Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Voet: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst', Aangemaakt: 'tekst' },
     later: true,
   },
   scoutopdrachten: {
     naam: 'RO_Scoutingopdrachten',
-    site: 'hoofd',
+    site: 'sportief',
     omschrijving: 'Scoutingopdrachten: welke scout gaat welke wedstrijd bekijken (SpelerIds = komma-gescheiden)',
     kolommen: { Datum: 'tekst', Plaats: 'tekst', Leeftijd: 'tekst', Scout: 'tekst', SpelerIds: 'tekst', Uitleg: 'lang', Status: 'tekst', Door: 'tekst' },
     later: true,
@@ -318,7 +333,7 @@ export const LIJSTEN = {
   },
   rekrutering: {
     naam: 'RO_Rekrutering',
-    site: 'hoofd',
+    site: 'sportief',
     omschrijving: 'Rekruterings- en transferdossiers (Title = naam; Acties = JSON). Contactgegevens enkel met toestemming',
     kolommen: {
       Richting: 'tekst', ScoutSpelerId: 'tekst', PersoonId: 'tekst', Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Doelseizoen: 'tekst', Leeftijd: 'tekst',
@@ -329,7 +344,7 @@ export const LIJSTEN = {
   },
   scoutverslagen: {
     naam: 'RO_Scoutingverslagen',
-    site: 'hoofd',
+    site: 'sportief',
     omschrijving: 'Scoutingverslagen per externe speler (Scores = JSON rubriek -> 1-4)',
     kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
     later: true,

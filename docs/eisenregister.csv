@@ -98,3 +98,9 @@ E96;Leesbevestiging bij belangrijke mededelingen, opnieuw na een inhoudelijke wi
 E97;Leesstand voor de afzender en herinnering via Outlook (BCC, geen eigen verzending);vraag club (Outlook);Communicatie;4;getest;communicatie.test.ts, e2e communicatie
 E98;Ongelezen mededelingen op het dashboard;voorstel;Communicatie;4;getest;e2e communicatie
 E99;Bewaartermijn mededelingen en leesbevestigingen bevestigen in de DPIA;GDPR;Communicatie;4;gepland;
+E100;Scouting en rekrutering in een eigen afgeschermde map (of site) Sportief;vraag club (GDPR);Beveiliging;1;getest;store.test.ts
+E101;Auditlog van medische en sportieve gegevens blijft in die afgeschermde map;GDPR;Beveiliging;1;getest;repo.test.ts
+E102;Medische en sportieve gegevens optioneel in een eigen SharePoint-site;vraag club (GDPR);Beveiliging;1;te testen;config.ts, store.test.ts
+E103;Content-Security-Policy: enkel verbinding met Microsoft-aanmelding, Graph en SharePoint van de club;vraag club (GDPR);Beveiliging;1;getest;e2e beveiliging
+E104;Automatisch afmelden na 30 minuten zonder gebruik (instelbaar);vraag club (GDPR);Beveiliging;1;getest;inactiviteit.test.ts, e2e beveiliging
+E105;GDPR-checklist M365: eigen sites, geen externe deling, toewijzing vereist, MFA, geen sync, Sites.Selected;vraag club (GDPR);Beveiliging;1;gepland;README

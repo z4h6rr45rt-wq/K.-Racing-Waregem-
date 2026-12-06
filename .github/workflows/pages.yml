@@ -33,6 +33,11 @@ jobs:
           VITE_SP_HOST: ${{ vars.VITE_SP_HOST }}
           VITE_SP_SITE: ${{ vars.VITE_SP_SITE }}
           VITE_SP_MAP: ${{ vars.VITE_SP_MAP }}
+          VITE_SP_SITE_MEDISCH: ${{ vars.VITE_SP_SITE_MEDISCH }}
+          VITE_SP_MAP_MEDISCH: ${{ vars.VITE_SP_MAP_MEDISCH }}
+          VITE_SP_SITE_SPORTIEF: ${{ vars.VITE_SP_SITE_SPORTIEF }}
+          VITE_SP_MAP_SPORTIEF: ${{ vars.VITE_SP_MAP_SPORTIEF }}
+          VITE_AFMELDEN_MINUTEN: ${{ vars.VITE_AFMELDEN_MINUTEN }}
           # Zolang Microsoft 365 niet ingesteld is: demomodus met fictieve gegevens
           VITE_DEMO: ${{ vars.VITE_CLIENT_ID == '' && 'true' || vars.VITE_DEMO || 'false' }}
         run: npm run build

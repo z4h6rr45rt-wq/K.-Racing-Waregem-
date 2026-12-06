@@ -8,7 +8,15 @@ const PER_PAGINA = 100
 export function Audit() {
   const s = useSessie()
   const { data, fout } = useLaden(
-    async () => (await s.repo.lijst('audit', map.audit)).sort((a, b) => b.tijd.localeCompare(a.tijd)),
+    async () => {
+      // De auditlog van medische en sportieve gegevens staat in die afgeschermde mappen: enkel voor wie daar recht op heeft
+      const extra = [
+        ...(s.heeftErgens('medisch') ? [s.repo.lijst('auditMedisch', map.audit).catch(() => [])] : []),
+        ...(s.heeftErgens('scouting') || s.heeftErgens('rekrutering') ? [s.repo.lijst('auditSportief', map.audit).catch(() => [])] : []),
+      ]
+      const lijsten = await Promise.all([s.repo.lijst('audit', map.audit), ...extra])
+      return lijsten.flat().sort((a, b) => b.tijd.localeCompare(a.tijd))
+    },
     [s],
   )
   const [lijst, setLijst] = useState('')
@@ -60,8 +68,8 @@ export function Audit() {
               <tr><th>Tijd</th><th>Actie</th><th>Lijst</th><th>Door</th><th>Details</th></tr>
             </thead>
             <tbody>
-              {rijen.slice(0, aantal).map((a) => (
-                <tr key={a.id}>
+              {rijen.slice(0, aantal).map((a, i) => (
+                <tr key={`${a.lijst}-${a.id}-${i}`}>
                   <td className="whitespace-nowrap">{tijdNl(a.tijd)}</td>
                   <td><Badge kleur={a.actie === 'VERWIJDERD' ? 'rood' : a.actie === 'GELEZEN' ? 'geel' : 'grijs'}>{a.actie}</Badge></td>
                   <td>{a.lijst}{a.itemId && <span className="text-gedempt"> #{a.itemId.slice(0, 8)}</span>}</td>
