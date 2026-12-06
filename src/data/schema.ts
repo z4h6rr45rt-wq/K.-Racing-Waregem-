@@ -250,6 +250,27 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  tests: {
+    naam: 'RO_Tests',
+    site: 'hoofd',
+    omschrijving: 'Testcatalogus voor fysieke testing (Title = naam)',
+    kolommen: { Categorie: 'tekst', Eenheid: 'tekst', HogerBeter: 'janee', Pogingen: 'getal', Telt: 'tekst', Decimalen: 'getal', Uitleg: 'lang', Actief: 'janee' },
+    later: true,
+  },
+  testmomenten: {
+    naam: 'RO_Testmomenten',
+    site: 'hoofd',
+    omschrijving: 'Testmomenten per team met de resultaten per poging (Resultaten = JSON persoonId -> testId -> pogingen)',
+    kolommen: { Datum: 'tekst', TeamId: 'tekst', TestIds: 'tekst', Resultaten: 'lang', Notitie: 'lang', Door: 'tekst' },
+    later: true,
+  },
+  belasting: {
+    naam: 'RO_Belasting',
+    site: 'hoofd',
+    omschrijving: 'Trainingsbelasting: sessie-RPE per speler (Waarden = JSON persoonId -> RPE 0-10)',
+    kolommen: { TeamId: 'tekst', Datum: 'tekst', Duur: 'getal', ActiviteitId: 'tekst', Waarden: 'lang', Door: 'tekst' },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

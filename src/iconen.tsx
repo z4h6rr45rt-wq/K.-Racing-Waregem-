@@ -7,6 +7,7 @@ const PADEN = {
   oefeningen: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   evaluatie: 'M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 13l2 2 4-4',
   iop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
+  performance: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4M12 2v3',
   leerlijn: 'M4 19h16M6 15l4-4 3 3 5-6',
   spelers: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 21v-2a4 4 0 0 0-3-3.9M4 21v-2a4 4 0 0 1 3-3.9',
   medisch: 'M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11zM9 11h6M12 8v6',
@@ -51,5 +52,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   wedstrijden: 'bal',
   evaluaties: 'evaluatie',
   iop: 'iop',
+  performance: 'performance',
   medisch: 'medisch',
 }

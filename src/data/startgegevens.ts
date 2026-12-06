@@ -54,32 +54,32 @@ export const ROLLEN: Rol[] = [
   {
     code: 'tvjo',
     naam: 'TVJO',
-    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE', iop: 'BAWVE' },
+    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE' },
   },
   {
     code: 'sportief_coordinator',
     naam: 'Sportief coordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV', performance: 'BAW' },
   },
   {
     code: 'jeugdcoordinator',
     naam: 'Jeugdcoordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW', performance: 'B' },
   },
   {
     code: 'hoofdtrainer',
     naam: 'Hoofdtrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW', wedstrijden: 'BAW', iop: 'BAW' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW', wedstrijden: 'BAW', iop: 'BAW', performance: 'BAW' },
   },
   {
     code: 'assistent_trainer',
     naam: 'Assistent-trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'BAW', iop: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'BAW', iop: 'B', performance: 'BA' },
   },
   {
     code: 'keeperstrainer',
     naam: 'Keeperstrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'B', iop: 'BA' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'B', iop: 'BA', performance: 'B' },
   },
   {
     code: 'fysieke_trainer',
@@ -90,7 +90,7 @@ export const ROLLEN: Rol[] = [
   {
     code: 'medisch',
     naam: 'Medische medewerker',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B', performance: 'B' },
   },
   { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'BAW' } },
   { code: 'speler', naam: 'Speler', rechten: { dashboard: 'B' } },

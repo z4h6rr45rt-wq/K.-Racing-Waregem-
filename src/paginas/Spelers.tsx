@@ -389,6 +389,11 @@ export function SpelerDetail() {
               </ul>
             </>
           )}
+          {s.heeftErgens('performance') && historiek.some((h) => s.heeft('performance', 'B', h.teamId)) && (
+            <Link to={`/performance/speler/${historiek.find((h) => s.heeft('performance', 'B', h.teamId))!.teamId}/${persoon.id}`} className="mt-5 mr-4 inline-block text-sm font-medium text-rood hover:underline">
+              Testresultaten en belasting
+            </Link>
+          )}
           {iop && (
             <Link to={`/iop/${iop.id}`} className="mt-5 mr-4 inline-block text-sm font-medium text-rood hover:underline">
               Individueel opleidingsplan openen ({iop.doelen.filter((d) => d.status === 'bereikt').length}/{iop.doelen.length} doelen bereikt)

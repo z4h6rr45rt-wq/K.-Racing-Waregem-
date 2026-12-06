@@ -2,6 +2,7 @@ import type { Item } from './schema'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import { plusDagen, weekStart } from './planning'
 import { standaardFormulieren } from './evaluaties'
+import { standaardTests } from './performance'
 
 // FICTIEVE gegevens voor de demomodus (bewaard in de browser).
 
@@ -24,7 +25,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -460,7 +461,47 @@ export function demoStartgegevens(): Record<string, Item[]> {
     ], [{ id: 'o1', datum: plusDagen(maandag, -11), door: 'tvjo@racone.test', tekst: 'Durft al meer mee te voetballen in de opbouw.', doelId: 'd1' }], '', '2026-10-28'),
   ]
 
+  // Performance (fictief): testcatalogus, twee testmomenten van U12 A en één van U12 B, en sessie-RPE van de laatste weken
+  const tests = standaardTests().map((t) =>
+    nieuw({ Title: t.naam, Categorie: t.categorie, Eenheid: t.eenheid, HogerBeter: t.hogerBeter, Pogingen: t.pogingen, Telt: t.telt, Decimalen: t.decimalen, Uitleg: t.uitleg, Actief: true }),
+  )
+  const testId = (naam: string) => tests.find((t) => t.Title === naam)!.id
+  const r2 = (x: number) => Math.round(x * 100) / 100
+  const meting = (i: number, beter: number): Record<string, number[]> => ({
+    [testId('Sprint 10 m')]: [r2(2.08 + (i % 5) * 0.06 - beter * 0.05), r2(2.12 + (i % 5) * 0.06 - beter * 0.05)],
+    [testId('Sprint 30 m')]: [r2(4.95 + (i % 6) * 0.11 - beter * 0.08), r2(5.0 + (i % 6) * 0.11 - beter * 0.08)],
+    [testId('Verspringen uit stand')]: [148 + ((i * 7) % 35) + beter * 6, 152 + ((i * 7) % 35) + beter * 4, 145 + ((i * 7) % 35) + beter * 5],
+    [testId('Slalom met bal')]: [r2(12.4 + (i % 4) * 0.45 - beter * 0.3), r2(12.6 + (i % 4) * 0.45 - beter * 0.3)],
+    [testId('Intermitterende looptest')]: [760 + ((i * 97) % 520) + beter * 80],
+  })
+  const moment = (team: string, titel: string, datum: string, spelers: string[], beter: number, zonder: number[] = []) =>
+    nieuw({
+      Title: titel, Datum: datum, TeamId: teamId(team), Door: 'tvjo@racone.test', Notitie: '',
+      TestIds: ['Sprint 10 m', 'Sprint 30 m', 'Verspringen uit stand', 'Slalom met bal', 'Intermitterende looptest'].map(testId).join(','),
+      Resultaten: JSON.stringify(Object.fromEntries(spelers.map((p, i) => [p, meting(i, beter)]).filter((_, i) => !zonder.includes(i)))),
+    })
+  const u12bSpelers = spelerTeams.filter((st) => st.TeamId === teamId('U12 B')).map((st) => String(st.PersoonId))
+  const testmomenten = [
+    moment('U12 A', 'Testbatterij september', '2026-09-08', u12aSpelers, 0),
+    moment('U12 A', 'Testbatterij november', '2026-11-17', u12aSpelers, 1, [1]),
+    moment('U12 B', 'Testbatterij november', '2026-11-18', u12bSpelers, 0.5),
+  ]
+  // Sessie-RPE: vijf weken trainingen (2 per week) en wedstrijden; deze week een sprong voor één speler
+  const belasting: Item[] = []
+  for (let w = -5; w <= 0; w++)
+    for (const [d, duur, soort] of [[1, 90, 'Training'], [3, 90, 'Training'], [5, 70, 'Wedstrijd']] as const) {
+      const datum = plusDagen(maandag, w * 7 + d)
+      if (datum >= vandaagIso) continue
+      belasting.push(nieuw({
+        Title: `${soort} U12 A`, TeamId: teamId('U12 A'), Datum: datum, Duur: duur, ActiviteitId: '', Door: 'trainer.u12a@racone.test',
+        Waarden: JSON.stringify(Object.fromEntries(u12aSpelers.filter((_, i) => i !== 1).map((p, i) => [p, w === 0 && i === 4 ? 9 : 4 + ((i + d + w + 10) % 3)]))),
+      }))
+    }
+
   return {
+    tests,
+    testmomenten,
+    belasting,
     iops,
     evaluatieformulieren,
     evaluaties,

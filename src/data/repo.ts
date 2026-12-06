@@ -6,6 +6,7 @@ import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
+import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
@@ -230,6 +231,33 @@ export const map = {
     door: s(i.Door),
     goedgekeurdDoor: s(i.GoedgekeurdDoor),
     feedback: s(i.Feedback),
+  }),
+  test: (i: Item): Test => ({
+    id: i.id,
+    naam: s(i.Title),
+    uitleg: s(i.Uitleg),
+    actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
+    ...leesTestOpties(i),
+  }),
+  testmoment: (i: Item): Testmoment => ({
+    id: i.id,
+    titel: s(i.Title),
+    datum: s(i.Datum),
+    teamId: s(i.TeamId),
+    testIds: s(i.TestIds).split(',').map((x) => x.trim()).filter(Boolean),
+    resultaten: leesResultaten(i.Resultaten),
+    notitie: s(i.Notitie),
+    door: s(i.Door),
+  }),
+  belasting: (i: Item): Belasting => ({
+    id: i.id,
+    titel: s(i.Title),
+    teamId: s(i.TeamId),
+    datum: s(i.Datum),
+    duur: n(i.Duur) ?? 0,
+    activiteitId: s(i.ActiviteitId),
+    waarden: leesWaarden(i.Waarden),
+    door: s(i.Door),
   }),
   iop: (i: Item): Iop => ({
     id: i.id,

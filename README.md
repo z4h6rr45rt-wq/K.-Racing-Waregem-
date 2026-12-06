@@ -23,6 +23,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Wedstrijdmanagement** (fase 3): wedstrijdfiche per wedstrijd met selectie, opstelling op het veld, uitslag, verloop (doelpunten, wissels, kaarten), verslag en speelminuten per speler over het seizoen | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Evaluaties** (fase 3): spelers evalueren met clubformulieren (criteria per rubriek, eigen schaal), verloop concept → ingediend → goedgekeurd → gepubliceerd, vergelijking met de vorige evaluatie, formulieren beheren | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **IOP** (fase 3): individueel opleidingsplan per speler en seizoen met doelen (voorgesteld uit de laatste evaluatie), aanpak, deadline en status, opvolging en afspraken met speler en ouders | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Performance en fysieke testing** (fase 4): testcatalogus, testmomenten per team met meerdere pogingen, progressie en rang binnen de eigen leeftijdsgroep, trainingsbelasting via sessie-RPE met signaal bij een sprong | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -263,6 +264,17 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - **Afronden** aan het einde van het seizoen; heropenen kan.
 - **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator en hoofdtrainer bekijken, aanmaken en wijzigen; keepers- en fysieke trainer bekijken en doelen of opvolging toevoegen; assistent-trainer en clubadministrator bekijken. Trainers enkel voor hun eigen team.
 - Het IOP staat ook in het **spelersdossier**. Gegevens: `RO_IOP.json` (wordt aangemaakt bij het eerste gebruik).
+
+## Performance en fysieke testing (fase 4)
+
+- **Testcatalogus**: de club beheert zelf haar tests (naam, categorie, eenheid, hoger of lager is beter, aantal pogingen, beste of gemiddelde telt, uitleg). Er is een knop om zeven algemene starttests toe te voegen.
+- **Testmomenten** per team: kies de tests, vul per speler de pogingen in (komma mag). Naast elke score staat de vooruitgang tegenover het vorige testmoment en de **rang binnen de eigen leeftijdsgroep** (P0 tot P100).
+- Die rang is berekend op **de eigen clubgegevens** (laatste score van elke speler van dezelfde leeftijd), niet op externe normen. Bij minder dan 3 scores staat er geen rang.
+- **Spelers**: overzicht van de laatste scores per speler; per speler een fiche met het verloop van elke test en de belasting van de voorbije weken. Ook bereikbaar vanuit het spelersdossier.
+- **Belasting** via sessie-RPE: na een training of wedstrijd geeft elke speler aan hoe zwaar het was (0-10). Weekbelasting = som van RPE × minuten. Is een week meer dan 1,5 keer het gemiddelde van de 4 weken ervoor, dan staat er een rode *sprong*. Dat is een signaal om het gesprek aan te gaan, geen diagnose.
+- **Bewust niet gebouwd**: wellnessvragenlijsten (slaap, pijn, stemming). Dat zijn gezondheidsgegevens; eerst een DPIA en toestemmingen.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO alles; sportief coördinator, hoofdtrainer en fysieke trainer bekijken, invoeren en wijzigen; assistent-trainer bekijkt en voert in; jeugdcoördinator, keeperstrainer en medisch team bekijken. Trainers enkel voor hun eigen team.
+- Gegevens: `RO_Tests.json`, `RO_Testmomenten.json` en `RO_Belasting.json` (worden aangemaakt bij het eerste gebruik).
 
 ## Huisstijl en gsm
 
