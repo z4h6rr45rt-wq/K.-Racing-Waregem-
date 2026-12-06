@@ -1,0 +1,248 @@
+// Evaluaties (module 08): zuivere functies, getest in evaluaties.test.ts.
+// Een evaluatie is een ingevuld evaluatieformulier voor een speler.
+// Verloop: concept -> ingediend -> goedgekeurd -> gepubliceerd (terugsturen kan).
+
+export const RUBRIEKEN = ['techniek', 'inzicht', 'fysiek', 'mentaal', 'keeper'] as const
+export type Rubriek = (typeof RUBRIEKEN)[number]
+export const RUBRIEK_NAAM: Record<Rubriek, string> = {
+  techniek: 'Techniek',
+  inzicht: 'Spelinzicht',
+  fysiek: 'Fysiek en coördinatie',
+  mentaal: 'Mentaal en sociaal',
+  keeper: 'Keeper',
+}
+export const isRubriek = (v: unknown): v is Rubriek => (RUBRIEKEN as readonly unknown[]).includes(v)
+
+export type Criterium = { id: string; rubriek: Rubriek; titel: string; uitleg: string }
+export type Schaal = { max: number; labels: string[] }
+export type Doelgroep = 'alle' | 'veldspelers' | 'keepers'
+
+export type Formulier = {
+  id: string
+  naam: string
+  leeftijden: string[] // codes, leeg = alle
+  doelgroep: Doelgroep
+  schaal: Schaal
+  criteria: Criterium[]
+  actief: boolean
+  door: string
+}
+
+export const STATUSSEN = ['concept', 'ingediend', 'goedgekeurd', 'gepubliceerd'] as const
+export type Status = (typeof STATUSSEN)[number]
+export const STATUS_NAAM: Record<Status, string> = {
+  concept: 'concept',
+  ingediend: 'wacht op goedkeuring',
+  goedgekeurd: 'goedgekeurd',
+  gepubliceerd: 'gepubliceerd',
+}
+
+export type Evaluatie = {
+  id: string
+  persoonId: string
+  teamId: string
+  formulierId: string
+  periode: string
+  datum: string
+  scores: Record<string, number> // criteriumId -> score
+  opmerkingen: Record<string, string>
+  sterktes: string
+  werkpunten: string
+  status: Status
+  door: string
+  goedgekeurdDoor: string
+  /** Opmerking van wie terugstuurde */
+  feedback: string
+}
+
+export const STANDAARD_SCHAAL: Schaal = { max: 4, labels: ['werkpunt', 'in ontwikkeling', 'goed', 'sterk'] }
+
+/** Schaal met labels voor elke waarde 1..max (ontbrekende labels worden het getal) */
+export function leesSchaal(v: unknown): Schaal {
+  let ruw: unknown = null
+  try {
+    ruw = typeof v === 'string' && v ? JSON.parse(v) : v
+  } catch {
+    ruw = null
+  }
+  const r = (ruw ?? {}) as { max?: unknown; labels?: unknown }
+  const max = Math.min(10, Math.max(2, Math.round(Number(r.max)) || STANDAARD_SCHAAL.max))
+  const labels = Array.isArray(r.labels) ? r.labels.map((x) => String(x ?? '')) : max === STANDAARD_SCHAAL.max ? STANDAARD_SCHAAL.labels : []
+  return { max, labels: Array.from({ length: max }, (_, i) => labels[i]?.trim() || String(i + 1)) }
+}
+
+export function leesCriteria(v: unknown): Criterium[] {
+  let ruw: unknown = []
+  try {
+    ruw = typeof v === 'string' && v ? JSON.parse(v) : []
+  } catch {
+    ruw = []
+  }
+  if (!Array.isArray(ruw)) return []
+  const gezien = new Set<string>()
+  const uit: Criterium[] = []
+  ruw.forEach((c: Record<string, unknown>, i) => {
+    if (!c || typeof c !== 'object' || !String(c.titel ?? '').trim()) return
+    let id = String(c.id ?? '') || `c${i + 1}`
+    while (gezien.has(id)) id += 'x'
+    gezien.add(id)
+    uit.push({ id, rubriek: isRubriek(c.rubriek) ? c.rubriek : 'techniek', titel: String(c.titel).trim(), uitleg: String(c.uitleg ?? '') })
+  })
+  return uit
+}
+
+/** Scores enkel binnen de schaal en voor bestaande criteria (als die gekend zijn) */
+export function leesScores(v: unknown, max = 10): Record<string, number> {
+  let ruw: unknown = {}
+  try {
+    ruw = typeof v === 'string' && v ? JSON.parse(v) : {}
+  } catch {
+    ruw = {}
+  }
+  const uit: Record<string, number> = {}
+  if (ruw && typeof ruw === 'object' && !Array.isArray(ruw))
+    for (const [k, x] of Object.entries(ruw)) {
+      const n = Math.round(Number(x))
+      if (n >= 1 && n <= max) uit[k] = n
+    }
+  return uit
+}
+
+export function leesTeksten(v: unknown): Record<string, string> {
+  let ruw: unknown = {}
+  try {
+    ruw = typeof v === 'string' && v ? JSON.parse(v) : {}
+  } catch {
+    ruw = {}
+  }
+  const uit: Record<string, string> = {}
+  if (ruw && typeof ruw === 'object' && !Array.isArray(ruw)) for (const [k, x] of Object.entries(ruw)) if (typeof x === 'string' && x.trim()) uit[k] = x
+  return uit
+}
+
+export const isStatus = (v: unknown): v is Status => (STATUSSEN as readonly unknown[]).includes(v)
+
+/** Formulieren die passen bij een leeftijd en (eventueel) een keeper */
+export function formulierenVoor(formulieren: Formulier[], leeftijdCode: string, keeper?: boolean): Formulier[] {
+  return formulieren.filter(
+    (f) =>
+      f.actief &&
+      (f.leeftijden.length === 0 || f.leeftijden.includes(leeftijdCode)) &&
+      (keeper === undefined || f.doelgroep === 'alle' || (f.doelgroep === 'keepers') === keeper),
+  )
+}
+
+const gem = (x: number[]) => (x.length ? Math.round((x.reduce((a, b) => a + b, 0) / x.length) * 10) / 10 : null)
+
+/** Gemiddelde per rubriek en in totaal (enkel ingevulde criteria) */
+export function gemiddelden(f: Pick<Formulier, 'criteria'>, scores: Record<string, number>) {
+  const per: Partial<Record<Rubriek, number>> = {}
+  for (const r of RUBRIEKEN) {
+    const g = gem(f.criteria.filter((c) => c.rubriek === r && scores[c.id]).map((c) => scores[c.id]))
+    if (g !== null) per[r] = g
+  }
+  return { per, totaal: gem(f.criteria.filter((c) => scores[c.id]).map((c) => scores[c.id])) }
+}
+
+/** Hoeveel criteria zijn ingevuld */
+export const ingevuld = (f: Pick<Formulier, 'criteria'>, scores: Record<string, number>) => f.criteria.filter((c) => scores[c.id]).length
+
+/** Verschil per criterium met een vorige evaluatie (zelfde criterium-id) */
+export function trend(nu: Record<string, number>, vorige: Record<string, number> | undefined): Record<string, number> {
+  const uit: Record<string, number> = {}
+  if (!vorige) return uit
+  for (const [k, v] of Object.entries(nu)) if (vorige[k]) uit[k] = v - vorige[k]
+  return uit
+}
+
+/** Vorige evaluatie van dezelfde speler (goedgekeurd of gepubliceerd, eerder dan deze) */
+export function vorigeEvaluatie(alle: Evaluatie[], e: Pick<Evaluatie, 'id' | 'persoonId' | 'datum'>): Evaluatie | undefined {
+  return alle
+    .filter((x) => x.id !== e.id && x.persoonId === e.persoonId && (x.status === 'goedgekeurd' || x.status === 'gepubliceerd') && x.datum <= e.datum)
+    .sort((a, b) => b.datum.localeCompare(a.datum))[0]
+}
+
+// ------------------------------------------------------------- rechten
+
+export type EvalRecht = {
+  /** Recht op het team van de evaluatie */
+  heeft: (h: 'B' | 'A' | 'W' | 'G' | 'P') => boolean
+  email: string
+}
+export type EvalActie = 'bewerken' | 'indienen' | 'goedkeuren' | 'terugsturen' | 'publiceren' | 'verwijderen'
+
+const eigen = (e: Pick<Evaluatie, 'door'>, r: EvalRecht) => !e.door || e.door.toLowerCase() === r.email.toLowerCase()
+
+/** Mag de gebruiker de evaluatie zien? Zonder bekijkrecht enkel de eigen evaluaties. */
+export function magZien(e: Pick<Evaluatie, 'door'>, r: EvalRecht): boolean {
+  return r.heeft('B') ? true : (r.heeft('A') || r.heeft('W')) && eigen(e, r)
+}
+
+/**
+ * Wat mag de gebruiker met een evaluatie in deze status?
+ * - concept: de opsteller (met aanmaakrecht) of wie mag wijzigen, bewerkt en dient in
+ * - ingediend: wie mag goedkeuren, bewerkt, keurt goed of stuurt terug
+ * - goedgekeurd: wie mag publiceren, publiceert; wie mag goedkeuren, stuurt terug
+ * - gepubliceerd: wie mag goedkeuren, stuurt terug (bv. om te corrigeren)
+ */
+export function mag(e: Pick<Evaluatie, 'status' | 'door'>, actie: EvalActie, r: EvalRecht): boolean {
+  if (!magZien(e, r)) return false
+  const opsteller = (r.heeft('A') && eigen(e, r)) || r.heeft('W')
+  switch (actie) {
+    case 'bewerken':
+      return (e.status === 'concept' && opsteller) || (e.status === 'ingediend' && r.heeft('G'))
+    case 'indienen':
+      return e.status === 'concept' && opsteller
+    case 'goedkeuren':
+      return e.status === 'ingediend' && r.heeft('G')
+    case 'terugsturen':
+      return e.status !== 'concept' && r.heeft('G')
+    case 'publiceren':
+      return e.status === 'goedgekeurd' && r.heeft('P')
+    case 'verwijderen':
+      return e.status === 'concept' && opsteller
+  }
+}
+
+// ------------------------------------------------- standaardformulieren
+
+/** Voorstel van formulieren om mee te starten (eigen tekst, aanpasbaar door de TVJO) */
+export function standaardFormulieren(): Omit<Formulier, 'id' | 'door'>[] {
+  const c = (rubriek: Rubriek, titel: string, uitleg = '') => ({ rubriek, titel, uitleg })
+  const veld = (jong: boolean) => [
+    c('techniek', 'Balcontrole en aanname', 'Bal dicht bij zich houden, aanname in de looprichting.'),
+    c('techniek', 'Passing', jong ? 'Korte pass met de binnenkant voet, beide voeten.' : 'Korte en lange pass, ritme en precisie.'),
+    c('techniek', 'Dribbel en 1 tegen 1', ''),
+    c('techniek', 'Afwerking', ''),
+    c('inzicht', 'Aanspeelbaar zijn bij balbezit', 'Vrijlopen, afstand en hoek tot de balbezitter.'),
+    c('inzicht', 'Reageren bij balverlies', 'Meteen omschakelen en druk zetten.'),
+    ...(jong ? [] : [c('inzicht', 'Positie en taken in de ploeg', 'Weet wat de ploeg van zijn positie verwacht.')]),
+    c('fysiek', 'Snelheid en wendbaarheid', ''),
+    c('fysiek', 'Coördinatie', ''),
+    c('mentaal', 'Inzet en werkhouding', ''),
+    c('mentaal', 'Omgaan met fouten', ''),
+    c('mentaal', 'Communicatie en teamspirit', ''),
+  ]
+  const nummer = (lijst: Omit<Criterium, 'id'>[]) => lijst.map((x, i) => ({ ...x, id: `c${i + 1}` }))
+  return [
+    { naam: 'Spelersevaluatie U8-U13', leeftijden: ['U8', 'U9', 'U10', 'U11', 'U12', 'U13'], doelgroep: 'veldspelers', schaal: STANDAARD_SCHAAL, criteria: nummer(veld(true)), actief: true },
+    { naam: 'Spelersevaluatie U14-U21', leeftijden: ['U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'U21'], doelgroep: 'veldspelers', schaal: STANDAARD_SCHAAL, criteria: nummer(veld(false)), actief: true },
+    {
+      naam: 'Keeperevaluatie',
+      leeftijden: [],
+      doelgroep: 'keepers',
+      schaal: STANDAARD_SCHAAL,
+      criteria: nummer([
+        c('keeper', 'Basishouding en vangtechniek'),
+        c('keeper', 'Duiken en vallen'),
+        c('keeper', 'Positie in het doel'),
+        c('keeper', 'Uitkomen en hoge ballen'),
+        c('keeper', 'Opbouw met de voet'),
+        c('fysiek', 'Reactiesnelheid'),
+        c('mentaal', 'Coachen van de verdediging'),
+        c('mentaal', 'Omgaan met fouten'),
+      ]),
+      actief: true,
+    },
+  ]
+}

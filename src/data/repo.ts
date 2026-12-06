@@ -6,6 +6,7 @@ import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
+import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
@@ -202,6 +203,32 @@ export const map = {
     evaluatie: s(i.Evaluatie),
     door: s(i.Door),
     leerdoelIds: leesLijst(i.LeerdoelIds),
+  }),
+  evaluatieformulier: (i: Item): Formulier => ({
+    id: i.id,
+    naam: s(i.Title),
+    leeftijden: s(i.Leeftijden).split(',').map((x) => x.trim()).filter(Boolean),
+    doelgroep: (['alle', 'veldspelers', 'keepers'] as const).includes(s(i.Doelgroep) as Doelgroep) ? (s(i.Doelgroep) as Doelgroep) : 'alle',
+    schaal: leesSchaal(i.Schaal),
+    criteria: leesCriteria(i.Criteria),
+    actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
+    door: s(i.Door),
+  }),
+  evaluatie: (i: Item): Evaluatie => ({
+    id: i.id,
+    persoonId: s(i.PersoonId),
+    teamId: s(i.TeamId),
+    formulierId: s(i.FormulierId),
+    periode: s(i.Title),
+    datum: s(i.Datum),
+    scores: leesScores(i.Scores),
+    opmerkingen: leesTeksten(i.Opmerkingen),
+    sterktes: s(i.Sterktes),
+    werkpunten: s(i.Werkpunten),
+    status: isStatus(i.Status) ? i.Status : 'concept',
+    door: s(i.Door),
+    goedgekeurdDoor: s(i.GoedgekeurdDoor),
+    feedback: s(i.Feedback),
   }),
   wedstrijdfiche: (i: Item): Fiche => ({
     id: i.id,

@@ -199,6 +199,40 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  evaluatieformulieren: {
+    naam: 'RO_Evaluatieformulieren',
+    site: 'hoofd',
+    omschrijving: 'Evaluatieformulieren met criteria en schaal (Title = naam)',
+    kolommen: {
+      Leeftijden: 'tekst', // komma-gescheiden codes; leeg = alle
+      Doelgroep: 'tekst', // alle | veldspelers | keepers
+      Schaal: 'lang', // JSON { max, labels }
+      Criteria: 'lang', // JSON [{ id, rubriek, titel, uitleg }]
+      Actief: 'janee',
+      Door: 'tekst',
+    },
+    later: true,
+  },
+  evaluaties: {
+    naam: 'RO_Evaluaties',
+    site: 'hoofd',
+    omschrijving: 'Evaluaties van spelers (Title = periode): scores, sterktes, werkpunten en status',
+    kolommen: {
+      PersoonId: 'tekst',
+      TeamId: 'tekst',
+      FormulierId: 'tekst',
+      Datum: 'tekst',
+      Scores: 'lang', // JSON criteriumId -> score
+      Opmerkingen: 'lang', // JSON criteriumId -> tekst
+      Sterktes: 'lang',
+      Werkpunten: 'lang',
+      Status: 'tekst', // concept | ingediend | goedgekeurd | gepubliceerd
+      Door: 'tekst',
+      GoedgekeurdDoor: 'tekst',
+      Feedback: 'lang',
+    },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

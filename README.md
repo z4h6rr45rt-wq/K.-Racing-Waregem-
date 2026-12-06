@@ -21,6 +21,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool en animaties (afspelen, video, delen), voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Opleidingsplan en leerlijnen** (fase 2): leerlijn per thema en leeftijd, jaarplan per leeftijd met focus per periode (Basics, Teamtactics...), gekoppeld aan de trainingsfiche | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Wedstrijdmanagement** (fase 3): wedstrijdfiche per wedstrijd met selectie, opstelling op het veld, uitslag, verloop (doelpunten, wissels, kaarten), verslag en speelminuten per speler over het seizoen | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Evaluaties** (fase 3): spelers evalueren met clubformulieren (criteria per rubriek, eigen schaal), verloop concept → ingediend → goedgekeurd → gepubliceerd, vergelijking met de vorige evaluatie, formulieren beheren | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -241,6 +242,16 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - **Op de trainingsfiche** kiest de trainer per onderdeel leerdoelen uit de leerlijn van zijn leeftijd (nieuwe leerdoelen staan aangeduid). Ze staan samen met de focus van het jaarplan op de fiche en in de PDF.
 - Inhoud van de eigen sportieve jaarplannen (periodes) wordt per periode en onderdeel ingevoerd in het jaarplan.
 - De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
+
+## Evaluaties (fase 3)
+
+- **Overzicht per team**: elke speler met de laatste evaluatie, de status en het gemiddelde. Met *Evalueren* start een nieuwe evaluatie.
+- **Evaluatie invullen**: per criterium een score op de schaal van het formulier (tik op het getal), met een optionele opmerking, en daarna sterktes en werkpunten. Bij elk criterium staat of de speler beter of minder scoort dan bij de vorige goedgekeurde evaluatie.
+- **Verloop**: *concept* → *ingediend* (wacht op goedkeuring) → *goedgekeurd* → *gepubliceerd*. Wie mag goedkeuren, kan een evaluatie met een opmerking terugsturen naar concept. *Gepubliceerd* betekent klaar om met speler en ouders te bespreken; spelers en ouders hebben nog geen eigen toegang.
+- **Rechten** (startvoorstel uit de blauwdruk, aanpasbaar): TVJO maakt formulieren, keurt goed en publiceert; sportief coördinator keurt goed en publiceert voor zijn teams; hoofdtrainer vult in en dient in; assistent-, keepers- en fysieke trainer maken een concept en zien enkel hun eigen evaluaties; clubadministrator en bestuur bekijken.
+- **Formulieren** (Evaluaties → Formulieren, voor de TVJO): naam, leeftijden, voor veldspelers of keepers, de schaal (1 tot 3, 4, 5 of 10 met eigen labels) en de criteria per rubriek (techniek, spelinzicht, fysiek, mentaal, keeper). Zijn er nog geen formulieren, dan voegt *Standaardformulieren toevoegen* drie voorstellen toe (U8-U13, U14-U21 en keepers). Bestaande criteria houden hun code, zodat de vergelijking met vroegere evaluaties blijft kloppen.
+- In het **spelersdossier** staan de evaluaties die u mag zien.
+- Gegevens: `RO_Evaluatieformulieren.json` en `RO_Evaluaties.json` (worden aangemaakt bij het eerste gebruik).
 
 ## Huisstijl en gsm
 

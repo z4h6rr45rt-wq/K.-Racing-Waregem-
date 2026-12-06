@@ -59,3 +59,8 @@ E57;Uitslag, verloop (doelpunten, assists, wissels, kaarten) en verslag;gebruike
 E58;Speelminuten per wedstrijd en per speler over het seizoen, met doorlopende wissels;gebruiker;Wedstrijdmanagement;3;getest;wedstrijden.test.ts, e2e wedstrijdmanagement
 E59;Teamafgevaardigde mag de wedstrijdfiche van het eigen team invullen;gebruiker;Wedstrijdmanagement;3;getest (demo);startgegevens.ts, e2e wedstrijdmanagement
 E60;Standaardrechten zetten bij het inschakelen van een module van een latere fase;gebruiker;Administration Center;3;getest (demo);Modules.tsx, e2e super administrator
+E61;Speler evalueren met een clubformulier: score per criterium, opmerkingen, sterktes en werkpunten;blauwdruk 3 en 5;Evaluaties;3;getest;evaluaties.test.ts, e2e evaluaties
+E62;Verloop concept, ingediend, goedgekeurd, gepubliceerd met terugsturen;blauwdruk 5 en 6;Evaluaties;3;getest;evaluaties.test.ts, e2e evaluaties
+E63;Assistent-trainer maakt concepten en ziet enkel de eigen evaluaties;blauwdruk 6;Evaluaties;3;getest;evaluaties.test.ts, e2e evaluaties
+E64;Evaluatieformulieren beheren per leeftijd en doelgroep, met eigen schaal;blauwdruk 5 en 7;Evaluaties;3;getest;e2e evaluaties
+E65;Vergelijking met de vorige evaluatie per criterium en evaluaties in het spelersdossier;voorstel;Evaluaties;3;getest;evaluaties.test.ts

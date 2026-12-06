@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
 import { leesDatum } from '../data/importcontrole'
+import { magZien as magEvalZien } from '../data/evaluaties'
+import { StatusBadge } from './evaluaties/Evaluaties'
 import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
 type Rij = {
@@ -280,19 +282,25 @@ export function SpelerDetail() {
   const s = useSessie()
   const actie = useActie()
   const { data, fout, herlaad } = useLaden(async () => {
-    const [ps, st, bs] = await Promise.all([
+    const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
+    const [ps, st, bs, ev] = await Promise.all([
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
+      evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
     ])
     const persoon = ps.find((p) => p.id === id) ?? null
     const historiek = st.filter((x) => x.persoonId === id).sort((a, b) => b.van.localeCompare(a.van))
-    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null }
+    // Evaluaties die de gebruiker mag zien (assistenten: enkel de eigen)
+    const evaluaties = ev
+      .filter((e) => e.persoonId === id && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
+      .sort((a, b) => b.datum.localeCompare(a.datum))
+    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null, evaluaties }
   }, [s, id])
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { persoon, historiek, beschikbaarheid } = data
+  const { persoon, historiek, beschikbaarheid, evaluaties } = data
   // Zichtbaar als de gebruiker een team van deze speler mag zien (of clubbreed)
   const teamIds = historiek.map((h) => h.teamId)
   const magZien = s.heeft('spelers', 'B') || s.heeft('clubadministratie') || teamIds.some((t) => s.heeft('spelers', 'B', t))
@@ -365,6 +373,19 @@ export function SpelerDetail() {
               </li>
             ))}
           </ul>
+          {evaluaties.length > 0 && (
+            <>
+              <h2 className="mb-2 mt-6 font-semibold">Evaluaties</h2>
+              <ul className="space-y-1 text-sm" aria-label="Evaluaties van de speler">
+                {evaluaties.map((e) => (
+                  <li key={e.id} className="flex items-center justify-between gap-2">
+                    <Link to={`/evaluaties/${e.id}`} className="hover:text-rood">{e.periode}</Link>
+                    <span className="flex items-center gap-2 text-gedempt">{datumNl(e.datum)} <StatusBadge status={e.status} /></span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {s.heeftErgens('medisch') && (
             <Link to={`/medisch?speler=${persoon.id}`} className="mt-5 inline-block text-sm font-medium text-rood hover:underline">
               Medisch dossier openen

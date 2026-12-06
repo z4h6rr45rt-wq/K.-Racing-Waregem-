@@ -12,6 +12,7 @@ import { Spelers, SpelerDetail } from './paginas/Spelers'
 import { Medisch } from './paginas/Medisch'
 import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
+import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -34,6 +35,7 @@ export function App() {
     training: { naar: '/training', ok: s.heeftErgens('training') },
     opleidingsplan: { naar: '/opleiding', ok: s.heeftErgens('opleidingsplan') },
     wedstrijden: { naar: '/wedstrijden', ok: s.heeftErgens('wedstrijden') },
+    evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
@@ -169,6 +171,10 @@ export function App() {
             <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
             <Route path="/training/:id" element={<TrainingDetail />} />
             <Route path="/training/:id/veld" element={<TrainingVeld />} />
+            <Route path="/evaluaties" element={<Evaluaties />} />
+            <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />
+            <Route path="/evaluaties/formulieren/:id" element={<FormulierDetail />} />
+            <Route path="/evaluaties/:id" element={<EvaluatieDetail />} />
             <Route path="/wedstrijden" element={<Wedstrijden />} />
             <Route path="/wedstrijden/:id" element={<WedstrijdDetail />} />
             <Route path="/opleiding" element={<Leerlijnen />} />

@@ -139,10 +139,10 @@ try {
   ok('rechtenmatrix opgeslagen')
 
   await page.getByRole('link', { name: 'Modules' }).click()
-  await page.getByRole('row', { name: /Evaluaties/ }).getByRole('button', { name: 'Inschakelen' }).click()
-  await page.getByText('Evaluaties ingeschakeld').waitFor()
-  await page.getByRole('row', { name: /Evaluaties/ }).getByRole('button', { name: 'Uitschakelen' }).click()
-  await page.getByText('Evaluaties uitgeschakeld').waitFor()
+  await page.getByRole('row', { name: /IOP/ }).getByRole('button', { name: 'Inschakelen' }).click()
+  await page.getByText('IOP ingeschakeld').waitFor()
+  await page.getByRole('row', { name: /IOP/ }).getByRole('button', { name: 'Uitschakelen' }).click()
+  await page.getByText('IOP uitgeschakeld').waitFor()
   ok('module in- en uitgeschakeld')
   // Rol zonder rechten voor een module krijgt de standaardrechten bij het inschakelen
   await page.getByRole('link', { name: 'Rollen en rechten' }).click()
@@ -560,6 +560,56 @@ try {
     'medisch team bekijkt de wedstrijdfiche zonder te kunnen wijzigen',
   )
   ok('wedstrijdmanagement')
+
+  console.log('Evaluaties')
+  await alsDemo('Kris Trainer')
+  await nav('Evaluaties').click()
+  await page.getByRole('heading', { name: 'Evaluaties' }).waitFor()
+  await page.getByRole('button', { name: /Evalueren: Thibo/ }).click()
+  await page.getByLabel('Periode').fill('Winterevaluatie (test)')
+  await page.getByRole('radiogroup', { name: 'Passing' }).getByRole('radio', { name: /^3:/ }).click()
+  await page.getByRole('radiogroup', { name: 'Inzet en werkhouding' }).getByRole('radio', { name: /^4:/ }).click()
+  await page.getByLabel('Sterktes').fill('Werkt hard (test)')
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click()
+  await page.getByText('Evaluatie opgeslagen.').waitFor()
+  await page.getByRole('button', { name: 'Indienen ter goedkeuring' }).click()
+  await page.getByText('Evaluatie ingediend ter goedkeuring.').waitFor()
+  check(await page.getByRole('radiogroup', { name: 'Passing' }).getByRole('radio', { name: /^3:/ }).isDisabled(), 'trainer dient evaluatie in, daarna niet meer te wijzigen')
+  const evalUrl = page.url()
+
+  await alsDemo('Joke Assistent')
+  await nav('Evaluaties').click()
+  await page.getByRole('table', { name: 'Evaluaties per speler' }).waitFor()
+  check(
+    !(await page.getByRole('link', { name: /Evaluatie .* van Kobe/ }).count()) && (await page.getByRole('link', { name: /Evaluatie Winterevaluatie van Mats/ }).count()) === 1 && !(await page.getByRole('button', { name: /Te keuren/ }).count()),
+    'assistent ziet enkel de eigen evaluaties',
+  )
+
+  await alsDemo('Tom Opleiding')
+  await nav('Evaluaties').click()
+  await page.getByRole('button', { name: /Te keuren \(2\)/ }).click()
+  await page.getByRole('link', { name: /Thibo/ }).click()
+  await page.getByRole('button', { name: 'Goedkeuren' }).click()
+  await page.getByText('Evaluatie goedgekeurd.').waitFor()
+  await page.getByRole('button', { name: 'Publiceren' }).click()
+  await page.getByText('Evaluatie gepubliceerd.').waitFor()
+  ok('TVJO keurt goed en publiceert')
+  await page.getByRole('link', { name: '← Evaluaties' }).click()
+  await page.getByRole('button', { name: 'Formulieren' }).click()
+  await page.getByRole('link', { name: 'Spelersevaluatie U8-U13' }).click()
+  await page.getByRole('button', { name: 'Criterium toevoegen' }).click()
+  await page.getByLabel('Criterium 12 titel').fill('Kopspel (test)')
+  await page.getByRole('button', { name: 'Formulier opslaan' }).click()
+  await page.getByText('Formulier opgeslagen.').waitFor()
+  ok('TVJO past een evaluatieformulier aan')
+
+  await alsDemo('Lien Secretaris')
+  await page.goto(evalUrl)
+  await page.getByText('gepubliceerd', { exact: true }).first().waitFor()
+  check(
+    !(await page.getByRole('button', { name: /Opslaan|Goedkeuren|Indienen|Terugsturen/ }).count()) && (await page.getByText('Kopspel (test)').count()) === 1,
+    'clubadministrator ziet de evaluatie alleen-lezen, met het nieuwe criterium',
+  )
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: join(map, 'gsm.png') })

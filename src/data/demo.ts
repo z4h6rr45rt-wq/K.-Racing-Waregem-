@@ -1,6 +1,7 @@
 import type { Item } from './schema'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import { plusDagen, weekStart } from './planning'
+import { standaardFormulieren } from './evaluaties'
 
 // FICTIEVE gegevens voor de demomodus (bewaard in de browser).
 
@@ -23,7 +24,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -410,7 +411,33 @@ export function demoStartgegevens(): Record<string, Item[]> {
     }),
   ]
 
+  // Evaluaties (fictief): standaardformulieren, gepubliceerde tussentijdse evaluaties van U12 A,
+  // een winterevaluatie die wacht op goedkeuring en een concept van de assistent
+  const evaluatieformulieren = standaardFormulieren().map((f) =>
+    nieuw({ Title: f.naam, Leeftijden: f.leeftijden.join(','), Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(f.criteria), Actief: f.actief, Door: door }),
+  )
+  const formVeld = evaluatieformulieren[0]
+  const formKeeper = evaluatieformulieren[2]
+  const criteriaVan = (f: Item) => JSON.parse(String(f.Criteria)) as { id: string }[]
+  const evaluatie = (spelerNr: number, periode: string, datum: string, status: string, van: string, plus = 0) => {
+    const f = spelerNr === 0 ? formKeeper : formVeld
+    const scores = Object.fromEntries(criteriaVan(f).map((c, k) => [c.id, Math.min(4, ((spelerNr * 7 + k * 5) % 3) + 2 + (k % 4 === 0 ? plus : 0))]))
+    return nieuw({
+      Title: periode, PersoonId: u12aSpelers[spelerNr], TeamId: teamId('U12 A'), FormulierId: f.id, Datum: datum, Scores: JSON.stringify(scores), Opmerkingen: '{}',
+      Sterktes: spelerNr % 2 ? 'Durft de bal te vragen, goede inzet.' : 'Rustig aan de bal, ziet de vrije medespeler.',
+      Werkpunten: spelerNr % 2 ? 'Aanname met de verste voet.' : 'Meer communiceren bij balverlies.',
+      Status: status, Door: van, GoedgekeurdDoor: status === 'gepubliceerd' || status === 'goedgekeurd' ? door : '', Feedback: '',
+    })
+  }
+  const evaluaties = [
+    ...[0, 2, 3, 4, 5, 6].map((nr) => evaluatie(nr, 'Tussentijds oktober', '2026-10-20', 'gepubliceerd', 'trainer.u12a@racone.test')),
+    evaluatie(2, 'Winterevaluatie', plusDagen(maandag, -3), 'ingediend', 'trainer.u12a@racone.test', 1),
+    evaluatie(4, 'Winterevaluatie', plusDagen(maandag, -2), 'concept', 'assistent.u12a@racone.test', 1),
+  ]
+
   return {
+    evaluatieformulieren,
+    evaluaties,
     modules,
     leerdoelen,
     jaarplannen,
