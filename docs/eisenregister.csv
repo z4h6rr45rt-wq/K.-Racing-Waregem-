@@ -89,3 +89,7 @@ E87;Revalidatie in fasen (terugkeer naar spel) die de beschikbaarheid bepalen;bl
 E88;Functionele beperking voor de trainer zonder diagnose, zichtbaar in dossier en aanwezigheden;blauwdruk 6;Medisch;4;getest;medisch.test.ts, e2e medisch
 E89;Verloopnotities en documentlinks (enkel https) naar de afgeschermde map;blauwdruk 5;Medisch;4;getest;medisch.test.ts, e2e medisch
 E90;Blessurecijfers per lichaamsdeel, ontstaan en soort voor preventie;voorstel;Medisch;4;getest;medisch.test.ts, e2e medisch
+E91;Opname uit VEO koppelen aan een wedstrijd of training (enkel link, geen beelden in de app);vraag club (VEO);Video;5;getest;video.test.ts, e2e video
+E92;Momenten markeren met tijd, tag, spelers, notitie en clip-link;voorstel;Video;5;getest;video.test.ts, e2e video
+E93;Doelpunten en kaarten uit de wedstrijdfiche als momenten overnemen;voorstel;Video;5;getest;video.test.ts, e2e video
+E94;Videomomenten per speler in het spelersdossier;voorstel;Video;5;getest;e2e video

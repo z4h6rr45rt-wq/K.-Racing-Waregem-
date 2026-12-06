@@ -27,7 +27,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -583,7 +583,23 @@ export function demoStartgegevens(): Record<string, Item[]> {
     medisch({ Title: 'Verstuikte enkel (fictief)', PersoonId: ander('U14 A', 5), Start: '2026-09-27', VerwachtHerstel: '2026-10-20', Status: 'hersteld', Fase: 5, Hersteld: '2026-10-22', Context: 'wedstrijd', Lichaamsdeel: 'enkel', Fasen: '[]' }),
   ]
 
+  // Video (fictief): VEO-opname van de gespeelde wedstrijd van U12 A met enkele gemarkeerde momenten.
+  // De link is een voorbeeld; in het echt plakt de staf de link uit VEO.
+  const mom = (id: string, tijd: number, tag: string, spelers: string[], notitie: string, bron = '') => ({ id, tijd, tag, spelers, notitie, clip: '', bron, door: 'trainer.u12a@racone.test' })
+  const video = [
+    nieuw({
+      Title: gespeeld.Title, ActiviteitId: gespeeld.id, TeamId: u12a, Datum: gespeeld.Datum, Url: 'https://app.veo.co/matches/voorbeeld-fictief', Aftrap: 95, TweedeHelft: 2280, Door: 'trainer.u12a@racone.test',
+      Momenten: JSON.stringify([
+        mom('m1', 95 + 6 * 60 + 40, 'pressing', [u12[7], u12[8]], 'Goed samen druk zetten op de centrale verdediger.'),
+        mom('m2', 95 + 11 * 60 + 10, 'doelpunt', [u12[7], u12[5]], 'Doelpunt (minuut 12)', 'fiche:0'),
+        mom('m3', 2280 + 3 * 60 + 25, 'balverlies', [u12[4]], 'Bal verloren in de opbouw; daarna niet snel genoeg omgeschakeld.'),
+        mom('m4', 2280 + 9 * 60 + 5, 'opbouw', [u12[0], u12[4], u12[5]], 'Mooie opbouw van achteruit via de keeper.'),
+      ]),
+    }),
+  ]
+
   return {
+    video,
     rekruteringsstappen,
     rekrutering,
     scoutspelers,

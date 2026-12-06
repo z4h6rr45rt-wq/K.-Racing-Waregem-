@@ -26,6 +26,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Performance en fysieke testing** (fase 4): testcatalogus, testmomenten per team met meerdere pogingen, progressie en rang binnen de eigen leeftijdsgroep, trainingsbelasting via sessie-RPE met signaal bij een sprong | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Scouting** (fase 5): externe spelers volgen, opdrachten toewijzen, snelverslag op de gsm, profiel uit de verslagen van alle scouts, shortlist per leeftijd en positie, opschonen na de bewaartermijn | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Rekrutering en transfers** (fase 5): pijplijn met instelbare stappen voor nieuwe spelers en vertrekkers, akkoord van de coördinator, opvolging met volgende actie en tijdlijn, contact enkel met toestemming, aansluiten in Spelersbeheer | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Video en wedstrijdanalyse** (fase 5): opnames uit VEO koppelen aan wedstrijden en trainingen, momenten markeren met tag en spelers, doelpunten en kaarten uit de wedstrijdfiche overnemen, videomomenten in het spelersdossier | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -313,6 +314,18 @@ Opgezet om snel te werken langs het veld, met de manier van werken van gangbare 
 - **Registratie**: soort (blessure, overbelasting, ziekte), ontstaan (training, wedstrijd, buiten de club) en lichaamsdeel; **verloop** als notities met datum; **documenten** als link naar de afgeschermde map Medisch (enkel https), zodat attesten nooit in de gewone map komen.
 - **Cijfers** per seizoen en team: per lichaamsdeel, ontstaan en soort, met het gemiddeld aantal dagen afwezig. Bedoeld voor preventie; enkel voor het medisch team.
 - Elke inzage van een dossier wordt gelogd. Bestaande registraties zonder fase krijgen automatisch een fase volgens hun status.
+
+## Video en wedstrijdanalyse (fase 5)
+
+De club filmt met **VEO**. De beelden blijven bij VEO: staf en spelers kijken met hun **eigen VEO-account**. RAC ONE bewaart geen beelden, enkel per opname de link, het tijdstip van de aftrap en de momenten die de staf markeert.
+
+- **Opname koppelen**: in de lijst van gespeelde wedstrijden (of trainingen) van de laatste tien weken plak je de link uit VEO. Enkel https-links worden aanvaard; een link op veo.co krijgt de knop *Openen in VEO*.
+- **Momenten markeren**: tijd in de opname (zoals VEO die toont, bv. 23:15), een tag (doelpunt, kans, balverlies, pressing, omschakeling, standaardfase, goed voorbeeld, werkpunt, ...), de betrokken spelers, een notitie en eventueel de link naar een clip die in VEO gemaakt werd.
+- **Uit de wedstrijdfiche**: met het tijdstip van de aftrap en van de start van de tweede helft zet de app de doelpunten en kaarten uit de wedstrijdfiche als momenten op het juiste moment (wissels niet, nooit dubbel).
+- **Terugvinden**: filter per tag en per speler; in het spelersdossier staat de kaart *Videomomenten*; per team een telling per tag.
+- **Geen sprong naar het tijdstip**: we gaan er niet van uit dat een VEO-link naar een tijdstip kan springen. De app toont *in VEO naar mm:ss*, of de clip-link als die gemaakt werd.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO alles; sportief coördinator en hoofdtrainer bekijken, invoeren, wijzigen en verwijderen; assistent-trainer en keeperstrainer bekijken, invoeren en wijzigen; jeugdcoördinator en fysieke trainer bekijken. Trainers enkel voor hun eigen team.
+- Gegevens in `Gegevens/RO_Video.json`. In de demo is de VEO-link fictief.
 
 ## Huisstijl en gsm
 

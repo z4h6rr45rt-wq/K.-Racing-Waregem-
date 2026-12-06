@@ -17,6 +17,7 @@ import { IopDetail, Iops } from './paginas/iop/Iop'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
 import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
+import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -43,6 +44,7 @@ export function App() {
     performance: { naar: '/performance', ok: s.heeftErgens('performance') },
     scouting: { naar: '/scouting', ok: s.heeftErgens('scouting') },
     rekrutering: { naar: '/rekrutering', ok: s.heeftErgens('rekrutering') },
+    video: { naar: '/video', ok: s.heeftErgens('video') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -190,6 +192,8 @@ export function App() {
             <Route path="/scouting/speler/:id" element={<ScoutDossier />} />
             <Route path="/rekrutering" element={<Rekrutering />} />
             <Route path="/rekrutering/:id" element={<RekruteringDossier />} />
+            <Route path="/video" element={<Video />} />
+            <Route path="/video/:id" element={<VideoAnalyse />} />
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />

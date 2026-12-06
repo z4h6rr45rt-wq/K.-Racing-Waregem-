@@ -288,6 +288,13 @@ export const LIJSTEN = {
     kolommen: { Datum: 'tekst', Plaats: 'tekst', Leeftijd: 'tekst', Scout: 'tekst', SpelerIds: 'tekst', Uitleg: 'lang', Status: 'tekst', Door: 'tekst' },
     later: true,
   },
+  video: {
+    naam: 'RO_Video',
+    site: 'hoofd',
+    omschrijving: 'Opnames (de beelden zelf blijven bij VEO): link, aftrap en momenten (Momenten = JSON; tijden in seconden)',
+    kolommen: { ActiviteitId: 'tekst', TeamId: 'tekst', Datum: 'tekst', Url: 'tekst', Aftrap: 'getal', TweedeHelft: 'getal', Momenten: 'lang', Door: 'tekst' },
+    later: true,
+  },
   rekruteringsstappen: {
     naam: 'RO_Rekruteringsstappen',
     site: 'hoofd',

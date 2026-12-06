@@ -5,6 +5,7 @@ import { map, volledigeNaam, type Persoon } from '../data/repo'
 import { leesDatum } from '../data/importcontrole'
 import { magZien as magEvalZien } from '../data/evaluaties'
 import { StatusBadge } from './evaluaties/Evaluaties'
+import { VideoMomentenSpeler } from './video/Video'
 import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
 type Rij = {
@@ -407,6 +408,7 @@ export function SpelerDetail() {
           )}
         </Kaart>
       </div>
+      {s.heeftErgens('video') && <VideoMomentenSpeler persoonId={persoon.id} />}
     </>
   )
 }

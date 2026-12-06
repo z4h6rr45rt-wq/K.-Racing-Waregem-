@@ -7,6 +7,7 @@ import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
+import { leesMomenten, type Opname } from './video'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
@@ -289,6 +290,18 @@ export const map = {
     sterktes: s(i.Sterktes),
     werkpunten: s(i.Werkpunten),
     advies: leesAdvies(i.Advies),
+    door: s(i.Door),
+  }),
+  opname: (i: Item): Opname => ({
+    id: i.id,
+    titel: s(i.Title),
+    activiteitId: s(i.ActiviteitId),
+    teamId: s(i.TeamId),
+    datum: s(i.Datum),
+    url: s(i.Url),
+    aftrap: n(i.Aftrap),
+    tweedeHelft: n(i.TweedeHelft),
+    momenten: leesMomenten(i.Momenten),
     door: s(i.Door),
   }),
   rekruteringsstap: (i: Item): Stap => ({
