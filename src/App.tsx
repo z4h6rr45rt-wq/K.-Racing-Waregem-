@@ -15,6 +15,7 @@ import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
+import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -39,6 +40,7 @@ export function App() {
     wedstrijden: { naar: '/wedstrijden', ok: s.heeftErgens('wedstrijden') },
     iop: { naar: '/iop', ok: s.heeftErgens('iop') },
     performance: { naar: '/performance', ok: s.heeftErgens('performance') },
+    scouting: { naar: '/scouting', ok: s.heeftErgens('scouting') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -100,6 +102,8 @@ export function App() {
   const tabs = [
     { naar: '/', naam: 'Vandaag', icoon: 'vandaag' as const, ok: true },
     { naar: '/planning', naam: 'Kalender', icoon: 'kalender' as const, ok: actief.some((m) => m.code === 'planning') },
+    // scouts zonder trainingsmodule: scouting rechtstreeks in de balk
+    { naar: '/scouting', naam: 'Scouting', icoon: 'scouting' as const, ok: actief.some((m) => m.code === 'scouting') && !actief.some((m) => m.code === 'training') },
     { naar: '/training', naam: 'Trainingen', icoon: 'training' as const, ok: actief.some((m) => m.code === 'training') },
     { naar: '/training/oefeningen', naam: 'Oefeningen', icoon: 'oefeningen' as const, ok: actief.some((m) => m.code === 'training') },
     { naar: '/spelers', naam: 'Spelers', icoon: 'spelers' as const, ok: actief.some((m) => m.code === 'spelers') },
@@ -178,6 +182,9 @@ export function App() {
             <Route path="/performance" element={<Performance />} />
             <Route path="/performance/test/:id" element={<TestmomentDetail />} />
             <Route path="/performance/speler/:teamId/:persoonId" element={<SpelerPerformance />} />
+            <Route path="/scouting" element={<Scouting />} />
+            <Route path="/scouting/verslag" element={<Snelverslag />} />
+            <Route path="/scouting/speler/:id" element={<ScoutDossier />} />
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />

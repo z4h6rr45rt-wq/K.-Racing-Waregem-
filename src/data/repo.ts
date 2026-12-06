@@ -7,6 +7,7 @@ import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
+import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
@@ -257,6 +258,42 @@ export const map = {
     duur: n(i.Duur) ?? 0,
     activiteitId: s(i.ActiviteitId),
     waarden: leesWaarden(i.Waarden),
+    door: s(i.Door),
+  }),
+  scoutspeler: (i: Item): ExterneSpeler => ({
+    id: i.id,
+    naam: s(i.Title),
+    geboortejaar: leesGeboortejaar(i.Geboortejaar),
+    club: s(i.Club),
+    positie: s(i.Positie),
+    voet: leesVoet(i.Voet),
+    status: leesSpelerStatus(i.Status),
+    notitie: s(i.Notitie),
+    door: s(i.Door),
+    aangemaakt: s(i.Aangemaakt) || s(i.Created).slice(0, 10),
+  }),
+  scoutopdracht: (i: Item): Opdracht => ({
+    id: i.id,
+    titel: s(i.Title),
+    datum: s(i.Datum),
+    plaats: s(i.Plaats),
+    leeftijd: s(i.Leeftijd),
+    scout: s(i.Scout),
+    spelerIds: s(i.SpelerIds).split(',').map((x) => x.trim()).filter(Boolean),
+    uitleg: s(i.Uitleg),
+    status: leesOpdrachtStatus(i.Status),
+    door: s(i.Door),
+  }),
+  scoutverslag: (i: Item): Verslag => ({
+    id: i.id,
+    spelerId: s(i.SpelerId),
+    opdrachtId: s(i.OpdrachtId),
+    datum: s(i.Datum),
+    context: s(i.Context),
+    scores: leesScoutScores(i.Scores),
+    sterktes: s(i.Sterktes),
+    werkpunten: s(i.Werkpunten),
+    advies: leesAdvies(i.Advies),
     door: s(i.Door),
   }),
   iop: (i: Item): Iop => ({

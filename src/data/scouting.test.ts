@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import {
+  categorie,
+  leesScores,
+  magSpelerZien,
+  magVerslagWijzigen,
+  magVerslagZien,
+  mogelijkDubbel,
+  overBewaartermijn,
+  samenvatting,
+  shortlist,
+  type ExterneSpeler,
+  type Opdracht,
+  type ScoutRecht,
+  type Verslag,
+} from './scouting'
+
+const sp = (v: Partial<ExterneSpeler>): ExterneSpeler => ({
+  id: 's1', naam: 'Test Speler', geboortejaar: 2014, club: 'FC Fictief', positie: 'middenvelder', voet: 'rechts', status: 'volgen', notitie: '', door: 'a@x.test', aangemaakt: '2026-09-01', ...v,
+})
+const vs = (v: Partial<Verslag>): Verslag => ({
+  id: 'v1', spelerId: 's1', opdrachtId: '', datum: '2026-10-01', context: '', scores: {}, sterktes: '', werkpunten: '', advies: 'opvolgen', door: 'a@x.test', ...v,
+})
+const op = (v: Partial<Opdracht>): Opdracht => ({
+  id: 'o1', titel: '', datum: '2026-10-10', plaats: '', leeftijd: 'U13', scout: 'b@x.test', spelerIds: [], uitleg: '', status: 'open', door: 'c@x.test', ...v,
+})
+const recht = (letters: string, email: string): ScoutRecht => ({ heeft: (h) => letters.includes(h), email })
+
+describe('scouting', () => {
+  it('leest scores binnen de schaal', () => {
+    expect(leesScores('{"techniek":3,"inzicht":9,"fysiek":"2","mentaal":0}')).toEqual({ techniek: 3, fysiek: 2 })
+    expect(leesScores('kapot')).toEqual({})
+  })
+
+  it('scout ziet enkel de eigen dossiers, coördinator alles', () => {
+    const scoutA = recht('BAW', 'A@x.test')
+    const scoutB = recht('BAW', 'b@x.test')
+    const coord = recht('BAWG', 'c@x.test')
+    const s = sp({})
+    expect(magSpelerZien(s, scoutA, [], [])).toBe(true) // aangemaakt
+    expect(magSpelerZien(s, scoutB, [], [])).toBe(false)
+    expect(magSpelerZien(s, scoutB, [vs({ door: 'b@x.test' })], [])).toBe(true) // eigen verslag
+    expect(magSpelerZien(s, scoutB, [], [op({ spelerIds: ['s1'] })])).toBe(true) // opdracht
+    expect(magSpelerZien(s, scoutB, [], [op({ spelerIds: ['s1'], status: 'geannuleerd' })])).toBe(false)
+    expect(magSpelerZien(s, coord, [], [])).toBe(true)
+    expect(magSpelerZien(s, recht('', 'a@x.test'), [], [])).toBe(false)
+  })
+
+  it('verslagen van andere scouts blijven afgeschermd', () => {
+    const v = vs({ door: 'a@x.test' })
+    expect(magVerslagZien(v, recht('B', 'b@x.test'))).toBe(false)
+    expect(magVerslagZien(v, recht('BG', 'c@x.test'))).toBe(true)
+    expect(magVerslagWijzigen(v, recht('BAW', 'a@x.test'))).toBe(true)
+    expect(magVerslagWijzigen(v, recht('BA', 'a@x.test'))).toBe(false)
+  })
+
+  it('vat de verslagen samen', () => {
+    const s = samenvatting('s1', [
+      vs({ datum: '2026-10-01', scores: { techniek: 3, inzicht: 2 }, advies: 'opvolgen' }),
+      vs({ id: 'v2', datum: '2026-11-01', scores: { techniek: 4 }, advies: 'uitnodigen voor testtraining', door: 'b@x.test' }),
+      vs({ id: 'v3', spelerId: 's2', scores: { techniek: 1 } }),
+    ])
+    expect(s).toMatchObject({ aantal: 2, scouts: 2, laatsteAdvies: 'uitnodigen voor testtraining', laatsteDatum: '2026-11-01', per: { techniek: 3.5, inzicht: 2 }, totaal: 2.8 })
+    expect(samenvatting('s9', []).totaal).toBeNull()
+  })
+
+  it('signaleert dossiers over de bewaartermijn', () => {
+    expect(overBewaartermijn(sp({ aangemaakt: '2024-11-01' }), [], '2026-12-06')).toBe(true)
+    expect(overBewaartermijn(sp({ aangemaakt: '2024-11-01' }), [vs({ datum: '2026-01-10' })], '2026-12-06')).toBe(false)
+    expect(overBewaartermijn(sp({ status: 'niet weerhouden', aangemaakt: '2026-03-01' }), [], '2026-12-06')).toBe(true)
+    expect(overBewaartermijn(sp({ status: 'niet weerhouden', aangemaakt: '2026-08-01' }), [], '2026-12-06')).toBe(false)
+  })
+
+  it('categorie en dubbele dossiers', () => {
+    expect(categorie(2014, 2026)).toBe('U13')
+    expect(categorie(null, 2026)).toBe('')
+    const b = [sp({ naam: 'Jan  Fictief', geboortejaar: 2014 })]
+    expect(mogelijkDubbel({ naam: 'jan fictief', geboortejaar: 2014 }, b)).toHaveLength(1)
+    expect(mogelijkDubbel({ naam: 'jan fictief', geboortejaar: 2013 }, b)).toHaveLength(0)
+  })
+})
+
+describe('shortlist', () => {
+  it('groepeert per positie, prioriteit eerst', () => {
+    const spelers = [
+      sp({ id: 'a', positie: 'spits', status: 'interessant' }),
+      sp({ id: 'b', positie: 'spits', status: 'prioriteit' }),
+      sp({ id: 'c', positie: 'doelman', status: 'volgen' }),
+      sp({ id: 'd', positie: '', status: 'interessant', geboortejaar: 2010 }),
+    ]
+    const l = shortlist(spelers, [], 'U13', 2026)
+    expect(l.map((g) => g.positie)).toEqual(['spits'])
+    expect(l[0].spelers.map((k) => k.speler.id)).toEqual(['b', 'a'])
+    expect(shortlist(spelers, [], '', 2026).map((g) => g.positie)).toEqual(['spits', 'andere'])
+  })
+})

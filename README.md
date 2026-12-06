@@ -24,6 +24,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Evaluaties** (fase 3): spelers evalueren met clubformulieren (criteria per rubriek, eigen schaal), verloop concept → ingediend → goedgekeurd → gepubliceerd, vergelijking met de vorige evaluatie, formulieren beheren | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **POP/PAP** (fase 3): persoonlijk ontwikkelingsplan / persoonlijk actieplan per speler en seizoen met doelen (voorgesteld uit de laatste evaluatie), aanpak, deadline en status, opvolging en afspraken met speler en ouders | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Performance en fysieke testing** (fase 4): testcatalogus, testmomenten per team met meerdere pogingen, progressie en rang binnen de eigen leeftijdsgroep, trainingsbelasting via sessie-RPE met signaal bij een sprong | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Scouting** (fase 5): externe spelers volgen, opdrachten toewijzen, snelverslag op de gsm, profiel uit de verslagen van alle scouts, shortlist per leeftijd en positie, opschonen na de bewaartermijn | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -278,6 +279,18 @@ Vroeger IOP genoemd. Intern heten de module en het gegevensbestand nog `iop` en 
 - **Bewust niet gebouwd**: wellnessvragenlijsten (slaap, pijn, stemming). Dat zijn gezondheidsgegevens; eerst een DPIA en toestemmingen.
 - **Rechten** (startvoorstel, aanpasbaar): TVJO alles; sportief coördinator, hoofdtrainer en fysieke trainer bekijken, invoeren en wijzigen; assistent-trainer bekijkt en voert in; jeugdcoördinator, keeperstrainer en medisch team bekijken. Trainers enkel voor hun eigen team.
 - Gegevens: `RO_Tests.json`, `RO_Testmomenten.json` en `RO_Belasting.json` (worden aangemaakt bij het eerste gebruik).
+
+## Scouting (fase 5)
+
+Opgezet om snel te werken langs het veld, met de manier van werken van gangbare clubpakketten als inspiratie (eigen schermen en look):
+
+- **Opdrachten**: de TVJO of sportief coördinator wijst een scout een wedstrijd toe, eventueel met de spelers om op te letten. De scout ziet *Mijn opdrachten* bovenaan en start van daaruit het verslag. Na het opslaan staat de opdracht op *uitgevoerd*.
+- **Snelverslag** (op de gsm in een minuut): speler kiezen (of nieuw aanmaken, met waarschuwing bij een mogelijk dubbel dossier), vier rubrieken (techniek, spelinzicht, fysiek, mentaal) met één tik op 1-4 tegenover het niveau van de leeftijd, een advies (opnieuw bekijken, opvolgen, uitnodigen voor testtraining, niet weerhouden) en optioneel sterktes en werkpunten.
+- **Spelersdossier**: profiel als gemiddelde over alle verslagen, met het aantal scouts; de verslagen onder elkaar. De coördinator zet de status (volgen, interessant, prioriteit, niet weerhouden).
+- **Shortlist**: per leeftijd de spelers met status prioriteit of interessant, per positie (een schaduwploeg).
+- **Afscherming**: een scout ziet enkel de spelers die hij aanmaakte, waarover hij schreef of waarvoor hij een opdracht kreeg, en enkel zijn eigen verslagen. Zo beïnvloeden scouts elkaars oordeel niet. TVJO en sportief coördinator (recht G) zien alles. Trainers hebben standaard geen toegang. Net als bij de andere modules gebeurt die afscherming in de app.
+- **Privacy**: enkel sportieve info en enkel het geboortejaar; geen contactgegevens, foto's of gezondheidsinfo. Contact met speler en ouders hoort bij rekrutering (module 12). Onder *Opschonen* staan de dossiers over de bewaartermijn (voorstel: 24 maanden zonder nieuw verslag, of 6 maanden bij *niet weerhouden*; te bevestigen in de DPIA).
+- Gegevens: `RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json` en `RO_Scoutingverslagen.json`.
 
 ## Huisstijl en gsm
 

@@ -14,6 +14,7 @@ export const DEMO_GEBRUIKERS = [
   { email: 'assistent.u12a@racone.test', voornaam: 'Joke', achternaam: 'Assistent', rol: 'assistent_trainer', team: 'U12 A' },
   { email: 'medisch@racone.test', voornaam: 'Ann', achternaam: 'Kine', rol: 'medisch', team: null },
   { email: 'afgevaardigde.u12a@racone.test', voornaam: 'Piet', achternaam: 'Afgevaardigde', rol: 'teamafgevaardigde', team: 'U12 A' },
+  { email: 'scout@racone.test', voornaam: 'Bart', achternaam: 'Scout', rol: 'scout', team: null },
 ] as const
 
 const VOORNAMEN = ['Arne', 'Bram', 'Cas', 'Daan', 'Elias', 'Finn', 'Gust', 'Hugo', 'Ibe', 'Jules', 'Kobe', 'Lars', 'Mats', 'Noah', 'Otis', 'Pim', 'Rune', 'Siebe', 'Thibo', 'Vic', 'Warre', 'Xander', 'Yorben', 'Zeno']
@@ -25,7 +26,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -498,7 +499,42 @@ export function demoStartgegevens(): Record<string, Item[]> {
       }))
     }
 
+  // Scouting (fictief): externe spelers van fictieve clubs, opdrachten en verslagen
+  const SCOUT = 'scout@racone.test'
+  const TVJO = 'tvjo@racone.test'
+  const extern = (naam: string, jaar: number, club: string, positie: string, voet: string, status: string, door: string, aangemaakt: string, notitie = '') =>
+    nieuw({ Title: `${naam} (fictief)`, Geboortejaar: jaar, Club: club, Positie: positie, Voet: voet, Status: status, Notitie: notitie, Door: door, Aangemaakt: aangemaakt })
+  const scoutspelers = [
+    extern('Lowie Bracke', 2014, 'FC Fictief', 'spits', 'links', 'prioriteit', SCOUT, '2026-09-20', 'Snel in de diepte, goede eerste aanname.'),
+    extern('Matteo Deprez', 2014, 'SK Voorbeeld', 'centrale middenvelder', 'rechts', 'interessant', SCOUT, '2026-10-04'),
+    extern('Seppe Lagae', 2014, 'VV Testdorp', 'centrale verdediger', 'rechts', 'volgen', SCOUT, '2026-10-18'),
+    extern('Wout Vanhee', 2013, 'FC Fictief', 'flankaanvaller', 'rechts', 'interessant', TVJO, '2026-09-12'),
+    extern('Jasper Coucke', 2014, 'KSV Proefstad', 'doelman', 'rechts', 'volgen', TVJO, '2026-11-02'),
+    extern('Mil Ryckaert', 2014, 'SK Voorbeeld', 'spits', 'rechts', 'niet weerhouden', SCOUT, '2026-03-14'),
+    extern('Ferre Vandaele', 2012, 'VV Testdorp', 'flankverdediger', 'links', 'volgen', TVJO, '2024-10-05'),
+  ]
+  const ext = (naam: string) => scoutspelers.find((x) => String(x.Title).startsWith(naam))!.id
+  const scoutopdrachten = [
+    nieuw({ Title: 'FC Fictief U13 - SK Voorbeeld U13', Datum: plusDagen(maandag, -9), Plaats: 'Sportpark Fictief', Leeftijd: 'U13', Scout: SCOUT, SpelerIds: [ext('Lowie'), ext('Matteo')].join(','), Uitleg: 'Vooral de spits en de nummer 8 van SK Voorbeeld.', Status: 'uitgevoerd', Door: TVJO }),
+    nieuw({ Title: 'VV Testdorp U13 - KSV Proefstad U13', Datum: plusDagen(maandag, 5), Plaats: 'Terrein Testdorp', Leeftijd: 'U13', Scout: SCOUT, SpelerIds: [ext('Seppe')].join(','), Uitleg: 'Centrale verdediger opnieuw bekijken: duelkracht en opbouw.', Status: 'open', Door: TVJO }),
+    nieuw({ Title: 'Tornooi Proefstad U14', Datum: plusDagen(maandag, 12), Plaats: 'Proefstad', Leeftijd: 'U14', Scout: TVJO, SpelerIds: [ext('Wout')].join(','), Uitleg: '', Status: 'open', Door: TVJO }),
+  ]
+  const verslag = (speler: string, datum: string, context: string, scores: Record<string, number>, advies: string, door: string, sterktes = '', werkpunten = '', opdracht = '') =>
+    nieuw({ Title: context, SpelerId: ext(speler), OpdrachtId: opdracht, Datum: datum, Context: context, Scores: JSON.stringify(scores), Sterktes: sterktes, Werkpunten: werkpunten, Advies: advies, Door: door })
+  const scoutverslagen = [
+    verslag('Lowie', '2026-09-20', 'Competitie FC Fictief U13', { techniek: 3, inzicht: 3, fysiek: 3, mentaal: 2 }, 'opvolgen', SCOUT, 'Diepgang, afwerking met links.', 'Laat het hoofd hangen na balverlies.'),
+    verslag('Lowie', plusDagen(maandag, -9), 'FC Fictief U13 - SK Voorbeeld U13', { techniek: 4, inzicht: 3, fysiek: 3, mentaal: 3 }, 'uitnodigen voor testtraining', SCOUT, 'Twee doelpunten, sterke eerste aanname.', 'Weinig mee verdedigen.', scoutopdrachten[0].id),
+    verslag('Lowie', '2026-10-25', 'Tornooi Testdorp', { techniek: 3, inzicht: 4, fysiek: 3, mentaal: 3 }, 'uitnodigen voor testtraining', TVJO, 'Slimme loopacties.'),
+    verslag('Matteo', plusDagen(maandag, -9), 'FC Fictief U13 - SK Voorbeeld U13', { techniek: 3, inzicht: 3, fysiek: 2, mentaal: 3 }, 'opvolgen', SCOUT, 'Rustig aan de bal, draait goed in.', 'Fysiek nog licht.', scoutopdrachten[0].id),
+    verslag('Seppe', '2026-10-18', 'Competitie VV Testdorp U13', { techniek: 2, inzicht: 3, fysiek: 3, mentaal: 3 }, 'opnieuw bekijken', SCOUT, 'Goede positie.', 'Opbouw onder druk.'),
+    verslag('Wout', '2026-09-12', 'Competitie FC Fictief U14', { techniek: 3, inzicht: 2, fysiek: 4, mentaal: 3 }, 'opvolgen', TVJO, 'Explosief, 1 tegen 1.'),
+    verslag('Mil', '2026-03-14', 'Competitie SK Voorbeeld U13', { techniek: 2, inzicht: 2, fysiek: 2, mentaal: 2 }, 'niet weerhouden', SCOUT),
+  ]
+
   return {
+    scoutspelers,
+    scoutopdrachten,
+    scoutverslagen,
     tests,
     testmomenten,
     belasting,

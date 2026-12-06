@@ -271,6 +271,27 @@ export const LIJSTEN = {
     kolommen: { TeamId: 'tekst', Datum: 'tekst', Duur: 'getal', ActiviteitId: 'tekst', Waarden: 'lang', Door: 'tekst' },
     later: true,
   },
+  scoutspelers: {
+    naam: 'RO_ScoutingSpelers',
+    site: 'hoofd',
+    omschrijving: 'Externe spelers die gescout worden (Title = naam). Enkel sportieve info: geen contactgegevens, foto of gezondheidsinfo',
+    kolommen: { Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Voet: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst', Aangemaakt: 'tekst' },
+    later: true,
+  },
+  scoutopdrachten: {
+    naam: 'RO_Scoutingopdrachten',
+    site: 'hoofd',
+    omschrijving: 'Scoutingopdrachten: welke scout gaat welke wedstrijd bekijken (SpelerIds = komma-gescheiden)',
+    kolommen: { Datum: 'tekst', Plaats: 'tekst', Leeftijd: 'tekst', Scout: 'tekst', SpelerIds: 'tekst', Uitleg: 'lang', Status: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  scoutverslagen: {
+    naam: 'RO_Scoutingverslagen',
+    site: 'hoofd',
+    omschrijving: 'Scoutingverslagen per externe speler (Scores = JSON rubriek -> 1-4)',
+    kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

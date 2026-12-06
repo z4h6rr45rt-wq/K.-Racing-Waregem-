@@ -73,3 +73,9 @@ E71;Testmomenten per team met resultaten per speler en vooruitgang tegenover het
 E72;Rang binnen de eigen leeftijdsgroep op basis van clubgegevens (geen externe normen);voorstel;Performance;4;getest;performance.test.ts
 E73;Trainingsbelasting via sessie-RPE met signaal bij een sprong (> 1,5 x gemiddelde 4 weken);voorstel;Performance;4;getest;performance.test.ts, e2e Performance
 E74;Wellnessvragenlijsten pas na DPIA en toestemming;GDPR;Performance;4;gepland;
+E75;Scoutingopdrachten toewijzen aan een scout, met spelers om te bekijken;blauwdruk 5;Scouting;5;getest;e2e Scouting
+E76;Snelverslag op de gsm: vier rubrieken 1-4, advies, sterktes en werkpunten;voorstel;Scouting;5;getest;e2e Scouting
+E77;Scout ziet enkel de eigen dossiers en verslagen, coördinator ziet alles;blauwdruk 6;Scouting;5;getest;scouting.test.ts, e2e Scouting
+E78;Profiel over de verslagen van alle scouts en shortlist per leeftijd en positie;voorstel;Scouting;5;getest;scouting.test.ts
+E79;Dataminimalisatie (enkel geboortejaar, geen contactgegevens) en opschonen na de bewaartermijn;GDPR;Scouting;5;getest;scouting.test.ts, e2e Scouting
+E80;Bewaartermijn scouting bevestigen in de DPIA;GDPR;Scouting;5;gepland;
