@@ -75,8 +75,8 @@ export const LIJSTEN = {
   beschikbaarheid: {
     naam: 'RO_Beschikbaarheid',
     site: 'hoofd',
-    omschrijving: 'Afgeleide beschikbaarheid (zonder diagnose), beheerd door het medisch team',
-    kolommen: { PersoonId: 'tekst', Status: 'tekst', Tot: 'tekst' },
+    omschrijving: 'Afgeleide beschikbaarheid (zonder diagnose), beheerd door het medisch team. Beperking = functioneel (wat mag wel/niet), voor de trainer',
+    kolommen: { PersoonId: 'tekst', Status: 'tekst', Tot: 'tekst', Beperking: 'tekst' },
   },
   imports: {
     naam: 'RO_Imports',
@@ -93,8 +93,11 @@ export const LIJSTEN = {
   blessures: {
     naam: 'RO_Blessures',
     site: 'medisch',
-    omschrijving: 'MEDISCH: enkel voor het medisch team (Title = omschrijving)',
-    kolommen: { PersoonId: 'tekst', Start: 'tekst', VerwachtHerstel: 'tekst', Status: 'tekst' },
+    omschrijving: 'MEDISCH: enkel voor het medisch team (Title = omschrijving; Fasen, Notities en Documenten = JSON; documenten zijn links naar de map Medisch)',
+    kolommen: {
+      PersoonId: 'tekst', Start: 'tekst', VerwachtHerstel: 'tekst', Status: 'tekst', Soort: 'tekst', Context: 'tekst', Lichaamsdeel: 'tekst',
+      Fase: 'getal', Fasen: 'lang', Beperking: 'tekst', Hersteld: 'tekst', Notities: 'lang', Documenten: 'lang',
+    },
   },
   activiteiten: {
     naam: 'RO_Activiteiten',

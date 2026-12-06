@@ -568,6 +568,21 @@ export function demoStartgegevens(): Record<string, Item[]> {
       Acties: JSON.stringify([actie(-6, 'gesprek', 'Ouders melden dat hij volgend seizoen wil vertrekken.', TVJO)]), VolgendeActie: 'Gesprek met speler en ouders', VolgendeDatum: plusDagen(vandaagIso, 4) }),
   ]
 
+  // Medisch (fictief): één speler in behandeling, één beperkt (aangepaste groepstraining) en enkele afgesloten registraties voor de cijfers
+  const beperktSpeler = u12aSpelers[6]
+  const ander = (team: string, i: number) => spelerTeams.filter((st) => st.TeamId === teamId(team)).map((st) => String(st.PersoonId))[i]
+  const medisch = (v: Record<string, unknown>) => nieuw({ Soort: 'blessure', Context: 'training', Hersteld: '', Notities: '[]', Documenten: '[]', Beperking: '', ...v })
+  const blessures = [
+    medisch({ Title: 'Verstuikte enkel (fictief)', PersoonId: geblesseerd, Start: '2026-11-28', VerwachtHerstel: herstel, Status: 'geblesseerd', Fase: 1, Context: 'wedstrijd', Lichaamsdeel: 'enkel',
+      Fasen: JSON.stringify([{ fase: 0, datum: '2026-11-28', door: 'medisch@racone.test' }, { fase: 1, datum: '2026-12-02', door: 'medisch@racone.test' }]),
+      Notities: JSON.stringify([{ id: 'n1', datum: '2026-12-02', door: 'medisch@racone.test', tekst: 'Zwelling afgenomen; start oefeningen voor stabiliteit.' }]) }),
+    medisch({ Title: 'Kneuzing bovenbeen (fictief)', PersoonId: beperktSpeler, Start: plusDagen(vandaagIso, -12), VerwachtHerstel: plusDagen(vandaagIso, 7), Status: 'beperkt', Fase: 3, Context: 'training', Lichaamsdeel: 'bovenbeen',
+      Beperking: 'Geen duels, geen sprints', Fasen: JSON.stringify([{ fase: 0, datum: plusDagen(vandaagIso, -12), door: 'medisch@racone.test' }, { fase: 3, datum: plusDagen(vandaagIso, -2), door: 'medisch@racone.test' }]) }),
+    medisch({ Title: 'Overbelasting knie (fictief)', PersoonId: ander('U13 A', 2), Start: '2026-09-15', VerwachtHerstel: '2026-10-05', Status: 'hersteld', Fase: 5, Hersteld: '2026-10-02', Soort: 'overbelasting', Lichaamsdeel: 'knie', Fasen: '[]' }),
+    medisch({ Title: 'Griep (fictief)', PersoonId: ander('U12 B', 4), Start: '2026-10-20', VerwachtHerstel: '2026-10-27', Status: 'hersteld', Fase: 5, Hersteld: '2026-10-26', Soort: 'ziekte', Context: 'buiten de club', Lichaamsdeel: 'andere', Fasen: '[]' }),
+    medisch({ Title: 'Verstuikte enkel (fictief)', PersoonId: ander('U14 A', 5), Start: '2026-09-27', VerwachtHerstel: '2026-10-20', Status: 'hersteld', Fase: 5, Hersteld: '2026-10-22', Context: 'wedstrijd', Lichaamsdeel: 'enkel', Fasen: '[]' }),
+  ]
+
   return {
     rekruteringsstappen,
     rekrutering,
@@ -596,8 +611,11 @@ export function demoStartgegevens(): Record<string, Item[]> {
     personen,
     spelerTeams,
     gebruikerRollen,
-    beschikbaarheid: [nieuw({ Title: String(geblesseerd), PersoonId: geblesseerd, Status: 'niet beschikbaar', Tot: herstel })],
-    blessures: [nieuw({ Title: 'Verstuikte enkel (fictief)', PersoonId: geblesseerd, Start: '2026-11-28', VerwachtHerstel: herstel, Status: 'geblesseerd' })],
+    beschikbaarheid: [
+      nieuw({ Title: String(geblesseerd), PersoonId: geblesseerd, Status: 'niet beschikbaar', Tot: herstel, Beperking: '' }),
+      nieuw({ Title: String(beperktSpeler), PersoonId: beperktSpeler, Status: 'beperkt beschikbaar', Tot: plusDagen(vandaagIso, 7), Beperking: 'Geen duels, geen sprints' }),
+    ],
+    blessures,
     imports: [],
     audit: [],
   }

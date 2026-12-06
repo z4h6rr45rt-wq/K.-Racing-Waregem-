@@ -14,7 +14,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Rollen met scope team/leeftijd/seizoen, 17 standaardrollen, rechtenmatrix aanpasbaar | klaar, getest |
 | Administration Center: gebruikers, rollen en rechten, seizoenen en teams, modules, import, auditlog | klaar, getest (demo) |
 | Spelersbeheer: lijst per team, dossier, teamhistoriek, beschikbaarheid | klaar, getest (demo) |
-| Medische opvolging in een aparte, afgeschermde map; trainers zien enkel beschikbaarheid | klaar, getest (demo) |
+| **Medische opvolging** in een aparte, afgeschermde map: revalidatie in fasen (terugkeer naar spel), beperking voor de trainer zonder diagnose, verloop, documentlinks en cijfers voor preventie; trainers zien enkel beschikbaarheid en beperking | klaar, getest (demo) |
 | Import CSV (vanuit Excel) met voorbeeld, controle en terugdraaien | klaar, getest |
 | Eerste inrichting: mappen en bestanden aanmaken en startgegevens zetten met één knop | klaar, getest (demo) |
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
@@ -111,7 +111,7 @@ Zonder server werkt de beveiliging anders dan bij een klassieke webapp:
 1. **SharePoint bepaalt wie wat mag openen.** De app werkt met het account van de aangemelde persoon. Wat iemand in SharePoint niet mag, kan die ook in RAC ONE niet. De rechten op de mappen zijn dus de echte beveiliging.
 2. **Let op: *Algemeen* is de map van het algemene Teams-kanaal.** Standaard kan iedereen die lid is van het team *RacingWaregem* alles in die map lezen en wijzigen. Scherm daarom de mappen af (zie stap 1 hieronder).
 3. **De rollen in RAC ONE filteren de schermen.** Een trainer van U12 A ziet in de app enkel U12 A. Wie leesrecht heeft op de map *Gegevens*, kan de bestanden daar wel volledig openen. **De afscherming per team geldt dus enkel binnen de app.** Is dat te weinig, dan is een kleine server nodig (bijvoorbeeld Azure Functions).
-4. **Medische gegevens staan in een aparte map** (*Medisch*). Alleen het medisch team heeft daar toegang. Een trainer ziet enkel de status in `RO_Beschikbaarheid` (beschikbaar, beperkt, niet beschikbaar), nooit de diagnose.
+4. **Medische gegevens staan in een aparte map** (*Medisch*). Alleen het medisch team heeft daar toegang. Een trainer ziet enkel de status in `RO_Beschikbaarheid` (beschikbaar, beperkt, niet beschikbaar), tot wanneer, en een functionele beperking die het medisch team schrijft (bv. *geen duels*), nooit de diagnose.
 5. **Er is geen nooddoorbraak in de app.** Moet iemand dringend medische gegevens zien, dan geeft de Microsoft 365-beheerder tijdelijk toegang tot de map *Medisch*. Microsoft logt dat.
 6. **De auditlog (`RO_Auditlog.json`) is niet fraudebestendig**, omdat gebruikers in dat bestand moeten kunnen schrijven. Gebruik als sluitende bron de versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
 7. **De code is publiek** (publieke repository, GitHub Pages). Dat is geen probleem: er staan geen geheimen in. Het adres van de SharePoint-site, de tenant en de client-id zijn openbare gegevens. Zonder clubaccount met toegang komt niemand binnen.
@@ -304,6 +304,15 @@ Opgezet om snel te werken langs het veld, met de manier van werken van gangbare 
 - **Privacy**: contactgegevens van de ouders enkel met de datum van hun toestemming, anders blijven de velden dicht. Onder *Opschonen* staan afgesloten dossiers ouder dan 12 maanden (voorstel, te bevestigen in de DPIA).
 - **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator bekijken, aanmaken en wijzigen; clubadministrator bekijken en wijzigen (voor de aansluiting). Scouts en trainers standaard niet: zij geven een speler door via scouting.
 - Gegevens: `RO_Rekruteringsstappen.json` en `RO_Rekrutering.json`.
+
+## Medische opvolging (uitgebreid)
+
+- **Nu in behandeling**: per speler de fase van terugkeer naar spel, het aantal dagen, de verwachte terugkeer (rood als die voorbij is) en wat de trainer ziet.
+- **Terugkeer naar spel in 6 fasen**: rust en behandeling → individuele revalidatie → looptraining (niet beschikbaar) → aangepaste groepstraining → volledige groepstraining (beperkt beschikbaar) → wedstrijdfit (beschikbaar). Het medisch team zet de fase; de beschikbaarheid voor trainers volgt vanzelf en elke stap wordt met datum bewaard.
+- **Beperking voor de trainer**: korte functionele tekst (wat mag wel of niet, bv. *geen duels*). De trainer ziet die in het spelersdossier en bij de aanwezigheden (⚠), nooit de diagnose.
+- **Registratie**: soort (blessure, overbelasting, ziekte), ontstaan (training, wedstrijd, buiten de club) en lichaamsdeel; **verloop** als notities met datum; **documenten** als link naar de afgeschermde map Medisch (enkel https), zodat attesten nooit in de gewone map komen.
+- **Cijfers** per seizoen en team: per lichaamsdeel, ontstaan en soort, met het gemiddeld aantal dagen afwezig. Bedoeld voor preventie; enkel voor het medisch team.
+- Elke inzage van een dossier wordt gelogd. Bestaande registraties zonder fase krijgen automatisch een fase volgens hun status.
 
 ## Huisstijl en gsm
 

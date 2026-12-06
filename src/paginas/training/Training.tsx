@@ -262,6 +262,8 @@ export function TrainingDetail() {
       oefeningen: oef.filter(bib.zien),
       spelers,
       niet: new Set(bs.filter((b) => b.status === 'niet beschikbaar').map((b) => b.persoonId)),
+      // functionele beperking van het medisch team (zonder diagnose)
+      beperkt: new Map(bs.filter((b) => b.status === 'beperkt beschikbaar').map((b) => [b.persoonId, b.beperking || 'beperkt beschikbaar'])),
       jaarplan,
       periode,
       focus: focusPerOnderdeel(periode, leerdoelen),
@@ -278,7 +280,7 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet, periode, focus, jaarplan, leeftijdId, code, leerdoelen } = data
+  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, focus, jaarplan, leeftijdId, code, leerdoelen } = data
   const doelMap = new Map(leerdoelen.map((l) => [l.id, l]))
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
@@ -722,6 +724,7 @@ export function TrainingDetail() {
                       <span className="block truncate text-sm font-semibold text-tekst">{p.voornaam}</span>
                       <span className="block truncate text-[11px]">{p.achternaam.replace(/\s*\(fictief\)/, '')}</span>
                       <span className="mt-1 block text-[11px] font-semibold">{label}</span>
+                      {beperkt.has(p.id) && <span className="mt-0.5 block truncate text-[11px] text-[#8a6100]" title={beperkt.get(p.id)}>⚠ {beperkt.get(p.id)}</span>}
                     </>
                   )
                   return magInvullen ? (

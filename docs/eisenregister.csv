@@ -85,3 +85,7 @@ E83;Opvolging met volgende actie, verantwoordelijke en tijdlijn, signaal bij te 
 E84;Doorschuiven vanuit scouting en aansluiten in Spelersbeheer;voorstel;Rekrutering;5;getest;e2e Rekrutering
 E85;Contactgegevens ouders enkel met toestemming en opschonen na de bewaartermijn;GDPR;Rekrutering;5;getest;e2e Rekrutering
 E86;Bewaartermijn rekrutering bevestigen in de DPIA;GDPR;Rekrutering;5;gepland;
+E87;Revalidatie in fasen (terugkeer naar spel) die de beschikbaarheid bepalen;blauwdruk 5;Medisch;4;getest;medisch.test.ts, e2e medisch
+E88;Functionele beperking voor de trainer zonder diagnose, zichtbaar in dossier en aanwezigheden;blauwdruk 6;Medisch;4;getest;medisch.test.ts, e2e medisch
+E89;Verloopnotities en documentlinks (enkel https) naar de afgeschermde map;blauwdruk 5;Medisch;4;getest;medisch.test.ts, e2e medisch
+E90;Blessurecijfers per lichaamsdeel, ontstaan en soort voor preventie;voorstel;Medisch;4;getest;medisch.test.ts, e2e medisch

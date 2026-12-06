@@ -7,6 +7,7 @@ import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
+import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
@@ -57,7 +58,7 @@ export type GebruikerRol = {
   seizoenId: string | null
 }
 export type Module = { id: string; code: string; naam: string; nummer: number | null; fase: number; actief: boolean }
-export type Beschikbaarheid = { id: string; persoonId: string; status: string; tot: string }
+export type Beschikbaarheid = { id: string; persoonId: string; status: string; tot: string; beperking: string }
 export type ImportBatch = {
   id: string
   bestandsnaam: string
@@ -75,14 +76,7 @@ export type AuditRegel = {
   details: string
   tijd: string
 }
-export type Blessure = {
-  id: string
-  omschrijving: string
-  persoonId: string
-  start: string
-  verwachtHerstel: string
-  status: string
-}
+export type Blessure = MedischDossier
 
 export type Terrein = { id: string; naam: string; actief: boolean }
 export type Aanwezigheden = { id: string; activiteitId: string; statussen: Record<string, Aanwezigheid> }
@@ -148,7 +142,7 @@ export const map = {
     fase: n(i.Fase) ?? 1,
     actief: b(i.Actief),
   }),
-  beschikbaarheid: (i: Item): Beschikbaarheid => ({ id: i.id, persoonId: s(i.PersoonId), status: s(i.Status), tot: s(i.Tot) }),
+  beschikbaarheid: (i: Item): Beschikbaarheid => ({ id: i.id, persoonId: s(i.PersoonId), status: s(i.Status), tot: s(i.Tot), beperking: s(i.Beperking) }),
   importBatch: (i: Item): ImportBatch => {
     let rijen: ImportRij[] = []
     try {
@@ -399,7 +393,16 @@ export const map = {
     persoonId: s(i.PersoonId),
     start: s(i.Start),
     verwachtHerstel: s(i.VerwachtHerstel),
-    status: s(i.Status),
+    status: i.Status === 'hersteld' || i.Status === 'beperkt' ? i.Status : 'geblesseerd',
+    soort: s(i.Soort) || 'blessure',
+    context: s(i.Context),
+    lichaamsdeel: s(i.Lichaamsdeel),
+    fase: leesFase(i.Fase, i.Status),
+    fasen: leesFaseStappen(i.Fasen),
+    beperking: s(i.Beperking),
+    hersteld: s(i.Hersteld),
+    notities: leesNotities(i.Notities),
+    documenten: leesDocumenten(i.Documenten),
   }),
 }
 

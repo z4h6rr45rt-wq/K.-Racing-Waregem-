@@ -9,7 +9,7 @@ import { Icoon, MODULE_ICOON } from './iconen'
 import { config } from './config'
 import { Start } from './paginas/Start'
 import { Spelers, SpelerDetail } from './paginas/Spelers'
-import { Medisch } from './paginas/Medisch'
+import { Medisch, MedischDetail } from './paginas/Medisch'
 import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
@@ -175,6 +175,7 @@ export function App() {
             <Route path="/spelers" element={<Spelers />} />
             <Route path="/spelers/:id" element={<SpelerDetail />} />
             <Route path="/medisch" element={<Medisch />} />
+            <Route path="/medisch/:id" element={<MedischDetail />} />
             <Route path="/planning" element={<Planning />} />
             <Route path="/training" element={<Trainingen />} />
             <Route path="/training/oefeningen" element={<Oefeningen />} />
