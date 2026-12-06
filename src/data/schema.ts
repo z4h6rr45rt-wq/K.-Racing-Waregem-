@@ -295,6 +295,20 @@ export const LIJSTEN = {
     kolommen: { ActiviteitId: 'tekst', TeamId: 'tekst', Datum: 'tekst', Url: 'tekst', Aftrap: 'getal', TweedeHelft: 'getal', Momenten: 'lang', Door: 'tekst' },
     later: true,
   },
+  mededelingen: {
+    naam: 'RO_Mededelingen',
+    site: 'hoofd',
+    omschrijving: 'Mededelingen voor de staf (Title = titel; Doelgroep = JSON {iedereen, teams, rollen}; Belangrijk = lezen bevestigen; Versie gaat omhoog bij een inhoudelijke wijziging)',
+    kolommen: { Tekst: 'lang', Doelgroep: 'lang', Belangrijk: 'janee', Vastgepind: 'janee', Datum: 'tekst', Tot: 'tekst', Versie: 'getal', Door: 'tekst' },
+    later: true,
+  },
+  gelezen: {
+    naam: 'RO_Gelezen',
+    site: 'hoofd',
+    omschrijving: 'Leesbevestigingen van mededelingen (Title = e-mail; één item per persoon en versie)',
+    kolommen: { MededelingId: 'tekst', Email: 'tekst', Versie: 'getal', Op: 'tekst' },
+    later: true,
+  },
   rekruteringsstappen: {
     naam: 'RO_Rekruteringsstappen',
     site: 'hoofd',

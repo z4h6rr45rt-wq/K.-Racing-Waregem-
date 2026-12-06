@@ -93,3 +93,8 @@ E91;Opname uit VEO koppelen aan een wedstrijd of training (enkel link, geen beel
 E92;Momenten markeren met tijd, tag, spelers, notitie en clip-link;voorstel;Video;5;getest;video.test.ts, e2e video
 E93;Doelpunten en kaarten uit de wedstrijdfiche als momenten overnemen;voorstel;Video;5;getest;video.test.ts, e2e video
 E94;Videomomenten per speler in het spelersdossier;voorstel;Video;5;getest;e2e video
+E95;Mededelingen voor de staf aan hele staf, teams of rollen, met vastpinnen en einddatum;voorstel (enkel staf);Communicatie;4;getest;communicatie.test.ts, e2e communicatie
+E96;Leesbevestiging bij belangrijke mededelingen, opnieuw na een inhoudelijke wijziging;voorstel;Communicatie;4;getest;communicatie.test.ts, e2e communicatie
+E97;Leesstand voor de afzender en herinnering via Outlook (BCC, geen eigen verzending);vraag club (Outlook);Communicatie;4;getest;communicatie.test.ts, e2e communicatie
+E98;Ongelezen mededelingen op het dashboard;voorstel;Communicatie;4;getest;e2e communicatie
+E99;Bewaartermijn mededelingen en leesbevestigingen bevestigen in de DPIA;GDPR;Communicatie;4;gepland;

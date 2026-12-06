@@ -18,6 +18,7 @@ import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/perf
 import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
 import { Video, VideoAnalyse } from './paginas/video/Video'
+import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -45,6 +46,7 @@ export function App() {
     scouting: { naar: '/scouting', ok: s.heeftErgens('scouting') },
     rekrutering: { naar: '/rekrutering', ok: s.heeftErgens('rekrutering') },
     video: { naar: '/video', ok: s.heeftErgens('video') },
+    communicatie: { naar: '/communicatie', ok: s.heeftErgens('communicatie') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -194,6 +196,9 @@ export function App() {
             <Route path="/rekrutering/:id" element={<RekruteringDossier />} />
             <Route path="/video" element={<Video />} />
             <Route path="/video/:id" element={<VideoAnalyse />} />
+            <Route path="/communicatie" element={<Communicatie />} />
+            <Route path="/communicatie/nieuw" element={<NieuweMededeling />} />
+            <Route path="/communicatie/:id" element={<MededelingDetail />} />
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />

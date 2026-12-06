@@ -27,7 +27,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -598,7 +598,28 @@ export function demoStartgegevens(): Record<string, Item[]> {
     }),
   ]
 
+  // Communicatie (fictief): mededelingen voor de staf met enkele leesbevestigingen
+  const doel = (v: { teams?: string[]; rollen?: string[] }) => JSON.stringify({ iedereen: !v.teams && !v.rollen, teams: v.teams ?? [], rollen: v.rollen ?? [] })
+  const mededeling = (v: Record<string, unknown>) => nieuw({ Belangrijk: false, Vastgepind: false, Tot: '', Versie: 1, Doelgroep: doel({}), ...v })
+  const mededelingen = [
+    mededeling({ Title: 'Afspraken terreingebruik', Datum: plusDagen(vandaagIso, -10), Door: 'clubadmin@racone.test', Vastgepind: true,
+      Tekst: 'Terrein 1 (kunstgras) is op maandag en woensdag na 20 uur voorbehouden voor U16 en U17.\nLaat de doelen na de training op de vaste plaats en meld schade aan het secretariaat.\n\n(fictieve mededeling)' }),
+    mededeling({ Title: 'Evaluaties eerste seizoenshelft', Datum: plusDagen(vandaagIso, -3), Door: TVJO, Belangrijk: true, Doelgroep: doel({ rollen: ['hoofdtrainer', 'assistent_trainer', 'keeperstrainer'] }),
+      Tekst: 'Vul de evaluaties van de eerste seizoenshelft in voor 20 december. Bespreek ze daarna met de speler en de ouders.\n\n(fictieve mededeling)' }),
+    mededeling({ Title: 'Vervoer tornooi zaterdag', Datum: plusDagen(vandaagIso, -1), Door: 'trainer.u12a@racone.test', Doelgroep: doel({ teams: [u12a] }),
+      Tekst: 'Vertrek om 8.30 uur aan de kantine. Piet regelt de auto\'s.\n\n(fictieve mededeling)' }),
+    mededeling({ Title: 'Kerstdrink jeugdwerking', Datum: plusDagen(vandaagIso, -20), Door: 'clubadmin@racone.test', Tot: plusDagen(vandaagIso, -2),
+      Tekst: 'Alle stafleden zijn welkom op de kerstdrink in de kantine.\n\n(fictieve mededeling)' }),
+  ]
+  const gelezen = [
+    nieuw({ Title: 'assistent.u12a@racone.test', MededelingId: mededelingen[1].id, Email: 'assistent.u12a@racone.test', Versie: 1, Op: plusDagen(vandaagIso, -2) }),
+    nieuw({ Title: 'afgevaardigde.u12a@racone.test', MededelingId: mededelingen[2].id, Email: 'afgevaardigde.u12a@racone.test', Versie: 1, Op: plusDagen(vandaagIso, -1) }),
+    nieuw({ Title: 'trainer.u12a@racone.test', MededelingId: mededelingen[0].id, Email: 'trainer.u12a@racone.test', Versie: 1, Op: plusDagen(vandaagIso, -9) }),
+  ]
+
   return {
+    mededelingen,
+    gelezen,
     video,
     rekruteringsstappen,
     rekrutering,

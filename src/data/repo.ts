@@ -8,6 +8,7 @@ import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
+import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
@@ -292,6 +293,19 @@ export const map = {
     advies: leesAdvies(i.Advies),
     door: s(i.Door),
   }),
+  mededeling: (i: Item): Mededeling => ({
+    id: i.id,
+    titel: s(i.Title),
+    tekst: s(i.Tekst),
+    doelgroep: leesDoelgroep(i.Doelgroep),
+    belangrijk: b(i.Belangrijk),
+    vastgepind: b(i.Vastgepind),
+    datum: s(i.Datum),
+    tot: s(i.Tot),
+    versie: Math.max(1, n(i.Versie) ?? 1),
+    door: s(i.Door),
+  }),
+  lezing: (i: Item): Lezing => ({ id: i.id, mededelingId: s(i.MededelingId), email: s(i.Email) || s(i.Title), versie: n(i.Versie) ?? 1, op: s(i.Op) }),
   opname: (i: Item): Opname => ({
     id: i.id,
     titel: s(i.Title),

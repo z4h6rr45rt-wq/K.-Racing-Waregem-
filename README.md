@@ -27,6 +27,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Scouting** (fase 5): externe spelers volgen, opdrachten toewijzen, snelverslag op de gsm, profiel uit de verslagen van alle scouts, shortlist per leeftijd en positie, opschonen na de bewaartermijn | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Rekrutering en transfers** (fase 5): pijplijn met instelbare stappen voor nieuwe spelers en vertrekkers, akkoord van de coördinator, opvolging met volgende actie en tijdlijn, contact enkel met toestemming, aansluiten in Spelersbeheer | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Video en wedstrijdanalyse** (fase 5): opnames uit VEO koppelen aan wedstrijden en trainingen, momenten markeren met tag en spelers, doelpunten en kaarten uit de wedstrijdfiche overnemen, videomomenten in het spelersdossier | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Communicatie** (fase 4): mededelingen voor de staf aan de hele staf, teams of rollen, leesbevestiging bij belangrijke mededelingen, herinnering via Outlook, ongelezen mededelingen op het dashboard | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -326,6 +327,17 @@ De club filmt met **VEO**. De beelden blijven bij VEO: staf en spelers kijken me
 - **Geen sprong naar het tijdstip**: we gaan er niet van uit dat een VEO-link naar een tijdstip kan springen. De app toont *in VEO naar mm:ss*, of de clip-link als die gemaakt werd.
 - **Rechten** (startvoorstel, aanpasbaar): TVJO alles; sportief coördinator en hoofdtrainer bekijken, invoeren, wijzigen en verwijderen; assistent-trainer en keeperstrainer bekijken, invoeren en wijzigen; jeugdcoördinator en fysieke trainer bekijken. Trainers enkel voor hun eigen team.
 - Gegevens in `Gegevens/RO_Video.json`. In de demo is de VEO-link fictief.
+
+## Communicatie (fase 4)
+
+Enkel voor de **staf** die de app gebruikt. Spelers en ouders worden hier niet bereikt.
+
+- **Mededeling**: titel, tekst en doelgroep: de hele staf, de staf van één of meer teams (wie een rol heeft in dat team of in die leeftijdscategorie) of bepaalde rollen. Optioneel vastpinnen bovenaan en een einddatum; daarna verdwijnt ze uit *Voor mij*.
+- **Belangrijk: lezen bevestigen**: de ontvanger klikt op *Gelezen*. Een gewone mededeling telt als gelezen zodra ze geopend wordt. Wordt de titel of tekst van een belangrijke mededeling aangepast, dan moet iedereen de nieuwe versie opnieuw bevestigen.
+- **Wie las het?**: de afzender (en wie clubbreed mag wijzigen) ziet wie gelezen heeft en wie nog niet, en stuurt met **Herinnering via Outlook** een mail vanuit de eigen mailbox, met de ontvangers in BCC. Zijn het te veel adressen voor één link, dan kopieer je de adressen. De app verstuurt zelf niets en heeft daarvoor geen extra Microsoft-rechten nodig.
+- **Dashboard**: ongelezen mededelingen staan bovenaan, belangrijke met *bevestigen*.
+- **Rechten** (startvoorstel, aanpasbaar): clubadministrator, TVJO, sportief coördinator en jeugdcoördinator sturen naar iedereen en mogen alles wijzigen en verwijderen; bestuursleden sturen mededelingen; een hoofdtrainer stuurt enkel naar de staf van het eigen team en past enkel de eigen mededelingen aan; alle andere stafrollen lezen. Spelers, ouders en externe partners hebben geen toegang. Bij een bestaande inrichting voeg je het recht *communicatie* toe in Administration Center → Rollen.
+- **Let op**: `Gegevens/RO_Mededelingen.json` is leesbaar voor iedereen met toegang tot de map *Gegevens*. De doelgroep is een filter in de app, geen afscherming: zet er geen medische of andere vertrouwelijke info in. Leesbevestigingen staan in `Gegevens/RO_Gelezen.json` en worden mee verwijderd met de mededeling. Een bewaartermijn voor oude mededelingen bepalen we in de DPIA.
 
 ## Huisstijl en gsm
 

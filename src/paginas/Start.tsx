@@ -6,6 +6,7 @@ import { dagNaam, plusDagen, weekStart, weeknummer, zichtbaar, type Activiteit }
 import { periodeOp } from '../data/opleiding'
 import { totaleDuur, type Blok } from '../data/training'
 import { Icoon, type IcoonNaam } from '../iconen'
+import { OngelezenMededelingen } from './communicatie/Communicatie'
 
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
 const langeDatum = (d: string) => `${dagNaam(d)} ${Number(d.slice(8, 10))} ${MAANDEN[Number(d.slice(5, 7)) - 1]}`
@@ -64,6 +65,7 @@ export function Start() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="space-y-4">
+          <OngelezenMededelingen />
           {volgende && data && <Volgende a={volgende} data={data} teamNaam={teamNaam} nu={nu} nuIso={nuIso} />}
           {!volgende && mijnTeams.length > 0 && data && (
             <Kaart className="text-sm text-gedempt">Geen trainingen meer gepland voor {mijnTeams.map((t) => t.naam).join(', ')}.</Kaart>
