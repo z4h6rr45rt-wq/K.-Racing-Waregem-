@@ -44,7 +44,7 @@ export const ROLLEN: Rol[] = [
   {
     code: 'clubadministrator',
     naam: 'Clubadministrator',
-    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE', wedstrijden: 'BAWVE', iop: 'B' },
+    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE', wedstrijden: 'BAWVE', iop: 'B', rekrutering: 'BW' },
   },
   {
     code: 'bestuurslid',
@@ -54,17 +54,17 @@ export const ROLLEN: Rol[] = [
   {
     code: 'tvjo',
     naam: 'TVJO',
-    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE' },
+    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE', rekrutering: 'BAWVGE' },
   },
   {
     code: 'sportief_coordinator',
     naam: 'Sportief coordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV', performance: 'BAW', scouting: 'BAWVG' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV', performance: 'BAW', scouting: 'BAWVG', rekrutering: 'BAWVG' },
   },
   {
     code: 'jeugdcoordinator',
     naam: 'Jeugdcoordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW', performance: 'B' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW', performance: 'B', rekrutering: 'BAW' },
   },
   {
     code: 'hoofdtrainer',

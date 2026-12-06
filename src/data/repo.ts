@@ -7,6 +7,7 @@ import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
+import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
@@ -294,6 +295,40 @@ export const map = {
     sterktes: s(i.Sterktes),
     werkpunten: s(i.Werkpunten),
     advies: leesAdvies(i.Advies),
+    door: s(i.Door),
+  }),
+  rekruteringsstap: (i: Item): Stap => ({
+    id: i.id,
+    naam: s(i.Title),
+    volgorde: n(i.Volgorde) ?? 0,
+    richting: isRichting(i.Richting) ? i.Richting : 'inkomend',
+    soort: leesSoort(i.Soort),
+    akkoord: b(i.Akkoord),
+  }),
+  rekrutering: (i: Item): Dossier => ({
+    id: i.id,
+    naam: s(i.Title),
+    richting: isRichting(i.Richting) ? i.Richting : 'inkomend',
+    scoutSpelerId: s(i.ScoutSpelerId),
+    persoonId: s(i.PersoonId),
+    geboortejaar: leesGeboortejaar(i.Geboortejaar),
+    club: s(i.Club),
+    positie: s(i.Positie),
+    doelseizoen: s(i.Doelseizoen),
+    leeftijd: s(i.Leeftijd),
+    stapId: s(i.StapId),
+    verantwoordelijke: s(i.Verantwoordelijke),
+    contactNaam: s(i.ContactNaam),
+    contactTelefoon: s(i.ContactTelefoon),
+    contactEmail: s(i.ContactEmail),
+    toestemming: s(i.Toestemming),
+    akkoord: leesAkkoord(i.Akkoord),
+    akkoordDoor: s(i.AkkoordDoor),
+    acties: leesActies(i.Acties),
+    volgendeActie: s(i.VolgendeActie),
+    volgendeDatum: s(i.VolgendeDatum),
+    reden: s(i.Reden),
+    gewijzigd: s(i.Gewijzigd) || s(i.Created).slice(0, 10),
     door: s(i.Door),
   }),
   iop: (i: Item): Iop => ({

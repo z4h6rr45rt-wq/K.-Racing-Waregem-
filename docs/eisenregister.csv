@@ -79,3 +79,9 @@ E77;Scout ziet enkel de eigen dossiers en verslagen, coördinator ziet alles;bla
 E78;Profiel over de verslagen van alle scouts en shortlist per leeftijd en positie;voorstel;Scouting;5;getest;scouting.test.ts
 E79;Dataminimalisatie (enkel geboortejaar, geen contactgegevens) en opschonen na de bewaartermijn;GDPR;Scouting;5;getest;scouting.test.ts, e2e Scouting
 E80;Bewaartermijn scouting bevestigen in de DPIA;GDPR;Scouting;5;gepland;
+E81;Rekruteringspijplijn met instelbare stappen (inkomend en uitgaand);blauwdruk 5;Rekrutering;5;getest;rekrutering.test.ts, e2e Rekrutering
+E82;Akkoord van de coördinator voor stappen met slotje;blauwdruk 5;Rekrutering;5;getest;rekrutering.test.ts, e2e Rekrutering
+E83;Opvolging met volgende actie, verantwoordelijke en tijdlijn, signaal bij te late actie;voorstel;Rekrutering;5;getest;rekrutering.test.ts, e2e Rekrutering
+E84;Doorschuiven vanuit scouting en aansluiten in Spelersbeheer;voorstel;Rekrutering;5;getest;e2e Rekrutering
+E85;Contactgegevens ouders enkel met toestemming en opschonen na de bewaartermijn;GDPR;Rekrutering;5;getest;e2e Rekrutering
+E86;Bewaartermijn rekrutering bevestigen in de DPIA;GDPR;Rekrutering;5;gepland;

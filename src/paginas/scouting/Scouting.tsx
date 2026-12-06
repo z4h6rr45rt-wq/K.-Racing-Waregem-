@@ -563,6 +563,9 @@ export function ScoutDossier() {
         </div>
         <span className="flex items-center gap-2">
           <Badge kleur={STATUS_KLEUR[origineel.status]}>{origineel.status}</Badge>
+          {s.heeftErgens('rekrutering', 'A') && origineel.status !== 'niet weerhouden' && (
+            <Link to={`/rekrutering?scout=${sp.id}`} className="rounded-xl border border-[#d9d4c7] bg-kaart px-3 py-2 text-sm font-semibold hover:border-inkt">Naar rekrutering</Link>
+          )}
           {r.heeft('A') && <Link to={`/scouting/verslag?speler=${sp.id}`} className="rounded-xl bg-rood px-3 py-2 text-sm font-semibold text-white hover:bg-rood-donker">Verslag toevoegen</Link>}
         </span>
       </div>

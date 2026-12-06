@@ -285,6 +285,24 @@ export const LIJSTEN = {
     kolommen: { Datum: 'tekst', Plaats: 'tekst', Leeftijd: 'tekst', Scout: 'tekst', SpelerIds: 'tekst', Uitleg: 'lang', Status: 'tekst', Door: 'tekst' },
     later: true,
   },
+  rekruteringsstappen: {
+    naam: 'RO_Rekruteringsstappen',
+    site: 'hoofd',
+    omschrijving: 'Stappen van de rekruteringspijplijn (Title = naam; Richting inkomend|uitgaand; Soort open|gewonnen|verloren; Akkoord = coördinator moet eerst goedkeuren)',
+    kolommen: { Volgorde: 'getal', Richting: 'tekst', Soort: 'tekst', Akkoord: 'janee' },
+    later: true,
+  },
+  rekrutering: {
+    naam: 'RO_Rekrutering',
+    site: 'hoofd',
+    omschrijving: 'Rekruterings- en transferdossiers (Title = naam; Acties = JSON). Contactgegevens enkel met toestemming',
+    kolommen: {
+      Richting: 'tekst', ScoutSpelerId: 'tekst', PersoonId: 'tekst', Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Doelseizoen: 'tekst', Leeftijd: 'tekst',
+      StapId: 'tekst', Verantwoordelijke: 'tekst', ContactNaam: 'tekst', ContactTelefoon: 'tekst', ContactEmail: 'tekst', Toestemming: 'tekst',
+      Akkoord: 'tekst', AkkoordDoor: 'tekst', Acties: 'lang', VolgendeActie: 'tekst', VolgendeDatum: 'tekst', Reden: 'lang', Gewijzigd: 'tekst', Door: 'tekst',
+    },
+    later: true,
+  },
   scoutverslagen: {
     naam: 'RO_Scoutingverslagen',
     site: 'hoofd',

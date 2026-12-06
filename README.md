@@ -25,6 +25,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **POP/PAP** (fase 3): persoonlijk ontwikkelingsplan / persoonlijk actieplan per speler en seizoen met doelen (voorgesteld uit de laatste evaluatie), aanpak, deadline en status, opvolging en afspraken met speler en ouders | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Performance en fysieke testing** (fase 4): testcatalogus, testmomenten per team met meerdere pogingen, progressie en rang binnen de eigen leeftijdsgroep, trainingsbelasting via sessie-RPE met signaal bij een sprong | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Scouting** (fase 5): externe spelers volgen, opdrachten toewijzen, snelverslag op de gsm, profiel uit de verslagen van alle scouts, shortlist per leeftijd en positie, opschonen na de bewaartermijn | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Rekrutering en transfers** (fase 5): pijplijn met instelbare stappen voor nieuwe spelers en vertrekkers, akkoord van de coördinator, opvolging met volgende actie en tijdlijn, contact enkel met toestemming, aansluiten in Spelersbeheer | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -291,6 +292,18 @@ Opgezet om snel te werken langs het veld, met de manier van werken van gangbare 
 - **Afscherming**: een scout ziet enkel de spelers die hij aanmaakte, waarover hij schreef of waarvoor hij een opdracht kreeg, en enkel zijn eigen verslagen. Zo beïnvloeden scouts elkaars oordeel niet. TVJO en sportief coördinator (recht G) zien alles. Trainers hebben standaard geen toegang. Net als bij de andere modules gebeurt die afscherming in de app.
 - **Privacy**: enkel sportieve info en enkel het geboortejaar; geen contactgegevens, foto's of gezondheidsinfo. Contact met speler en ouders hoort bij rekrutering (module 12). Onder *Opschonen* staan de dossiers over de bewaartermijn (voorstel: 24 maanden zonder nieuw verslag, of 6 maanden bij *niet weerhouden*; te bevestigen in de DPIA).
 - Gegevens: `RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json` en `RO_Scoutingverslagen.json`.
+
+## Rekrutering en transfers (fase 5)
+
+- **Pijplijn** als bord met een kolom per stap, voor **inkomend** (nieuwe spelers) en **uitgaand** (eigen spelers die vertrekken). Per kaart: club, categorie, positie, wie het opvolgt en de volgende actie; een actie die te laat is staat in het rood. Bovenaan het aantal lopende, gelukte en afgehaakte dossiers en de slaagkans. Filter op categorie of *enkel mijn dossiers*.
+- **Stappen instellen** (coördinator): naam, volgorde, soort (lopend, afgerond gelukt, afgerond niet gelukt) en of een **akkoord** nodig is. Start: Kandidaat → Contact gelegd → Testtraining → Gesprek → 🔒 Aanbod → 🔒 Akkoord / Afgehaakt; uitgaand: Melding vertrek → Gesprek → 🔒 Vrijgave → Vertrokken / Blijft.
+- **Akkoord**: een stap met slotje kan pas na goedkeuring van de TVJO of sportief coördinator (recht G). Wie het dossier opvolgt, vraagt het akkoord aan.
+- **Dossier**: volgende actie met datum en verantwoordelijke, tijdlijn (telefoon, mail, gesprek, testtraining, notitie; elke stapwissel wordt mee genoteerd), gegevens en reden van afhaken of vertrek.
+- **Vanuit scouting**: in een scoutingdossier staat *Naar rekrutering*; naam, geboortejaar, club en positie worden overgenomen en beide dossiers verwijzen naar elkaar.
+- **Aansluiten**: wie de stap *Akkoord* bereikt, zet u met één knop in Spelersbeheer; daar vult de clubadministratie de geboortedatum en het team aan.
+- **Privacy**: contactgegevens van de ouders enkel met de datum van hun toestemming, anders blijven de velden dicht. Onder *Opschonen* staan afgesloten dossiers ouder dan 12 maanden (voorstel, te bevestigen in de DPIA).
+- **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator bekijken, aanmaken en wijzigen; clubadministrator bekijken en wijzigen (voor de aansluiting). Scouts en trainers standaard niet: zij geven een speler door via scouting.
+- Gegevens: `RO_Rekruteringsstappen.json` en `RO_Rekrutering.json`.
 
 ## Huisstijl en gsm
 
