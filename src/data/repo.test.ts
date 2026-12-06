@@ -24,6 +24,20 @@ describe('Repo', () => {
     expect((await store.alle('gebruikerRollen')).length).toBe(1)
   })
 
+  it('zet standaardrechten bij het inschakelen van een module, zonder aangepaste rechten te overschrijven', async () => {
+    const store = leeg()
+    for (const k of Object.keys(LIJSTEN) as LijstSleutel[]) await store.inrichten(k)
+    const repo = new Repo(store, 'a@club.be')
+    const trainer = await repo.maak('rollen', { Title: 'Hoofdtrainer', Code: 'hoofdtrainer', Rechten: 'training:B', Systeem: true })
+    const tvjo = await repo.maak('rollen', { Title: 'TVJO', Code: 'tvjo', Rechten: 'wedstrijden:B', Systeem: true })
+    await repo.maak('rollen', { Title: 'Eigen rol', Code: 'eigen', Rechten: '', Systeem: false })
+    expect(await repo.standaardRechten('wedstrijden')).toBe(1)
+    const rollen = new Map((await store.alle('rollen')).map((r) => [r.id, String(r.Rechten)]))
+    expect(rollen.get(trainer.id)).toBe('training:B;wedstrijden:B;wedstrijden:A;wedstrijden:W')
+    expect(rollen.get(tvjo.id)).toBe('wedstrijden:B')
+    expect(await repo.standaardRechten('wedstrijden')).toBe(0)
+  })
+
   it('schrijft elke wijziging in de auditlog', async () => {
     const store = leeg()
     for (const k of Object.keys(LIJSTEN) as LijstSleutel[]) await store.inrichten(k)

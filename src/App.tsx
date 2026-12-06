@@ -1,4 +1,6 @@
 import { TrainingVeld } from './paginas/training/Veld'
+import { Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
+import { WedstrijdDetail } from './paginas/wedstrijden/Wedstrijd'
 import { Leerlijnen } from './paginas/opleiding/Leerlijnen'
 import { JaarplanDetail, Jaarplannen } from './paginas/opleiding/Jaarplannen'
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
@@ -32,6 +34,7 @@ export function App() {
     planning: { naar: '/planning', ok: s.heeftErgens('planning') },
     training: { naar: '/training', ok: s.heeftErgens('training') },
     opleidingsplan: { naar: '/opleiding', ok: s.heeftErgens('opleidingsplan') },
+    wedstrijden: { naar: '/wedstrijden', ok: s.heeftErgens('wedstrijden') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
@@ -93,6 +96,7 @@ export function App() {
     { naar: '/', naam: 'Vandaag', icoon: 'vandaag' as const, ok: true },
     { naar: '/planning', naam: 'Kalender', icoon: 'kalender' as const, ok: actief.some((m) => m.code === 'planning') },
     { naar: '/training', naam: 'Trainingen', icoon: 'training' as const, ok: actief.some((m) => m.code === 'training') },
+    { naar: '/wedstrijden', naam: 'Wedstrijden', icoon: 'wedstrijd' as const, ok: actief.some((m) => m.code === 'wedstrijden') },
     { naar: '/training/oefeningen', naam: 'Oefeningen', icoon: 'oefeningen' as const, ok: actief.some((m) => m.code === 'training') },
     { naar: '/spelers', naam: 'Spelers', icoon: 'spelers' as const, ok: actief.some((m) => m.code === 'spelers') },
   ]
@@ -167,6 +171,8 @@ export function App() {
             <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
             <Route path="/training/:id" element={<TrainingDetail />} />
             <Route path="/training/:id/veld" element={<TrainingVeld />} />
+            <Route path="/wedstrijden" element={<Wedstrijden />} />
+            <Route path="/wedstrijden/:id" element={<WedstrijdDetail />} />
             <Route path="/opleiding" element={<Leerlijnen />} />
             <Route path="/opleiding/jaarplannen" element={<Jaarplannen />} />
             <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />

@@ -2,6 +2,7 @@ import type { Item, LijstSleutel } from './schema'
 import type { Store } from './store'
 import { leesRechten } from './rechten'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
+import { FORMATIES, isSpelvorm, leesGebeurtenissen, leesRecord, sorteerGebeurtenissen, type Wedstrijd } from './wedstrijd'
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
@@ -231,6 +232,24 @@ export const map = {
     periodes: leesPeriodes(i.Periodes),
     door: s(i.Door),
   }),
+  wedstrijd: (i: Item): Wedstrijd => {
+    const spelvorm = isSpelvorm(i.Spelvorm) ? i.Spelvorm : '8v8'
+    return {
+      id: i.id,
+      activiteitId: s(i.ActiviteitId),
+      spelvorm,
+      formatie: s(i.Formatie) || FORMATIES[spelvorm][0],
+      speelduur: n(i.Speelduur) ?? 60,
+      selectie: leesLijst(i.Selectie),
+      opstelling: leesRecord(i.Opstelling, (x): x is string => typeof x === 'string' && x !== ''),
+      kapitein: s(i.Kapitein),
+      gebeurtenissen: sorteerGebeurtenissen(leesGebeurtenissen(i.Gebeurtenissen)),
+      minuten: leesRecord(i.Minuten, (x): x is number => typeof x === 'number' && x >= 0),
+      verslag: s(i.Verslag),
+      status: s(i.Status) === 'gespeeld' ? 'gespeeld' : 'voorbereiding',
+      door: s(i.Door),
+    }
+  },
   terrein: (i: Item): Terrein => ({
     id: i.id,
     naam: s(i.Title),
@@ -354,6 +373,23 @@ export class Repo {
     await this.wijzig('imports', batchId, { Status: 'teruggedraaid' })
     await this.log('IMPORT TERUGGEDRAAID', 'imports', batchId, `${weg.length} personen verwijderd`)
     return weg.length
+  }
+
+  /**
+   * Bij het inschakelen van een module: standaardrechten uit de blauwdruk toevoegen
+   * aan de systeemrollen die voor die module nog niets hebben. Aangepaste rechten blijven.
+   */
+  async standaardRechten(module: string): Promise<number> {
+    let n = 0
+    for (const r of await this.store.alle('rollen')) {
+      const standaard = ROLLEN.find((x) => x.code === s(r.Code))?.rechten[module]
+      const huidig = s(r.Rechten)
+      if (!standaard || !b(r.Systeem) || huidig.split(';').some((x) => x.startsWith(`${module}:`))) continue
+      const extra = rechtenNaarTekst({ [module]: standaard })
+      await this.wijzig('rollen', r.id, { Rechten: huidig ? `${huidig};${extra}` : extra })
+      n++
+    }
+    return n
   }
 
   // ---------------------------------------------------------- inrichten

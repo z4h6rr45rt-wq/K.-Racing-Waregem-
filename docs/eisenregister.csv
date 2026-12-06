@@ -52,3 +52,7 @@ E50;Tekentool rechtstreeks openen vanuit de trainingsfiche, oefening meteen in d
 E51;Nieuwe huisstijl: rustig op de computer, gsm-eerst met menu onderaan en startscherm Vandaag;gebruiker;Algemeen;2;getest;e2e (alle schermen), screenshots computer en gsm
 E52;Veldmodus: training blok per blok op de gsm met schets en coaching;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement
 E53;Aanwezigheden invullen door op een speler te tikken;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement
+E54;Wedstrijdfiche: selectie, opstelling met formatie, doelpunten, wissels, kaarten en verslag;blauwdruk 3 en 5;Wedstrijdmanagement;3;getest;wedstrijd.test.ts, e2e wedstrijdmanagement
+E55;Speelminuten berekend uit opstelling en wissels, handmatig aan te passen;blauwdruk 5;Wedstrijdmanagement;3;getest;wedstrijd.test.ts, e2e wedstrijdmanagement
+E56;Speeltijdoverzicht per speler over het seizoen;voorstel;Wedstrijdmanagement;3;getest;wedstrijd.test.ts, e2e wedstrijdmanagement
+E57;Standaardrechten zetten bij het inschakelen van een module (bestaande installatie);voorstel;Administration Center;3;getest;repo.test.ts

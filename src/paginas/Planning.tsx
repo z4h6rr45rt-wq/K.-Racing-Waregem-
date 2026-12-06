@@ -54,12 +54,15 @@ export function Planning() {
   const magAanmaken = aanmaakTeams.length > 0 || magClubbreed
   const magExport = s.heeftErgens('planning', 'E')
   const magTerreinen = s.heeft('planning', 'W')
+  const wedstrijdenAan = s.modules.some((m) => m.code === 'wedstrijden' && m.actief)
 
   // Wijzigen/verwijderen: enkel met het recht voor alle teams van de activiteit
   // (standaard: coordinatoren, TVJO en administratoren)
   /** Trainingen openen in trainingsmanagement (trainingsfiche) */
   const fiche = (a: Activiteit) =>
-    a.soort === 'training' && a.teamIds.some((t) => s.heeft('training', 'B', t)) ? `/training/${a.id}` : undefined
+    a.soort === 'training' && a.teamIds.some((t) => s.heeft('training', 'B', t)) ? `/training/${a.id}`
+    : (a.soort === 'wedstrijd' || a.soort === 'tornooi') && wedstrijdenAan && a.teamIds.some((t) => s.heeft('wedstrijden', 'B', t)) ? `/wedstrijden/${a.id}`
+    : undefined
 
   function mag(a: Activiteit, h: 'W' | 'V') {
     return a.teamIds.length ? a.teamIds.every((t) => magTeam(h, t)) : s.heeft('planning', h)
@@ -162,7 +165,7 @@ export function Planning() {
 
   return (
     <Vereist ok={s.heeftErgens('planning')}>
-      <PaginaKop titel="Planning en kalender" uitleg="Trainingen, wedstrijden en activiteiten van de teams waarvoor u bevoegd bent. Klik op een training om de trainingsfiche te openen.">
+      <PaginaKop titel="Planning en kalender" uitleg="Trainingen, wedstrijden en activiteiten van de teams waarvoor u bevoegd bent. Klik op een training of wedstrijd om de fiche te openen.">
         <div className="flex flex-wrap gap-2">
           {magExport && (
             <Knop variant="secundair" onClick={exporteren} title="Komende 26 weken als agenda-bestand (Outlook, Google, gsm)">
@@ -387,7 +390,7 @@ function Blok({ a, teams, klik, naar }: { a: Activiteit; teams: string[]; klik?:
   if (naar)
     return (
       <div className="relative">
-        <Link to={naar} className={cn(klas, 'hover:ring-1 hover:ring-rood')} title={`Trainingsfiche: ${a.titel}`} aria-label={`Trainingsfiche ${a.titel} ${a.start}`}>
+        <Link to={naar} className={cn(klas, 'hover:ring-1 hover:ring-rood')} title={`${a.soort === 'training' ? 'Trainingsfiche' : 'Wedstrijdfiche'}: ${a.titel}`} aria-label={`${a.soort === 'training' ? 'Trainingsfiche' : 'Wedstrijdfiche'} ${a.titel} ${a.start}`}>
           {inhoud}
         </Link>
         {klik && (

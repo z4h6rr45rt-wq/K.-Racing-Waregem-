@@ -114,9 +114,13 @@ export function Start() {
                     )
                     const klas = 'flex items-center gap-3 rounded-2xl border border-rand bg-kaart px-3 py-2.5'
                     const fiche = a.soort === 'training' && a.teamIds.some((t) => s.heeft('training', 'B', t))
+                      ? `/training/${a.id}`
+                      : (a.soort === 'wedstrijd' || a.soort === 'tornooi') && s.modules.some((m) => m.code === 'wedstrijden' && m.actief) && a.teamIds.some((t) => s.heeft('wedstrijden', 'B', t))
+                        ? `/wedstrijden/${a.id}`
+                        : null
                     return (
                       <li key={a.id}>
-                        {fiche ? <Link to={`/training/${a.id}`} className={cn(klas, 'hover:border-inkt')}>{inhoud}</Link> : <div className={klas}>{inhoud}</div>}
+                        {fiche ? <Link to={fiche} className={cn(klas, 'hover:border-inkt')}>{inhoud}</Link> : <div className={klas}>{inhoud}</div>}
                       </li>
                     )
                   })}

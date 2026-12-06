@@ -20,6 +20,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Planning en kalender** (fase 2): weekkalender en lijst, wekelijkse reeksen, terreinen, waarschuwing bij dubbel gebruik, export naar agenda (.ics) | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Trainingsmanagement** (fase 2): oefeningenbibliotheek met tekentool en animaties (afspelen, video, delen), voorbereiding per training, aanwezigheden, afdrukbare trainingsfiche | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Opleidingsplan en leerlijnen** (fase 2): leerlijn per thema en leeftijd, jaarplan per leeftijd met focus per periode (Basics, Teamtactics...), gekoppeld aan de trainingsfiche | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Wedstrijdmanagement** (fase 3): wedstrijdfiche per wedstrijd uit de planning met selectie, opstelling op het veld, doelpunten, wissels en kaarten, speelminuten en verslag; speeltijd per speler over het seizoen | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -229,6 +230,20 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - **Op de trainingsfiche** kiest de trainer per onderdeel leerdoelen uit de leerlijn van zijn leeftijd (nieuwe leerdoelen staan aangeduid). Ze staan samen met de focus van het jaarplan op de fiche en in de PDF.
 - Inhoud van de eigen sportieve jaarplannen (periodes) wordt per periode en onderdeel ingevoerd in het jaarplan.
 - De module staat bij een nieuwe inrichting **uit**. In de demo staat ze aan.
+
+## Wedstrijdmanagement (fase 3)
+
+- **Wedstrijden** komen uit *Planning en kalender* (soort wedstrijd of tornooi). Klik in de kalender, op Vandaag of in de lijst op een wedstrijd om de **wedstrijdfiche** te openen.
+- **Selectie**: tik spelers aan of uit. Spelers die volgens het medisch team niet beschikbaar zijn, staan standaard niet in de selectie.
+- **Opstelling**: spelvorm (2 tegen 2 tot 11 tegen 11) en formatie kiezen; tik op een positie op het veld en kies een speler. De standaard spelvorm en speelduur volgen de leeftijd en zijn per wedstrijd aan te passen (controleer ze met de reglementen van uw competitie).
+- **Wedstrijdverloop**: doelpunten (met assist), tegendoelpunten, wissels en kaarten met de minuut. De score volgt daaruit.
+- **Speelminuten** worden berekend uit de opstelling en de wissels; een getal is met de hand aan te passen.
+- **Speeltijd**: per team een overzicht van selecties, basisplaatsen, minuten en het percentage van de mogelijke minuten in gespeelde wedstrijden. Onder de helft krijgt een gele markering.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO alles; coördinatoren en hoofdtrainer bekijken, aanmaken en wijzigen; assistent-trainer bekijken en aanmaken; keepers- en fysieke trainer, teamafgevaardigde, clubadministrator en bestuur bekijken. Trainers enkel voor hun eigen team.
+- Gegevens staan in `RO_Wedstrijden.json` (wordt aangemaakt bij het eerste gebruik).
+- **Bestaande installatie**: bij het inschakelen van een module krijgen de standaardrollen die voor die module nog geen rechten hebben, de standaardrechten uit de blauwdruk. Rechten die u zelf al zette, blijven ongewijzigd.
+
+Nog niet in deze opstart: evaluaties (module 08), IOP (module 09) en formulieren (module 16), de andere onderdelen van fase 3.
 
 ## Huisstijl en gsm
 

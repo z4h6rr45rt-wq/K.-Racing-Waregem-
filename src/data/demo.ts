@@ -22,7 +22,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement en opleidingsplan (fase 2) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -314,6 +314,32 @@ export function demoStartgegevens(): Record<string, Item[]> {
     }),
   ]
 
+  // Twee gespeelde wedstrijden van U12 A (fictief) voor wedstrijdmanagement en speeltijd
+  const wedstrijden: Item[] = []
+  const gespeeld = (dagen: number, tegen: string, thuis: boolean, opstelling: number[], wissels: [number, number, number][], doelen: [number, number, number][], tegendoelen: number[], verslag: string) => {
+    const act = nieuw({
+      Title: thuis ? `U12 A - ${tegen}` : `${tegen} - U12 A`, Soort: 'wedstrijd', Datum: plusDagen(maandag, dagen), Start: '10:00', Einde: '11:30',
+      TeamIds: teamId('U12 A'), Locatie: thuis ? 'Terrein 1 (kunstgras)' : `Bij ${tegen}`, Tegenstander: tegen, ThuisUit: thuis ? 'thuis' : 'uit', Status: 'gepland', Door: door,
+    })
+    activiteiten.push(act)
+    const sp = (i: number) => u12aSpelers[i]
+    const codes = ['K', 'V1', 'V2', 'V3', 'M1', 'M2', 'M3', 'A1']
+    let g = 0
+    const gebeurtenissen = [
+      ...wissels.map(([m, uit, inn]) => ({ id: `g${g++}`, minuut: m, soort: 'wissel', persoonId: sp(uit), ander: sp(inn) })),
+      ...doelen.map(([m, maker, assist]) => ({ id: `g${g++}`, minuut: m, soort: 'doelpunt', persoonId: sp(maker), ander: assist >= 0 ? sp(assist) : '' })),
+      ...tegendoelen.map((m) => ({ id: `g${g++}`, minuut: m, soort: 'tegendoelpunt', persoonId: '', ander: '' })),
+    ]
+    wedstrijden.push(nieuw({
+      Title: String(act.Title), ActiviteitId: act.id, Spelvorm: '8v8', Formatie: '1-3-3-1', Speelduur: 70,
+      Selectie: JSON.stringify(u12aSpelers.filter((_, i) => i !== 1)),
+      Opstelling: JSON.stringify(Object.fromEntries(codes.map((c, i) => [c, sp(opstelling[i])]))),
+      Kapitein: sp(opstelling[4]), Gebeurtenissen: JSON.stringify(gebeurtenissen), Minuten: '{}', Verslag: verslag, Status: 'gespeeld', Door: 'trainer.u12a@racone.test',
+    }))
+  }
+  gespeeld(-9, 'KVC Demo', false, [0, 2, 3, 4, 5, 6, 7, 8], [[35, 4, 9], [35, 7, 10], [50, 8, 11]], [[22, 8, 6]], [41], 'Goede eerste helft, na de rust minder druk na balverlies.')
+  gespeeld(-2, 'Sporting Test', true, [0, 2, 3, 9, 5, 10, 11, 8], [[35, 9, 4], [35, 10, 6], [45, 2, 7]], [[12, 8, 5], [50, 11, 6], [63, 7, -1]], [20], 'Opbouw van achteruit lukte steeds beter. Keeper durfde mee te voetballen.')
+
   // Fictieve leerlijnen: "U8a U10i U13b" = aanleren vanaf U8, inoefenen vanaf U10, beheersen vanaf U13 (tot U19)
   const CODES = STANDAARD_LEEFTIJDEN.map((l) => l.code).filter((c) => Number(c.slice(1)) <= 19)
   const niveaus = (spec: string) => {
@@ -387,6 +413,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
     oefeningen,
     trainingsplannen,
     aanwezigheden,
+    wedstrijden,
     activiteiten,
     terreinen,
     rollen,
