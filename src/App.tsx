@@ -13,6 +13,7 @@ import { Medisch } from './paginas/Medisch'
 import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
+import { IopDetail, Iops } from './paginas/iop/Iop'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -35,6 +36,7 @@ export function App() {
     training: { naar: '/training', ok: s.heeftErgens('training') },
     opleidingsplan: { naar: '/opleiding', ok: s.heeftErgens('opleidingsplan') },
     wedstrijden: { naar: '/wedstrijden', ok: s.heeftErgens('wedstrijden') },
+    iop: { naar: '/iop', ok: s.heeftErgens('iop') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -171,6 +173,8 @@ export function App() {
             <Route path="/training/oefeningen/:id" element={<OefeningDetail />} />
             <Route path="/training/:id" element={<TrainingDetail />} />
             <Route path="/training/:id/veld" element={<TrainingVeld />} />
+            <Route path="/iop" element={<Iops />} />
+            <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />
             <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />
             <Route path="/evaluaties/formulieren/:id" element={<FormulierDetail />} />

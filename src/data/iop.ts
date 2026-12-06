@@ -1,0 +1,111 @@
+// IOP, individueel opleidingsplan (module 09): zuivere functies, getest in iop.test.ts.
+// Eén IOP per speler per seizoen, met doelen, acties en opvolging.
+
+import { isRubriek, type Evaluatie, type Formulier, type Rubriek } from './evaluaties'
+
+export const DOEL_STATUSSEN = ['open', 'loopt', 'bereikt', 'niet bereikt'] as const
+export type DoelStatus = (typeof DOEL_STATUSSEN)[number]
+const isDoelStatus = (v: unknown): v is DoelStatus => (DOEL_STATUSSEN as readonly unknown[]).includes(v)
+
+export type Doel = {
+  id: string
+  titel: string
+  rubriek: Rubriek
+  toelichting: string // wat willen we zien
+  acties: string // hoe werken we eraan (training, thuis, extra sessie)
+  deadline: string // JJJJ-MM-DD of leeg
+  status: DoelStatus
+  bron: string // bv. "Winterevaluatie: Passing (2/4)"
+}
+
+export type Opvolging = { id: string; datum: string; door: string; tekst: string; doelId: string }
+
+export type Iop = {
+  id: string
+  persoonId: string
+  teamId: string
+  seizoenId: string
+  doelen: Doel[]
+  opvolging: Opvolging[]
+  afspraken: string
+  besproken: string // datum besproken met speler en ouders, of leeg
+  status: 'actief' | 'afgerond'
+  door: string
+}
+
+function json(v: unknown, standaard: unknown): unknown {
+  try {
+    return typeof v === 'string' && v ? JSON.parse(v) : standaard
+  } catch {
+    return standaard
+  }
+}
+const tekst = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+const datum = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(tekst(v)) ? tekst(v) : '')
+
+export function leesDoelen(v: unknown): Doel[] {
+  const ruw = json(v, [])
+  if (!Array.isArray(ruw)) return []
+  return ruw
+    .filter((d): d is Record<string, unknown> => !!d && typeof d === 'object' && !!tekst((d as Record<string, unknown>).titel).trim())
+    .map((d, i) => ({
+      id: tekst(d.id) || `d${i + 1}`,
+      titel: tekst(d.titel).trim(),
+      rubriek: isRubriek(d.rubriek) ? d.rubriek : 'techniek',
+      toelichting: tekst(d.toelichting),
+      acties: tekst(d.acties),
+      deadline: datum(d.deadline),
+      status: isDoelStatus(d.status) ? d.status : 'open',
+      bron: tekst(d.bron),
+    }))
+}
+
+export function leesOpvolging(v: unknown): Opvolging[] {
+  const ruw = json(v, [])
+  if (!Array.isArray(ruw)) return []
+  return ruw
+    .filter((o): o is Record<string, unknown> => !!o && typeof o === 'object' && !!tekst((o as Record<string, unknown>).tekst).trim())
+    .map((o, i) => ({ id: tekst(o.id) || `o${i + 1}`, datum: datum(o.datum), door: tekst(o.door), tekst: tekst(o.tekst).trim(), doelId: tekst(o.doelId) }))
+    .sort((a, b) => b.datum.localeCompare(a.datum))
+}
+
+export const afgesloten = (d: Pick<Doel, 'status'>) => d.status === 'bereikt' || d.status === 'niet bereikt'
+
+/** Deadline voorbij en het doel loopt nog */
+export const achterstallig = (d: Pick<Doel, 'status' | 'deadline'>, vandaag: string) => !afgesloten(d) && !!d.deadline && d.deadline < vandaag
+
+/** Samenvatting voor overzichten */
+export function stand(iop: Pick<Iop, 'doelen' | 'opvolging'>, vandaag: string) {
+  const totaal = iop.doelen.length
+  const bereikt = iop.doelen.filter((d) => d.status === 'bereikt').length
+  return {
+    totaal,
+    bereikt,
+    lopend: iop.doelen.filter((d) => !afgesloten(d)).length,
+    achterstallig: iop.doelen.filter((d) => achterstallig(d, vandaag)).length,
+    procent: totaal ? Math.round((bereikt * 100) / totaal) : 0,
+    laatsteOpvolging: iop.opvolging.reduce((m, o) => (o.datum > m ? o.datum : m), ''),
+  }
+}
+
+/**
+ * Doelen voorstellen uit een evaluatie: de criteria met de laagste score
+ * (onder het midden van de schaal), laagste eerst, en die nog geen doel zijn.
+ */
+export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode'>, f: Pick<Formulier, 'criteria' | 'schaal'>, bestaand: { titel: string; bron?: string }[], max = 3) {
+  const grens = Math.ceil(f.schaal.max / 2)
+  // Een criterium is al gedekt als een doel dezelfde titel heeft of eruit voortkwam
+  const al = (titel: string) => bestaand.some((d) => d.titel.toLowerCase() === titel.toLowerCase() || (d.bron ?? '').includes(`: ${titel} (`))
+  return f.criteria
+    .filter((c) => e.scores[c.id] && e.scores[c.id] <= grens && !al(c.titel))
+    .sort((a, b) => e.scores[a.id] - e.scores[b.id] || f.criteria.indexOf(a) - f.criteria.indexOf(b))
+    .slice(0, max)
+    .map((c) => ({ titel: c.titel, rubriek: c.rubriek, toelichting: c.uitleg, bron: `${e.periode || 'Evaluatie'}: ${c.titel} (${e.scores[c.id]}/${f.schaal.max})` }))
+}
+
+/** Volgende vrije id met een voorvoegsel */
+export function nieuwId(prefix: string, bestaand: { id: string }[]): string {
+  let n = bestaand.length + 1
+  while (bestaand.some((x) => x.id === `${prefix}${n}`)) n++
+  return `${prefix}${n}`
+}

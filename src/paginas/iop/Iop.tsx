@@ -1,0 +1,375 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useSessie } from '../../sessie'
+import { map, volledigeNaam, type Persoon } from '../../data/repo'
+import { RUBRIEKEN, RUBRIEK_NAAM, magZien as magEvalZien, vorigeEvaluatie } from '../../data/evaluaties'
+import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, voorstellenUitEvaluatie, type Doel, type DoelStatus, type Iop } from '../../data/iop'
+import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
+
+const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
+
+const STATUS_STIJL: Record<DoelStatus, string> = {
+  open: 'border-rand bg-kaart text-gedempt',
+  loopt: 'border-[#f0d36b] bg-[#fff4c2] text-[#5c4300]',
+  bereikt: 'border-[#a7d7b8] bg-[#e7f4ec] text-[#14532d]',
+  'niet bereikt': 'border-[#f1a9b4] bg-[#fbe4e7] text-[#8a0b20]',
+}
+
+export function useIopRecht() {
+  const s = useSessie()
+  return (teamId: string) => ({
+    zien: s.heeft('iop', 'B', teamId),
+    bewerken: s.heeft('iop', 'A', teamId) || s.heeft('iop', 'W', teamId),
+    afronden: s.heeft('iop', 'W', teamId),
+    verwijderen: s.heeft('iop', 'V', teamId),
+  })
+}
+
+/** Voortgangsbalk: bereikt / totaal */
+function Voortgang({ iop }: { iop: Iop }) {
+  const st = stand(iop, vandaag())
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-2 w-28 overflow-hidden rounded-full bg-papier"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${st.procent}%` }} /></div>
+      <span className="text-xs text-gedempt">{st.bereikt}/{st.totaal} bereikt</span>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------- overzicht
+
+export function Iops() {
+  const s = useSessie()
+  const recht = useIopRecht()
+  const nav = useNavigate()
+  const actie = useActie()
+  const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && s.heeft('iop', 'B', t.id))
+  const [team, setTeam] = useState('')
+  const teamId = team || teams[0]?.id || ''
+  const { data, fout } = useLaden(async () => {
+    const [iops, st, ps] = await Promise.all([
+      s.repo.lijst('iops', map.iop),
+      s.repo.lijst('spelerTeams', map.spelerTeam),
+      s.repo.lijst('personen', map.persoon),
+    ])
+    return { iops, st, personen: new Map(ps.map((p) => [p.id, p])) }
+  }, [s])
+
+  const nu = vandaag()
+  const spelers = data
+    ? [...new Set(data.st.filter((x) => x.teamId === teamId && x.van <= nu && (!x.tot || x.tot >= nu)).map((x) => x.persoonId))]
+        .map((id) => data.personen.get(id))
+        .filter((p): p is Persoon => !!p && !p.gearchiveerd)
+        .sort((a, b) => a.achternaam.localeCompare(b.achternaam))
+    : []
+  const r = recht(teamId)
+  const seizoen = s.teams.find((t) => t.id === teamId)?.seizoenId ?? ''
+
+  function starten(p: Persoon) {
+    void actie.voer(async () => {
+      const item = await s.repo.maak('iops', {
+        Title: `IOP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
+        Doelen: '[]', Opvolging: '[]', Afspraken: '', Besproken: '', Status: 'actief', Door: s.email,
+      })
+      nav(`/iop/${item.id}`)
+      return 'IOP gestart.'
+    })
+  }
+
+  return (
+    <Vereist ok={s.heeftErgens('iop')}>
+      <PaginaKop titel="Individueel opleidingsplan" uitleg="Per speler een paar concrete doelen voor dit seizoen, hoe we eraan werken en hoe het loopt." />
+      <Melding ok={actie.ok} fout={actie.fout} />
+      <Kaart className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="ml-auto">
+          <label className="label" htmlFor="i-team">Team</label>
+          <select id="i-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
+            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+          </select>
+        </div>
+      </Kaart>
+      {fout ? (
+        <p className="text-sm text-rood">{fout}</p>
+      ) : !data ? (
+        <Laden />
+      ) : (
+        <Kaart className="overflow-x-auto p-0">
+          <table className="tabel" aria-label="IOP per speler">
+            <thead><tr><th>Speler</th><th>Doelen</th><th>Aandacht</th><th>Laatste opvolging</th><th>Besproken</th><th /></tr></thead>
+            <tbody>
+              {spelers.map((p) => {
+                const iop = data.iops.find((x) => x.persoonId === p.id && x.seizoenId === seizoen)
+                const st = iop ? stand(iop, nu) : null
+                return (
+                  <tr key={p.id}>
+                    <td className="font-semibold">{zonderFictief(volledigeNaam(p))}</td>
+                    <td>{iop ? <Voortgang iop={iop} /> : <span className="text-gedempt">geen IOP</span>}</td>
+                    <td>
+                      {st?.achterstallig ? <Badge kleur="rood">{st.achterstallig} over deadline</Badge> : null}
+                      {iop?.status === 'afgerond' && <Badge>afgerond</Badge>}
+                    </td>
+                    <td>{st?.laatsteOpvolging ? datumNl(st.laatsteOpvolging) : ''}</td>
+                    <td>{iop?.besproken ? datumNl(iop.besproken) : ''}</td>
+                    <td className="text-right">
+                      {iop ? (
+                        <Link to={`/iop/${iop.id}`} className="font-semibold text-rood hover:underline" aria-label={`IOP van ${volledigeNaam(p)} openen`}>Openen</Link>
+                      ) : r.bewerken ? (
+                        <Knop variant="secundair" disabled={actie.bezig} onClick={() => starten(p)} aria-label={`IOP starten voor ${volledigeNaam(p)}`}>IOP starten</Knop>
+                      ) : null}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </Kaart>
+      )}
+    </Vereist>
+  )
+}
+
+// ------------------------------------------------------------ detail
+
+type Concept = Pick<Iop, 'doelen' | 'afspraken' | 'besproken'>
+
+export function IopDetail() {
+  const { id = '' } = useParams()
+  const s = useSessie()
+  const rechtVan = useIopRecht()
+  const nav = useNavigate()
+  const actie = useActie()
+  const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
+  const { data, fout, herlaad } = useLaden(async () => {
+    const [iops, ps, ev, forms] = await Promise.all([
+      s.repo.lijst('iops', map.iop),
+      s.repo.lijst('personen', map.persoon),
+      evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
+      evalAan ? s.repo.lijst('evaluatieformulieren', map.evaluatieformulier).catch(() => []) : Promise.resolve([]),
+    ])
+    const iop = iops.find((x) => x.id === id) ?? null
+    const evaluaties = iop
+      ? ev.filter((e) => e.persoonId === iop.persoonId && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
+      : []
+    return { iop, persoon: ps.find((p) => p.id === iop?.persoonId) ?? null, evaluaties, formulieren: forms }
+  }, [s, id])
+  const [concept, setConcept] = useState<Concept | null>(null)
+  const [notitie, setNotitie] = useState({ tekst: '', doelId: '', datum: vandaag() })
+
+  if (fout) return <p className="text-sm text-rood">{fout}</p>
+  if (!data) return <Laden />
+  const { iop, persoon, evaluaties, formulieren } = data
+  if (!iop || !persoon || !rechtVan(iop.teamId).zien) return <p className="text-sm text-rood">IOP niet gevonden of geen toegang.</p>
+  const r = rechtVan(iop.teamId)
+  const actief = iop.status === 'actief'
+  const magBewerken = r.bewerken && actief
+  const huidig: Concept = concept ?? iop
+  const zet = (v: Partial<Concept>) => setConcept({ ...huidig, ...v })
+  const zetDoel = (i: number, v: Partial<Doel>) => zet({ doelen: huidig.doelen.map((d, k) => (k === i ? { ...d, ...v } : d)) })
+  const st = stand({ ...iop, doelen: huidig.doelen }, vandaag())
+  const team = s.teams.find((t) => t.id === iop.teamId)
+  const laatsteEval = vorigeEvaluatie(evaluaties, { id: '', persoonId: iop.persoonId, datum: '9999-12-31' })
+  const laatsteForm = laatsteEval && formulieren.find((f) => f.id === laatsteEval.formulierId)
+  const voorstellen = laatsteEval && laatsteForm ? voorstellenUitEvaluatie(laatsteEval, laatsteForm, huidig.doelen) : []
+  const nieuwDoel = (v: Partial<Doel> = {}): Doel => ({ id: nieuwId('d', huidig.doelen), titel: '', rubriek: 'techniek', toelichting: '', acties: '', deadline: '', status: 'open', bron: '', ...v })
+
+  function opslaan() {
+    void actie.voer(async () => {
+      const doelen = huidig.doelen.filter((d) => d.titel.trim())
+      await s.repo.wijzig('iops', iop!.id, { Doelen: JSON.stringify(doelen), Afspraken: huidig.afspraken.trim(), Besproken: huidig.besproken })
+      setConcept(null)
+      herlaad()
+      return 'IOP opgeslagen.'
+    })
+  }
+  function notitieToevoegen() {
+    void actie.voer(async () => {
+      const o = { id: nieuwId('o', iop!.opvolging), datum: notitie.datum || vandaag(), door: s.email, tekst: notitie.tekst.trim(), doelId: notitie.doelId }
+      await s.repo.wijzig('iops', iop!.id, { Opvolging: JSON.stringify([o, ...iop!.opvolging]) })
+      setNotitie({ tekst: '', doelId: '', datum: vandaag() })
+      herlaad()
+      return 'Opvolging toegevoegd.'
+    })
+  }
+  function zetStatus(status: 'actief' | 'afgerond') {
+    void actie.voer(async () => {
+      await s.repo.wijzig('iops', iop!.id, { Status: status })
+      herlaad()
+      return status === 'afgerond' ? 'IOP afgerond.' : 'IOP heropend.'
+    })
+  }
+
+  return (
+    <Vereist ok={s.heeftErgens('iop')}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link to="/iop" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← IOP</Link>
+          <h1 className="mt-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">{zonderFictief(volledigeNaam(persoon))}</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-gedempt">
+            Individueel opleidingsplan · {team?.naam} · {s.actiefSeizoen?.id === iop.seizoenId ? s.actiefSeizoen.naam : 'vorig seizoen'}
+            {!actief && <Badge>afgerond</Badge>}
+            {huidig.besproken && <Badge kleur="groen">besproken {datumNl(huidig.besproken)}</Badge>}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="rounded-2xl bg-inkt px-5 py-2 text-center text-white" aria-label={`${st.bereikt} van ${st.totaal} doelen bereikt`}>
+            <div className="text-[11px] font-semibold tracking-wider text-geel uppercase">Doelen bereikt</div>
+            <div className="font-kop text-4xl leading-none font-extrabold">{st.bereikt}<span className="text-lg text-[#A9A9B2]">/{st.totaal}</span></div>
+          </div>
+          <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
+        </div>
+      </div>
+      <Melding ok={actie.ok} fout={actie.fout} />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          {huidig.doelen.length === 0 && <Kaart><p className="text-sm text-gedempt">Nog geen doelen. Kies twee of drie concrete doelen voor dit seizoen.</p></Kaart>}
+          {huidig.doelen.map((d, i) => {
+            const laat = achterstallig(d, vandaag())
+            return (
+              <Kaart key={d.id} aria-label={`Doel ${i + 1}`} className={cn(laat && 'border-rood')}>
+                <div className="flex flex-wrap items-start gap-3">
+                  <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inkt font-kop text-lg font-bold text-white">{i + 1}</span>
+                  <div className="min-w-48 flex-1">
+                    {magBewerken ? (
+                      <input aria-label={`Doel ${i + 1} titel`} className="veld text-base font-semibold" placeholder="Wat moet de speler bereiken?" value={d.titel} onChange={(x) => zetDoel(i, { titel: x.target.value })} />
+                    ) : (
+                      <h2 className="text-lg font-bold">{d.titel}</h2>
+                    )}
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gedempt">
+                      <span>{RUBRIEK_NAAM[d.rubriek]}</span>
+                      {d.deadline && <span className={cn(laat && 'font-semibold text-rood')}>· tegen {datumNl(d.deadline)}{laat ? ' (voorbij)' : ''}</span>}
+                      {d.bron && <span>· uit {d.bron}</span>}
+                    </div>
+                  </div>
+                  {magBewerken && (
+                    <Knop variant="stil" aria-label={`Doel ${i + 1} verwijderen`} onClick={() => zet({ doelen: huidig.doelen.filter((_, k) => k !== i) })}>×</Knop>
+                  )}
+                </div>
+                <div role="radiogroup" aria-label={`Status doel ${i + 1}`} className="mt-3 flex flex-wrap gap-1.5">
+                  {DOEL_STATUSSEN.map((x) => (
+                    <button
+                      key={x}
+                      type="button"
+                      role="radio"
+                      aria-checked={d.status === x}
+                      disabled={!magBewerken}
+                      onClick={() => zetDoel(i, { status: x })}
+                      className={cn('rounded-full border px-3 py-1 text-xs font-semibold', d.status === x ? STATUS_STIJL[x] + ' ring-2 ring-inkt/20' : 'border-rand text-gedempt', !magBewerken && d.status !== x && 'opacity-50')}
+                    >
+                      {x}
+                    </button>
+                  ))}
+                </div>
+                {magBewerken ? (
+                  <div className="mt-3 grid gap-2 md:grid-cols-[160px_160px_minmax(0,1fr)]">
+                    <select aria-label={`Doel ${i + 1} rubriek`} className="veld" value={d.rubriek} onChange={(x) => zetDoel(i, { rubriek: x.target.value as Doel['rubriek'] })}>
+                      {RUBRIEKEN.map((rb) => <option key={rb} value={rb}>{RUBRIEK_NAAM[rb]}</option>)}
+                    </select>
+                    <input aria-label={`Doel ${i + 1} deadline`} type="date" className="veld" value={d.deadline} onChange={(x) => zetDoel(i, { deadline: x.target.value })} />
+                    <input aria-label={`Doel ${i + 1} toelichting`} className="veld" placeholder="Wat willen we zien?" value={d.toelichting} onChange={(x) => zetDoel(i, { toelichting: x.target.value })} />
+                    <textarea aria-label={`Doel ${i + 1} acties`} rows={2} className="veld md:col-span-3" placeholder="Hoe werken we eraan? (training, thuis, extra sessie)" value={d.acties} onChange={(x) => zetDoel(i, { acties: x.target.value })} />
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-1 text-sm">
+                    {d.toelichting && <p>{d.toelichting}</p>}
+                    {d.acties && <p><span className="font-semibold">Aanpak:</span> {d.acties}</p>}
+                  </div>
+                )}
+              </Kaart>
+            )
+          })}
+          {magBewerken && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Knop variant="secundair" onClick={() => zet({ doelen: [...huidig.doelen, nieuwDoel()] })}>Doel toevoegen</Knop>
+              {voorstellen.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="Voorstellen uit de laatste evaluatie">
+                  <span className="text-gedempt">Uit {laatsteEval?.periode}:</span>
+                  {voorstellen.map((v) => (
+                    <button key={v.titel} type="button" title={v.bron} onClick={() => zet({ doelen: [...huidig.doelen, nieuwDoel(v)] })} className="rounded-full border border-inkt px-3 py-1 text-xs font-semibold hover:bg-papier">
+                      + {v.titel}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <Kaart className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px]">
+            <div>
+              <label className="label" htmlFor="i-afspraken">Afspraken met speler en ouders</label>
+              <textarea id="i-afspraken" rows={3} className="veld" disabled={!magBewerken} value={huidig.afspraken} onChange={(x) => zet({ afspraken: x.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="i-besproken">Besproken op</label>
+              <input id="i-besproken" type="date" className="veld" disabled={!magBewerken} value={huidig.besproken} onChange={(x) => zet({ besproken: x.target.value })} />
+            </div>
+          </Kaart>
+          <div className="niet-afdrukken flex flex-wrap gap-2">
+            {magBewerken && <Knop onClick={opslaan} disabled={actie.bezig || !concept}>IOP opslaan</Knop>}
+            {r.afronden && (
+              <Knop variant="secundair" disabled={actie.bezig || !!concept} onClick={() => zetStatus(actief ? 'afgerond' : 'actief')}>
+                {actief ? 'IOP afronden' : 'IOP heropenen'}
+              </Knop>
+            )}
+            {r.verwijderen && (
+              <Knop variant="stil" className="ml-auto text-rood" disabled={actie.bezig} onClick={() => {
+                if (!window.confirm('Dit IOP met alle doelen en opvolging verwijderen?')) return
+                void actie.voer(async () => { await s.repo.verwijder('iops', iop.id, volledigeNaam(persoon)); nav('/iop'); return 'IOP verwijderd.' })
+              }}>
+                Verwijderen
+              </Knop>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <Kaart>
+            <h2 className="mb-3 text-lg font-bold">Opvolging</h2>
+            {r.bewerken && actief && (
+              <div className="niet-afdrukken mb-4 space-y-2 rounded-2xl bg-papier p-3">
+                <textarea aria-label="Nieuwe opvolging" rows={2} className="veld" placeholder="Wat zag je, wat spraken jullie af?" value={notitie.tekst} onChange={(x) => setNotitie({ ...notitie, tekst: x.target.value })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <select aria-label="Over doel" className="veld" value={notitie.doelId} onChange={(x) => setNotitie({ ...notitie, doelId: x.target.value })}>
+                    <option value="">algemeen</option>
+                    {iop.doelen.map((d, i) => <option key={d.id} value={d.id}>{i + 1}. {d.titel}</option>)}
+                  </select>
+                  <input aria-label="Datum opvolging" type="date" className="veld" value={notitie.datum} onChange={(x) => setNotitie({ ...notitie, datum: x.target.value })} />
+                </div>
+                <Knop disabled={actie.bezig || !notitie.tekst.trim()} onClick={notitieToevoegen}>Opvolging toevoegen</Knop>
+              </div>
+            )}
+            {iop.opvolging.length === 0 ? (
+              <p className="text-sm text-gedempt">Nog geen opvolging.</p>
+            ) : (
+              <ol className="space-y-3" aria-label="Opvolging">
+                {iop.opvolging.map((o) => {
+                  const d = iop.doelen.find((x) => x.id === o.doelId)
+                  return (
+                    <li key={o.id} className="border-l-2 border-inkt pl-3 text-sm">
+                      <div className="text-xs text-gedempt">{datumNl(o.datum)} · {o.door}{d ? ` · ${d.titel}` : ''}</div>
+                      <p className="whitespace-pre-line">{o.tekst}</p>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </Kaart>
+          {evaluaties.length > 0 && (
+            <Kaart>
+              <h2 className="mb-2 text-lg font-bold">Evaluaties</h2>
+              <ul className="space-y-1 text-sm">
+                {[...evaluaties].sort((a, b) => b.datum.localeCompare(a.datum)).map((e) => (
+                  <li key={e.id} className="flex justify-between gap-2">
+                    <Link to={`/evaluaties/${e.id}`} className="hover:text-rood">{e.periode}</Link>
+                    <span className="text-gedempt">{datumNl(e.datum)}</span>
+                  </li>
+                ))}
+              </ul>
+              {laatsteEval?.werkpunten && <p className="mt-2 text-sm"><span className="font-semibold">Werkpunten:</span> {laatsteEval.werkpunten}</p>}
+            </Kaart>
+          )}
+        </div>
+      </div>
+    </Vereist>
+  )
+}

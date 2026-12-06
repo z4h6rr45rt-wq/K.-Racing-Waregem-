@@ -22,6 +22,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Opleidingsplan en leerlijnen** (fase 2): leerlijn per thema en leeftijd, jaarplan per leeftijd met focus per periode (Basics, Teamtactics...), gekoppeld aan de trainingsfiche | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Wedstrijdmanagement** (fase 3): wedstrijdfiche per wedstrijd met selectie, opstelling op het veld, uitslag, verloop (doelpunten, wissels, kaarten), verslag en speelminuten per speler over het seizoen | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Evaluaties** (fase 3): spelers evalueren met clubformulieren (criteria per rubriek, eigen schaal), verloop concept → ingediend → goedgekeurd → gepubliceerd, vergelijking met de vorige evaluatie, formulieren beheren | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **IOP** (fase 3): individueel opleidingsplan per speler en seizoen met doelen (voorgesteld uit de laatste evaluatie), aanpak, deadline en status, opvolging en afspraken met speler en ouders | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -252,6 +253,16 @@ Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medi
 - **Formulieren** (Evaluaties → Formulieren, voor de TVJO): naam, leeftijden, voor veldspelers of keepers, de schaal (1 tot 3, 4, 5 of 10 met eigen labels) en de criteria per rubriek (techniek, spelinzicht, fysiek, mentaal, keeper). Zijn er nog geen formulieren, dan voegt *Standaardformulieren toevoegen* drie voorstellen toe (U8-U13, U14-U21 en keepers). Bestaande criteria houden hun code, zodat de vergelijking met vroegere evaluaties blijft kloppen.
 - In het **spelersdossier** staan de evaluaties die u mag zien.
 - Gegevens: `RO_Evaluatieformulieren.json` en `RO_Evaluaties.json` (worden aangemaakt bij het eerste gebruik).
+
+## IOP, individueel opleidingsplan (fase 3)
+
+- **Overzicht per team**: per speler hoeveel doelen bereikt zijn, doelen over de deadline, de laatste opvolging en wanneer het IOP besproken werd. Met *IOP starten* maakt u er een aan.
+- **Doelen**: titel, rubriek, wat we willen zien, hoe we eraan werken, een deadline en de status (open, loopt, bereikt, niet bereikt). Onder de doelen staan **voorstellen uit de laatste goedgekeurde evaluatie**: de criteria met de laagste score (onder het midden van de schaal) die nog geen doel zijn.
+- **Opvolging**: korte notities met datum, eventueel bij een doel, in een tijdlijn.
+- **Afspraken met speler en ouders** en de datum waarop het IOP besproken werd.
+- **Afronden** aan het einde van het seizoen; heropenen kan.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator en hoofdtrainer bekijken, aanmaken en wijzigen; keepers- en fysieke trainer bekijken en doelen of opvolging toevoegen; assistent-trainer en clubadministrator bekijken. Trainers enkel voor hun eigen team.
+- Het IOP staat ook in het **spelersdossier**. Gegevens: `RO_IOP.json` (wordt aangemaakt bij het eerste gebruik).
 
 ## Huisstijl en gsm
 

@@ -6,6 +6,7 @@ import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
+import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
@@ -229,6 +230,18 @@ export const map = {
     door: s(i.Door),
     goedgekeurdDoor: s(i.GoedgekeurdDoor),
     feedback: s(i.Feedback),
+  }),
+  iop: (i: Item): Iop => ({
+    id: i.id,
+    persoonId: s(i.PersoonId),
+    teamId: s(i.TeamId),
+    seizoenId: s(i.SeizoenId),
+    doelen: leesDoelen(i.Doelen),
+    opvolging: leesOpvolging(i.Opvolging),
+    afspraken: s(i.Afspraken),
+    besproken: s(i.Besproken),
+    status: s(i.Status) === 'afgerond' ? 'afgerond' : 'actief',
+    door: s(i.Door),
   }),
   wedstrijdfiche: (i: Item): Fiche => ({
     id: i.id,

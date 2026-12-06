@@ -283,11 +283,13 @@ export function SpelerDetail() {
   const actie = useActie()
   const { data, fout, herlaad } = useLaden(async () => {
     const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
-    const [ps, st, bs, ev] = await Promise.all([
+    const iopAan = s.heeftErgens('iop')
+    const [ps, st, bs, ev, iops] = await Promise.all([
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
       evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
+      iopAan ? s.repo.lijst('iops', map.iop).catch(() => []) : Promise.resolve([]),
     ])
     const persoon = ps.find((p) => p.id === id) ?? null
     const historiek = st.filter((x) => x.persoonId === id).sort((a, b) => b.van.localeCompare(a.van))
@@ -295,12 +297,13 @@ export function SpelerDetail() {
     const evaluaties = ev
       .filter((e) => e.persoonId === id && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
       .sort((a, b) => b.datum.localeCompare(a.datum))
-    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null, evaluaties }
+    const iop = iops.filter((x) => x.persoonId === id && s.heeft('iop', 'B', x.teamId)).sort((a, b) => b.seizoenId.localeCompare(a.seizoenId))[0] ?? null
+    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null, evaluaties, iop }
   }, [s, id])
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { persoon, historiek, beschikbaarheid, evaluaties } = data
+  const { persoon, historiek, beschikbaarheid, evaluaties, iop } = data
   // Zichtbaar als de gebruiker een team van deze speler mag zien (of clubbreed)
   const teamIds = historiek.map((h) => h.teamId)
   const magZien = s.heeft('spelers', 'B') || s.heeft('clubadministratie') || teamIds.some((t) => s.heeft('spelers', 'B', t))
@@ -385,6 +388,11 @@ export function SpelerDetail() {
                 ))}
               </ul>
             </>
+          )}
+          {iop && (
+            <Link to={`/iop/${iop.id}`} className="mt-5 mr-4 inline-block text-sm font-medium text-rood hover:underline">
+              Individueel opleidingsplan openen ({iop.doelen.filter((d) => d.status === 'bereikt').length}/{iop.doelen.length} doelen bereikt)
+            </Link>
           )}
           {s.heeftErgens('medisch') && (
             <Link to={`/medisch?speler=${persoon.id}`} className="mt-5 inline-block text-sm font-medium text-rood hover:underline">

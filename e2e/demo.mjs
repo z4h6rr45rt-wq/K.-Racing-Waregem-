@@ -139,10 +139,10 @@ try {
   ok('rechtenmatrix opgeslagen')
 
   await page.getByRole('link', { name: 'Modules' }).click()
-  await page.getByRole('row', { name: /IOP/ }).getByRole('button', { name: 'Inschakelen' }).click()
-  await page.getByText('IOP ingeschakeld').waitFor()
-  await page.getByRole('row', { name: /IOP/ }).getByRole('button', { name: 'Uitschakelen' }).click()
-  await page.getByText('IOP uitgeschakeld').waitFor()
+  await page.getByRole('row', { name: /Formulieren en enquetes/ }).getByRole('button', { name: 'Inschakelen' }).click()
+  await page.getByText('Formulieren en enquetes ingeschakeld').waitFor()
+  await page.getByRole('row', { name: /Formulieren en enquetes/ }).getByRole('button', { name: 'Uitschakelen' }).click()
+  await page.getByText('Formulieren en enquetes uitgeschakeld').waitFor()
   ok('module in- en uitgeschakeld')
   // Rol zonder rechten voor een module krijgt de standaardrechten bij het inschakelen
   await page.getByRole('link', { name: 'Rollen en rechten' }).click()
@@ -610,6 +610,40 @@ try {
     !(await page.getByRole('button', { name: /Opslaan|Goedkeuren|Indienen|Terugsturen/ }).count()) && (await page.getByText('Kopspel (test)').count()) === 1,
     'clubadministrator ziet de evaluatie alleen-lezen, met het nieuwe criterium',
   )
+
+  console.log('IOP')
+  await alsDemo('Kris Trainer')
+  await nav('IOP').click()
+  await page.getByRole('heading', { name: 'Individueel opleidingsplan' }).waitFor()
+  check((await page.getByRole('table', { name: 'IOP per speler' }).getByText('1 over deadline').count()) === 1, 'IOP-overzicht toont een doel over de deadline')
+  await page.getByRole('button', { name: /IOP starten voor Kobe/ }).click()
+  await page.getByRole('button', { name: 'Doel toevoegen' }).waitFor()
+  await page.getByRole('group', { name: 'Voorstellen uit de laatste evaluatie' }).getByRole('button').first().click()
+  check((await page.getByLabel('Doel 1 titel').inputValue()) !== '', 'doel voorgesteld uit de laatste evaluatie')
+  await page.getByRole('button', { name: 'Doel toevoegen' }).click()
+  await page.getByLabel('Doel 2 titel').fill('Durven schieten (test)')
+  await page.getByLabel('Doel 2 deadline').fill('2027-03-31')
+  await page.getByRole('radiogroup', { name: 'Status doel 2' }).getByRole('radio', { name: 'loopt' }).click()
+  await page.getByLabel('Afspraken met speler en ouders').fill('Thuis tegen de muur oefenen (test)')
+  await page.getByRole('button', { name: 'IOP opslaan' }).click()
+  await page.getByText('IOP opgeslagen.').waitFor()
+  await page.getByLabel('Nieuwe opvolging').fill('Schiet al meer op doel (test)')
+  await page.getByLabel('Over doel').selectOption({ index: 2 })
+  await page.getByRole('button', { name: 'Opvolging toevoegen' }).click()
+  await page.getByText('Opvolging toegevoegd.').waitFor()
+  await page.reload()
+  await page.getByLabel('Doel 2 titel').waitFor()
+  check(
+    (await page.getByLabel('Doel 2 titel').inputValue()) === 'Durven schieten (test)' &&
+      (await page.getByRole('radiogroup', { name: 'Status doel 2' }).getByRole('radio', { name: 'loopt' }).getAttribute('aria-checked')) === 'true' &&
+      (await page.getByRole('list', { name: 'Opvolging' }).getByText('Schiet al meer op doel (test)').count()) === 1,
+    'IOP met doelen en opvolging bewaard',
+  )
+  await alsDemo('Joke Assistent')
+  await nav('IOP').click()
+  await page.getByRole('link', { name: /IOP van .* openen/ }).first().click()
+  await page.getByRole('heading', { name: 'Opvolging' }).waitFor()
+  check(!(await page.getByRole('button', { name: 'IOP opslaan' }).count()) && !(await page.getByLabel('Nieuwe opvolging').count()), 'assistent-trainer bekijkt het IOP alleen-lezen')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: join(map, 'gsm.png') })

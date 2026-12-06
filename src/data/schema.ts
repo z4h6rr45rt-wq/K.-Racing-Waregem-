@@ -233,6 +233,23 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  iops: {
+    naam: 'RO_IOP',
+    site: 'hoofd',
+    omschrijving: 'Individueel opleidingsplan per speler en seizoen (Doelen en Opvolging = JSON)',
+    kolommen: {
+      PersoonId: 'tekst',
+      TeamId: 'tekst',
+      SeizoenId: 'tekst',
+      Doelen: 'lang',
+      Opvolging: 'lang',
+      Afspraken: 'lang',
+      Besproken: 'tekst',
+      Status: 'tekst', // actief | afgerond
+      Door: 'tekst',
+    },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

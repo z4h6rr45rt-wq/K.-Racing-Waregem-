@@ -64,3 +64,7 @@ E62;Verloop concept, ingediend, goedgekeurd, gepubliceerd met terugsturen;blauwd
 E63;Assistent-trainer maakt concepten en ziet enkel de eigen evaluaties;blauwdruk 6;Evaluaties;3;getest;evaluaties.test.ts, e2e evaluaties
 E64;Evaluatieformulieren beheren per leeftijd en doelgroep, met eigen schaal;blauwdruk 5 en 7;Evaluaties;3;getest;e2e evaluaties
 E65;Vergelijking met de vorige evaluatie per criterium en evaluaties in het spelersdossier;voorstel;Evaluaties;3;getest;evaluaties.test.ts
+E66;IOP per speler en seizoen met doelen, aanpak, deadline en status;blauwdruk 3 en 5;IOP;3;getest;iop.test.ts, e2e IOP
+E67;Doelen voorstellen uit de laagste scores van de laatste goedgekeurde evaluatie;voorstel;IOP;3;getest;iop.test.ts, e2e IOP
+E68;Opvolging als tijdlijn en afspraken met speler en ouders;blauwdruk 5;IOP;3;getest;e2e IOP
+E69;Overzicht per team met doelen over de deadline;voorstel;IOP;3;getest;iop.test.ts, e2e IOP

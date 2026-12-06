@@ -24,7 +24,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -435,7 +435,33 @@ export function demoStartgegevens(): Record<string, Item[]> {
     evaluatie(4, 'Winterevaluatie', plusDagen(maandag, -2), 'concept', 'assistent.u12a@racone.test', 1),
   ]
 
+  // IOP (fictief) voor drie spelers van U12 A
+  const iopDoel = (id: string, titel: string, rubriek: string, status: string, deadline: string, acties: string, bron = '') => ({ id, titel, rubriek, toelichting: '', acties, deadline, status, bron })
+  const iop = (spelerNr: number, doelen: object[], opvolging: object[], afspraken: string, besproken: string) =>
+    nieuw({
+      Title: 'IOP 2026-2027', PersoonId: u12aSpelers[spelerNr], TeamId: teamId('U12 A'), SeizoenId: seizoen.id,
+      Doelen: JSON.stringify(doelen), Opvolging: JSON.stringify(opvolging), Afspraken: afspraken, Besproken: besproken, Status: 'actief', Door: 'trainer.u12a@racone.test',
+    })
+  const iops = [
+    iop(3, [
+      iopDoel('d1', 'Aanname met de verste voet', 'techniek', 'loopt', plusDagen(maandag, 40), 'Elke training 5 minuten extra aannamevormen; thuis tegen de muur.', 'Tussentijds oktober: Balcontrole en aanname (2/4)'),
+      iopDoel('d2', 'Meer communiceren bij balverlies', 'mentaal', 'open', plusDagen(maandag, -5), 'Rol als "coach" in de rondo; trainer geeft feedback na de wedstrijd.'),
+      iopDoel('d3', 'Coördinatie: loopschool', 'fysiek', 'bereikt', '2026-11-15', 'Loopschool in de opwarming.'),
+    ], [
+      { id: 'o1', datum: '2026-10-25', door: 'trainer.u12a@racone.test', tekst: 'IOP besproken met speler en ouders. Speler wil vooral aan de aanname werken.', doelId: '' },
+      { id: 'o2', datum: plusDagen(maandag, -4), door: 'trainer.u12a@racone.test', tekst: 'Aanname gaat beter onder lage druk, onder hoge druk nog niet.', doelId: 'd1' },
+    ], 'Speler oefent twee keer per week thuis 10 minuten tegen de muur. Ouders volgen op.', '2026-10-25'),
+    iop(5, [
+      iopDoel('d1', 'Kopspel', 'techniek', 'open', plusDagen(maandag, 60), 'Extra kopvormen na de training.'),
+    ], [], '', ''),
+    iop(0, [
+      iopDoel('d1', 'Opbouw met de voet', 'keeper', 'loopt', plusDagen(maandag, 30), 'Keeperstraining: passing onder druk; meedoen in de rondo.'),
+      iopDoel('d2', 'Uitkomen bij hoge ballen', 'keeper', 'open', plusDagen(maandag, 75), 'Keeperstrainer: elke week een blok hoge ballen.'),
+    ], [{ id: 'o1', datum: plusDagen(maandag, -11), door: 'tvjo@racone.test', tekst: 'Durft al meer mee te voetballen in de opbouw.', doelId: 'd1' }], '', '2026-10-28'),
+  ]
+
   return {
+    iops,
     evaluatieformulieren,
     evaluaties,
     modules,
