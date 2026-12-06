@@ -64,10 +64,10 @@ E62;Verloop concept, ingediend, goedgekeurd, gepubliceerd met terugsturen;blauwd
 E63;Assistent-trainer maakt concepten en ziet enkel de eigen evaluaties;blauwdruk 6;Evaluaties;3;getest;evaluaties.test.ts, e2e evaluaties
 E64;Evaluatieformulieren beheren per leeftijd en doelgroep, met eigen schaal;blauwdruk 5 en 7;Evaluaties;3;getest;e2e evaluaties
 E65;Vergelijking met de vorige evaluatie per criterium en evaluaties in het spelersdossier;voorstel;Evaluaties;3;getest;evaluaties.test.ts
-E66;IOP per speler en seizoen met doelen, aanpak, deadline en status;blauwdruk 3 en 5;IOP;3;getest;iop.test.ts, e2e IOP
-E67;Doelen voorstellen uit de laagste scores van de laatste goedgekeurde evaluatie;voorstel;IOP;3;getest;iop.test.ts, e2e IOP
-E68;Opvolging als tijdlijn en afspraken met speler en ouders;blauwdruk 5;IOP;3;getest;e2e IOP
-E69;Overzicht per team met doelen over de deadline;voorstel;IOP;3;getest;iop.test.ts, e2e IOP
+E66;POP/PAP per speler en seizoen met doelen, aanpak, deadline en status;blauwdruk 3 en 5;POP/PAP;3;getest;iop.test.ts, e2e POP/PAP
+E67;Doelen voorstellen uit de laagste scores van de laatste goedgekeurde evaluatie;voorstel;POP/PAP;3;getest;iop.test.ts, e2e POP/PAP
+E68;Opvolging als tijdlijn en afspraken met speler en ouders;blauwdruk 5;POP/PAP;3;getest;e2e POP/PAP
+E69;Overzicht per team met doelen over de deadline;voorstel;POP/PAP;3;getest;iop.test.ts, e2e POP/PAP
 E70;Testcatalogus beheerd door de club, met pogingen en beste of gemiddelde;blauwdruk 5;Performance;4;getest;performance.test.ts, e2e Performance
 E71;Testmomenten per team met resultaten per speler en vooruitgang tegenover het vorige moment;blauwdruk 5;Performance;4;getest;e2e Performance
 E72;Rang binnen de eigen leeftijdsgroep op basis van clubgegevens (geen externe normen);voorstel;Performance;4;getest;performance.test.ts

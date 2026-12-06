@@ -68,17 +68,17 @@ export function Iops() {
   function starten(p: Persoon) {
     void actie.voer(async () => {
       const item = await s.repo.maak('iops', {
-        Title: `IOP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
+        Title: `POP/PAP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
         Doelen: '[]', Opvolging: '[]', Afspraken: '', Besproken: '', Status: 'actief', Door: s.email,
       })
       nav(`/iop/${item.id}`)
-      return 'IOP gestart.'
+      return 'POP/PAP gestart.'
     })
   }
 
   return (
     <Vereist ok={s.heeftErgens('iop')}>
-      <PaginaKop titel="Individueel opleidingsplan" uitleg="Per speler een paar concrete doelen voor dit seizoen, hoe we eraan werken en hoe het loopt." />
+      <PaginaKop titel="POP/PAP" uitleg="Persoonlijk ontwikkelingsplan en persoonlijk actieplan. Per speler een paar concrete doelen voor dit seizoen, hoe we eraan werken en hoe het loopt." />
       <Melding ok={actie.ok} fout={actie.fout} />
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">
         <div className="ml-auto">
@@ -94,7 +94,7 @@ export function Iops() {
         <Laden />
       ) : (
         <Kaart className="overflow-x-auto p-0">
-          <table className="tabel" aria-label="IOP per speler">
+          <table className="tabel" aria-label="POP/PAP per speler">
             <thead><tr><th>Speler</th><th>Doelen</th><th>Aandacht</th><th>Laatste opvolging</th><th>Besproken</th><th /></tr></thead>
             <tbody>
               {spelers.map((p) => {
@@ -103,7 +103,7 @@ export function Iops() {
                 return (
                   <tr key={p.id}>
                     <td className="font-semibold">{zonderFictief(volledigeNaam(p))}</td>
-                    <td>{iop ? <Voortgang iop={iop} /> : <span className="text-gedempt">geen IOP</span>}</td>
+                    <td>{iop ? <Voortgang iop={iop} /> : <span className="text-gedempt">geen POP/PAP</span>}</td>
                     <td>
                       {st?.achterstallig ? <Badge kleur="rood">{st.achterstallig} over deadline</Badge> : null}
                       {iop?.status === 'afgerond' && <Badge>afgerond</Badge>}
@@ -112,9 +112,9 @@ export function Iops() {
                     <td>{iop?.besproken ? datumNl(iop.besproken) : ''}</td>
                     <td className="text-right">
                       {iop ? (
-                        <Link to={`/iop/${iop.id}`} className="font-semibold text-rood hover:underline" aria-label={`IOP van ${volledigeNaam(p)} openen`}>Openen</Link>
+                        <Link to={`/iop/${iop.id}`} className="font-semibold text-rood hover:underline" aria-label={`POP/PAP van ${volledigeNaam(p)} openen`}>Openen</Link>
                       ) : r.bewerken ? (
-                        <Knop variant="secundair" disabled={actie.bezig} onClick={() => starten(p)} aria-label={`IOP starten voor ${volledigeNaam(p)}`}>IOP starten</Knop>
+                        <Knop variant="secundair" disabled={actie.bezig} onClick={() => starten(p)} aria-label={`POP/PAP starten voor ${volledigeNaam(p)}`}>POP/PAP starten</Knop>
                       ) : null}
                     </td>
                   </tr>
@@ -158,7 +158,7 @@ export function IopDetail() {
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
   const { iop, persoon, evaluaties, formulieren } = data
-  if (!iop || !persoon || !rechtVan(iop.teamId).zien) return <p className="text-sm text-rood">IOP niet gevonden of geen toegang.</p>
+  if (!iop || !persoon || !rechtVan(iop.teamId).zien) return <p className="text-sm text-rood">POP/PAP niet gevonden of geen toegang.</p>
   const r = rechtVan(iop.teamId)
   const actief = iop.status === 'actief'
   const magBewerken = r.bewerken && actief
@@ -178,7 +178,7 @@ export function IopDetail() {
       await s.repo.wijzig('iops', iop!.id, { Doelen: JSON.stringify(doelen), Afspraken: huidig.afspraken.trim(), Besproken: huidig.besproken })
       setConcept(null)
       herlaad()
-      return 'IOP opgeslagen.'
+      return 'POP/PAP opgeslagen.'
     })
   }
   function notitieToevoegen() {
@@ -194,7 +194,7 @@ export function IopDetail() {
     void actie.voer(async () => {
       await s.repo.wijzig('iops', iop!.id, { Status: status })
       herlaad()
-      return status === 'afgerond' ? 'IOP afgerond.' : 'IOP heropend.'
+      return status === 'afgerond' ? 'POP/PAP afgerond.' : 'POP/PAP heropend.'
     })
   }
 
@@ -202,10 +202,10 @@ export function IopDetail() {
     <Vereist ok={s.heeftErgens('iop')}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link to="/iop" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← IOP</Link>
+          <Link to="/iop" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← POP/PAP</Link>
           <h1 className="mt-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">{zonderFictief(volledigeNaam(persoon))}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-gedempt">
-            Individueel opleidingsplan · {team?.naam} · {s.actiefSeizoen?.id === iop.seizoenId ? s.actiefSeizoen.naam : 'vorig seizoen'}
+            Persoonlijk ontwikkelingsplan / persoonlijk actieplan · {team?.naam} · {s.actiefSeizoen?.id === iop.seizoenId ? s.actiefSeizoen.naam : 'vorig seizoen'}
             {!actief && <Badge>afgerond</Badge>}
             {huidig.besproken && <Badge kleur="groen">besproken {datumNl(huidig.besproken)}</Badge>}
           </p>
@@ -305,16 +305,16 @@ export function IopDetail() {
             </div>
           </Kaart>
           <div className="niet-afdrukken flex flex-wrap gap-2">
-            {magBewerken && <Knop onClick={opslaan} disabled={actie.bezig || !concept}>IOP opslaan</Knop>}
+            {magBewerken && <Knop onClick={opslaan} disabled={actie.bezig || !concept}>POP/PAP opslaan</Knop>}
             {r.afronden && (
               <Knop variant="secundair" disabled={actie.bezig || !!concept} onClick={() => zetStatus(actief ? 'afgerond' : 'actief')}>
-                {actief ? 'IOP afronden' : 'IOP heropenen'}
+                {actief ? 'POP/PAP afronden' : 'POP/PAP heropenen'}
               </Knop>
             )}
             {r.verwijderen && (
               <Knop variant="stil" className="ml-auto text-rood" disabled={actie.bezig} onClick={() => {
-                if (!window.confirm('Dit IOP met alle doelen en opvolging verwijderen?')) return
-                void actie.voer(async () => { await s.repo.verwijder('iops', iop.id, volledigeNaam(persoon)); nav('/iop'); return 'IOP verwijderd.' })
+                if (!window.confirm('Dit POP/PAP met alle doelen en opvolging verwijderen?')) return
+                void actie.voer(async () => { await s.repo.verwijder('iops', iop.id, volledigeNaam(persoon)); nav('/iop'); return 'POP/PAP verwijderd.' })
               }}>
                 Verwijderen
               </Knop>

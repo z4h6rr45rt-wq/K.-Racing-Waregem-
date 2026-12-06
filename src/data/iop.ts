@@ -1,5 +1,5 @@
-// IOP, individueel opleidingsplan (module 09): zuivere functies, getest in iop.test.ts.
-// Eén IOP per speler per seizoen, met doelen, acties en opvolging.
+// POP/PAP, persoonlijk ontwikkelingsplan / persoonlijk actieplan (module 09, vroeger IOP): zuivere functies, getest in iop.test.ts.
+// Eén POP/PAP per speler per seizoen, met doelen, acties en opvolging.
 
 import { isRubriek, type Evaluatie, type Formulier, type Rubriek } from './evaluaties'
 

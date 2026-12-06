@@ -11,7 +11,7 @@ export const MODULES: { code: string; nummer: number | null; naam: string; fase:
   { code: 'opleidingsplan', nummer: 6, naam: 'Opleidingsplan en leerlijnen', fase: 2, actief: false },
   { code: 'wedstrijden', nummer: 7, naam: 'Wedstrijdmanagement', fase: 3, actief: false },
   { code: 'evaluaties', nummer: 8, naam: 'Evaluaties', fase: 3, actief: false },
-  { code: 'iop', nummer: 9, naam: 'IOP', fase: 3, actief: false },
+  { code: 'iop', nummer: 9, naam: 'POP/PAP', fase: 3, actief: false },
   { code: 'performance', nummer: 10, naam: 'Performance en fysieke testing', fase: 4, actief: false },
   { code: 'scouting', nummer: 11, naam: 'Scouting', fase: 5, actief: false },
   { code: 'rekrutering', nummer: 12, naam: 'Rekrutering en transfers', fase: 5, actief: false },

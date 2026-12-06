@@ -396,7 +396,7 @@ export function SpelerDetail() {
           )}
           {iop && (
             <Link to={`/iop/${iop.id}`} className="mt-5 mr-4 inline-block text-sm font-medium text-rood hover:underline">
-              Individueel opleidingsplan openen ({iop.doelen.filter((d) => d.status === 'bereikt').length}/{iop.doelen.length} doelen bereikt)
+              POP/PAP openen ({iop.doelen.filter((d) => d.status === 'bereikt').length}/{iop.doelen.length} doelen bereikt)
             </Link>
           )}
           {s.heeftErgens('medisch') && (

@@ -236,7 +236,7 @@ export const LIJSTEN = {
   iops: {
     naam: 'RO_IOP',
     site: 'hoofd',
-    omschrijving: 'Individueel opleidingsplan per speler en seizoen (Doelen en Opvolging = JSON)',
+    omschrijving: 'POP/PAP (persoonlijk ontwikkelingsplan / persoonlijk actieplan) per speler en seizoen (Doelen en Opvolging = JSON)',
     kolommen: {
       PersoonId: 'tekst',
       TeamId: 'tekst',

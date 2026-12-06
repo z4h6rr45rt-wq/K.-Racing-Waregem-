@@ -436,11 +436,11 @@ export function demoStartgegevens(): Record<string, Item[]> {
     evaluatie(4, 'Winterevaluatie', plusDagen(maandag, -2), 'concept', 'assistent.u12a@racone.test', 1),
   ]
 
-  // IOP (fictief) voor drie spelers van U12 A
+  // POP/PAP (fictief) voor drie spelers van U12 A
   const iopDoel = (id: string, titel: string, rubriek: string, status: string, deadline: string, acties: string, bron = '') => ({ id, titel, rubriek, toelichting: '', acties, deadline, status, bron })
   const iop = (spelerNr: number, doelen: object[], opvolging: object[], afspraken: string, besproken: string) =>
     nieuw({
-      Title: 'IOP 2026-2027', PersoonId: u12aSpelers[spelerNr], TeamId: teamId('U12 A'), SeizoenId: seizoen.id,
+      Title: 'POP/PAP 2026-2027', PersoonId: u12aSpelers[spelerNr], TeamId: teamId('U12 A'), SeizoenId: seizoen.id,
       Doelen: JSON.stringify(doelen), Opvolging: JSON.stringify(opvolging), Afspraken: afspraken, Besproken: besproken, Status: 'actief', Door: 'trainer.u12a@racone.test',
     })
   const iops = [
@@ -449,7 +449,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
       iopDoel('d2', 'Meer communiceren bij balverlies', 'mentaal', 'open', plusDagen(maandag, -5), 'Rol als "coach" in de rondo; trainer geeft feedback na de wedstrijd.'),
       iopDoel('d3', 'Coördinatie: loopschool', 'fysiek', 'bereikt', '2026-11-15', 'Loopschool in de opwarming.'),
     ], [
-      { id: 'o1', datum: '2026-10-25', door: 'trainer.u12a@racone.test', tekst: 'IOP besproken met speler en ouders. Speler wil vooral aan de aanname werken.', doelId: '' },
+      { id: 'o1', datum: '2026-10-25', door: 'trainer.u12a@racone.test', tekst: 'POP/PAP besproken met speler en ouders. Speler wil vooral aan de aanname werken.', doelId: '' },
       { id: 'o2', datum: plusDagen(maandag, -4), door: 'trainer.u12a@racone.test', tekst: 'Aanname gaat beter onder lage druk, onder hoge druk nog niet.', doelId: 'd1' },
     ], 'Speler oefent twee keer per week thuis 10 minuten tegen de muur. Ouders volgen op.', '2026-10-25'),
     iop(5, [
