@@ -1046,6 +1046,11 @@ try {
 
   console.log('Tekentool (aparte module)')
   await alsDemo('Kris Trainer')
+  {
+    const menu = await page.getByRole('navigation', { name: 'Modules' }).getByRole('link').allInnerTexts()
+    const i = menu.findIndex((t) => t.includes('Trainingsmanagement'))
+    check(i >= 0 && menu[i + 1]?.includes('Tekentool'), 'tekentool staat in het menu onder trainingsmanagement')
+  }
   await nav('Tekentool').click()
   await page.getByRole('heading', { name: 'Tekentool', exact: true }).waitFor()
   const tekeningen = page.getByRole('list', { name: 'Tekeningen' })

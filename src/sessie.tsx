@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { menuPlaats } from './data/startgegevens'
 import type { Store } from './data/store'
 import { GeenToegangFout } from './data/store'
 import { Repo, map, type Leeftijd, type Module, type Persoon, type Rol, type Seizoen, type Team } from './data/repo'
@@ -57,7 +58,7 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
     return { soort: 'fout', bericht: (e as Error).message }
   }
   const [mod, rol, gr, sz, tm, ps, lf] = lijsten
-  const modules = mod.map(map.module).sort((a, b) => (a.nummer ?? 99) - (b.nummer ?? 99))
+  const modules = mod.map(map.module).sort((a, b) => menuPlaats(a) - menuPlaats(b))
   if (modules.length === 0) return { soort: 'inrichten' }
   const rollen = rol.map(map.rol)
   const toekenningen = gr.map(map.gebruikerRol)

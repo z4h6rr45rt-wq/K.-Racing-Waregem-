@@ -2,6 +2,10 @@
 // blauwdruk (sectie 6). Worden bij het inrichten in SharePoint gezet en
 // zijn nadien aanpasbaar in het Administration Center.
 
+/** Plaats in het menu als die afwijkt van het modulenummer: de tekentool staat onder trainingsmanagement */
+export const MENU_PLAATS: Record<string, number> = { tekentool: 5.5 }
+export const menuPlaats = (m: { code: string; nummer: number | null }) => MENU_PLAATS[m.code] ?? m.nummer ?? 99
+
 export const MODULES: { code: string; nummer: number | null; naam: string; fase: number; actief: boolean }[] = [
   { code: 'dashboard', nummer: 1, naam: 'Dashboard', fase: 2, actief: true },
   { code: 'clubadministratie', nummer: 2, naam: 'Clubadministratie', fase: 1, actief: true },
