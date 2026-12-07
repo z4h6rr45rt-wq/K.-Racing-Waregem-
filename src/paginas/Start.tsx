@@ -9,6 +9,7 @@ import { Icoon, type IcoonNaam } from '../iconen'
 import { OngelezenMededelingen } from './communicatie/Communicatie'
 import { TeBeantwoorden } from './formulieren/Formulieren'
 import { MijnEvenementTaken } from './evenementen/Evenementen'
+import { MijnTrainersontwikkeling } from './trainers/Trainers'
 
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
 const langeDatum = (d: string) => `${dagNaam(d)} ${Number(d.slice(8, 10))} ${MAANDEN[Number(d.slice(5, 7)) - 1]}`
@@ -70,6 +71,7 @@ export function Start() {
           <OngelezenMededelingen />
           <TeBeantwoorden />
           <MijnEvenementTaken />
+          <MijnTrainersontwikkeling />
           {volgende && data && <Volgende a={volgende} data={data} teamNaam={teamNaam} nu={nu} nuIso={nuIso} />}
           {!volgende && mijnTeams.length > 0 && data && (
             <Kaart className="text-sm text-gedempt">Geen trainingen meer gepland voor {mijnTeams.map((t) => t.naam).join(', ')}.</Kaart>

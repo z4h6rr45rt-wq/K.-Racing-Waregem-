@@ -411,6 +411,30 @@ Tornooien, eetfestijnen, kampen, feesten en andere clubactiviteiten, elk met een
 - Lijsten `RO_Evenementen` en `RO_EvenementTaken` op de hoofdsite. Er staan geen persoonsgegevens van spelers of ouders in. De bewaartermijn (voorstel: 2 jaar na het evenement) bevestigen we in de DPIA.
 - Shiften en vrijwilligersroosters met externe inschrijvingen zitten er bewust niet in, want spelers en ouders hebben geen toegang tot de app.
 
+## Trainersontwikkeling (fase 6)
+
+De opvolging van de trainers: hun diploma's, hun bijscholing en trainingsbezoeken met feedback. Alle trainersrollen worden opgevolgd: hoofdtrainer, assistent-trainer, keeperstrainer en fysieke trainer.
+
+- **Wie ziet wat**:
+  - De trainer ziet enkel het eigen dossier (*Mijn ontwikkeling*).
+  - De TVJO en de coördinatoren (recht W) zien alle trainers.
+  - Andere trainers en de clubadministratie zien niets.
+- **Diploma's**:
+  - De club stelt zelf de lijst van diploma's en attesten op (*Diploma's en aandachtspunten*). De app legt geen externe norm op.
+  - Per trainer vul je het diploma in, met de datum van behalen en de geldigheid (leeg betekent onbeperkt geldig).
+  - Het overzicht toont wie geen diploma heeft, wie een verlopen diploma heeft en wie een diploma heeft dat binnen 90 dagen afloopt. Een filter toont enkel die trainers.
+- **Bijscholing**: naam, datum, uren en organisator. De uren worden opgeteld per seizoen. De trainer kan dit zelf invullen (recht A); de TVJO kan het voor iedereen.
+- **Trainingsbezoeken**:
+  - De TVJO of een coördinator geeft per aandachtspunt *sterk*, *in orde* of *werkpunt*, met feedback in eigen woorden. De club kiest de aandachtspunten zelf.
+  - Een bezoek blijft een **concept** tot het gedeeld wordt. Daarna ziet de trainer het, ook op het startscherm, en kan hij of zij reageren.
+  - De trainer kan de feedback zelf niet aanpassen.
+  - De bezoeker (of iemand met recht V) past het bezoek aan, stopt het delen of verwijdert het.
+- **Lijsten aanpassen**: diploma's en aandachtspunten kan je hernoemen en verbergen. Je kan ze enkel verwijderen zolang ze nergens gebruikt zijn.
+- **Export**: het overzicht gaat als CSV naar bijvoorbeeld een licentieaanvraag (recht E).
+- **Opslag**: de lijsten `RO_TrainerKeuzes`, `RO_TrainerDiplomas`, `RO_TrainerBijscholingen` en `RO_Trainingsbezoeken` staan op de sportieve site.
+- **Bewaartermijn**: voorstel is tot 2 jaar nadat de trainer de club verlaat. Dit moet nog bevestigd worden in de DPIA.
+- Feedback gaat over de training en de trainer, niet over spelers. Gezondheidsgegevens horen er niet in.
+
 ## Aanpassen en verwijderen
 
 Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen vraagt altijd een bevestiging en komt in het auditlog.

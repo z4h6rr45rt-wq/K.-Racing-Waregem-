@@ -116,3 +116,7 @@ E114;Evenementen en clubactiviteiten met een draaiboek van taken per fase (voorb
 E115;Staf en vrijwilligers nemen zelf een open taak op, eigen taken op het startscherm met te late in het rood;gebruiker;Evenementen;6;getest;e2e evenementen
 E116;Organisator past evenement en taken aan en verwijdert ze, concept enkel zichtbaar voor wie beheert, optioneel in de clubkalender;gebruiker;Evenementen;6;getest;evenementen.test.ts, e2e evenementen
 E117;Spelersbeheer: meerdere lijnen selecteren en samen bewerken (rugnummers, verplaatsen of toevoegen aan een team, uit het team halen, definitief verwijderen) binnen de rechten per team;gebruiker;Spelersbeheer;1;getest;spelersSelectie.test.ts, e2e spelers samen bewerken
+E118;Trainersontwikkeling: diploma's per trainer met geldigheid uit een lijst die de club zelf opstelt, overzicht van wie geen of een (bijna) verlopen diploma heeft en export;gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
+E119;Bijscholing per trainer met uren per seizoen, ook door de trainer zelf in te vullen;gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
+E120;Trainingsbezoeken met feedback per aandachtspunt, concept tot het gedeeld wordt, reactie van de trainer en melding op het startscherm;gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
+E121;Dossier en feedback enkel zichtbaar voor de trainer zelf en voor TVJO en coordinatoren (recht W);gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling

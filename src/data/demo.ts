@@ -29,7 +29,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -645,6 +645,41 @@ export function demoStartgegevens(): Record<string, Item[]> {
     inzending(formulieren[2], 'assistent.u12a@racone.test', -11, { v1: 'nee', v3: 'Familiefeest (fictief).' }),
   ]
 
+  // Trainersontwikkeling (fictief): voorbeeldlijsten, diploma's, bijscholing en twee bezoeken
+  const KRIS = 'trainer.u12a@racone.test'
+  const JOKE = 'assistent.u12a@racone.test'
+  const keuze = (soort: string, naam: string, volgorde: number, omschrijving = '') => nieuw({ Title: naam, Soort: soort, Omschrijving: omschrijving, Actief: true, Volgorde: volgorde })
+  const trainerKeuzes = [
+    keuze('diploma', 'Trainersdiploma niveau 1 (voorbeeld)', 1),
+    keuze('diploma', 'Trainersdiploma niveau 2 (voorbeeld)', 2),
+    keuze('diploma', 'Keeperstrainer (voorbeeld)', 3),
+    keuze('diploma', 'EHBO-attest (voorbeeld)', 4),
+    keuze('aandachtspunt', 'Organisatie en opbouw van de training', 1, 'Materiaal klaar, vlotte overgangen, weinig wachttijd'),
+    keuze('aandachtspunt', 'Coaching en feedback', 2, 'Kort, positief en gericht op het thema van de training'),
+    keuze('aandachtspunt', 'Intensiteit en balcontacten', 3),
+    keuze('aandachtspunt', 'Omgang met de groep', 4),
+  ]
+  const [, niv2, , ehbo, p1, p2, p3] = trainerKeuzes
+  const trainerDiplomas = [
+    nieuw({ Title: niv2.Title, Trainer: KRIS, DiplomaId: niv2.id, Behaald: plusDagen(vandaagIso, -400), GeldigTot: '', Notitie: '', Door: TVJO }),
+    nieuw({ Title: ehbo.Title, Trainer: KRIS, DiplomaId: ehbo.id, Behaald: plusDagen(vandaagIso, -1050), GeldigTot: plusDagen(vandaagIso, 40), Notitie: '', Door: KRIS }),
+  ]
+  const trainerBijscholingen = [
+    nieuw({ Title: 'Workshop positiespel (fictief)', Trainer: KRIS, Datum: plusDagen(vandaagIso, -30), Uren: 3, Organisator: 'Club (fictief)', Notitie: '', Door: KRIS }),
+  ]
+  const trainingsbezoeken = [
+    nieuw({
+      Title: 'Bezoek', Trainer: KRIS, Bezoeker: TVJO, Datum: plusDagen(vandaagIso, -20), TeamId: u12a, Gedeeld: true, Reactie: '', ReactieOp: '',
+      Punten: JSON.stringify([
+        { puntId: p1.id, beoordeling: 'sterk', feedback: 'Alles stond klaar bij aankomst, korte uitleg per oefening (fictief).' },
+        { puntId: p2.id, beoordeling: 'in orde', feedback: '' },
+        { puntId: p3.id, beoordeling: 'werkpunt', feedback: 'Te lang wachten in de rij bij de afwerking: maak twee groepen (fictief).' },
+      ]),
+      Algemeen: 'Goede training met een duidelijk thema (fictief).',
+    }),
+    nieuw({ Title: 'Bezoek', Trainer: JOKE, Bezoeker: TVJO, Datum: plusDagen(vandaagIso, -3), TeamId: u12a, Gedeeld: false, Reactie: '', ReactieOp: '', Punten: '[]', Algemeen: 'Nog aan te vullen (fictief).' }),
+  ]
+
   // Evenementen (fictief): een komend jeugdtornooi met draaiboek, een kerstreceptie in concept en een afgelopen eetfestijn
   const LIEN = 'clubadmin@racone.test'
   const evenement = (v: Record<string, unknown>) => nieuw({ Einddatum: '', Start: '', Einde: '', Locatie: '', Omschrijving: '', ActiviteitId: '', Door: v.Organisator, ...v })
@@ -723,6 +758,10 @@ export function demoStartgegevens(): Record<string, Item[]> {
   ]
 
   return {
+    trainerKeuzes,
+    trainerDiplomas,
+    trainerBijscholingen,
+    trainingsbezoeken,
     evenementen,
     evenementTaken,
     tekeningen,

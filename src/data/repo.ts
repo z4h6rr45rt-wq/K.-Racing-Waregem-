@@ -5,6 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
+import { leesKeuzeSoort, leesPunten, type Bezoek, type Bijscholing, type Diploma, type Keuze } from './trainers'
 import { leesFase as leesEvFase, leesSoort as leesEvSoort, leesStatus as leesEvStatus, leesTaakStatus, type Evenement, type Taak as EvTaak } from './evenementen'
 import { leesSoort as leesTekenSoort, type Tekening } from './tekentool'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
@@ -221,6 +222,45 @@ export const map = {
     verantwoordelijke: s(i.Verantwoordelijke),
     status: leesTaakStatus(i.Status),
     notitie: s(i.Notitie),
+  }),
+  trainerKeuze: (i: Item): Keuze => ({
+    id: i.id,
+    soort: leesKeuzeSoort(i.Soort),
+    naam: s(i.Title),
+    omschrijving: s(i.Omschrijving),
+    actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
+    volgorde: n(i.Volgorde) ?? 0,
+  }),
+  trainerDiploma: (i: Item): Diploma => ({
+    id: i.id,
+    trainer: s(i.Trainer),
+    diplomaId: s(i.DiplomaId),
+    behaald: s(i.Behaald),
+    geldigTot: s(i.GeldigTot),
+    notitie: s(i.Notitie),
+    door: s(i.Door),
+  }),
+  trainerBijscholing: (i: Item): Bijscholing => ({
+    id: i.id,
+    trainer: s(i.Trainer),
+    titel: s(i.Title),
+    datum: s(i.Datum),
+    uren: n(i.Uren) ?? 0,
+    organisator: s(i.Organisator),
+    notitie: s(i.Notitie),
+    door: s(i.Door),
+  }),
+  trainingsbezoek: (i: Item): Bezoek => ({
+    id: i.id,
+    trainer: s(i.Trainer),
+    bezoeker: s(i.Bezoeker),
+    datum: s(i.Datum),
+    teamId: s(i.TeamId),
+    punten: leesPunten(i.Punten),
+    algemeen: s(i.Algemeen),
+    gedeeld: b(i.Gedeeld),
+    reactie: s(i.Reactie),
+    reactieOp: s(i.ReactieOp),
   }),
   tekening: (i: Item): Tekening => ({
     id: i.id,
