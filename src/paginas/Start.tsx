@@ -12,6 +12,7 @@ import { MijnEvenementTaken } from './evenementen/Evenementen'
 import { MijnTrainersontwikkeling } from './trainers/Trainers'
 import { InfrastructuurTeDoen } from './infrastructuur/Infrastructuur'
 import { FinancieelHerinnering } from './financieel/Financieel'
+import { MijnTesttrainingen, ScoutingOpvolging } from './scouting/Testtraining'
 
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
 const langeDatum = (d: string) => `${dagNaam(d)} ${Number(d.slice(8, 10))} ${MAANDEN[Number(d.slice(5, 7)) - 1]}`
@@ -70,6 +71,8 @@ export function Start() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="space-y-4">
+          <MijnTesttrainingen />
+          <ScoutingOpvolging />
           <OngelezenMededelingen />
           <TeBeantwoorden />
           <MijnEvenementTaken />

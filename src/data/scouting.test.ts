@@ -9,6 +9,12 @@ import {
   overBewaartermijn,
   samenvatting,
   shortlist,
+  LEGE_FICHE,
+  actiesNodig,
+  contactToegelaten,
+  faseWissel,
+  leesTijdlijn,
+  metGebeurtenis,
   type ExterneSpeler,
   type Opdracht,
   type ScoutRecht,
@@ -16,7 +22,7 @@ import {
 } from './scouting'
 
 const sp = (v: Partial<ExterneSpeler>): ExterneSpeler => ({
-  id: 's1', naam: 'Test Speler', geboortejaar: 2014, club: 'FC Fictief', positie: 'middenvelder', voet: 'rechts', status: 'volgen', notitie: '', door: 'a@x.test', aangemaakt: '2026-09-01', ...v,
+  id: 's1', naam: 'Test Speler', geboortejaar: 2014, club: 'FC Fictief', positie: 'middenvelder', voet: 'rechts', status: 'volgen', notitie: '', door: 'a@x.test', aangemaakt: '2026-09-01', ...LEGE_FICHE, ...v,
 })
 const vs = (v: Partial<Verslag>): Verslag => ({
   id: 'v1', spelerId: 's1', opdrachtId: '', datum: '2026-10-01', context: '', scores: {}, sterktes: '', werkpunten: '', advies: 'opvolgen', door: 'a@x.test', ...v,
@@ -92,5 +98,35 @@ describe('shortlist', () => {
     expect(l.map((g) => g.positie)).toEqual(['spits'])
     expect(l[0].spelers.map((k) => k.speler.id)).toEqual(['b', 'a'])
     expect(shortlist(spelers, [], '', 2026).map((g) => g.positie)).toEqual(['spits', 'andere'])
+  })
+})
+
+describe('spelerfiche en tijdlijn', () => {
+  const coord: ScoutRecht = { heeft: () => true, email: 'tvjo@x.test' }
+  const scout: ScoutRecht = { heeft: (h) => h !== 'G' && h !== 'V', email: 'a@x.test' }
+  it('aanbod, akkoord en stoppen enkel door TVJO of hoofdscout', () => {
+    expect(faseWissel(sp({ fase: 'opgebeld' }), 'testtraining', scout)).toBeNull()
+    expect(faseWissel(sp({ fase: 'beslissing' }), 'aanbod', scout)).toMatch(/TVJO of de hoofdscout/)
+    expect(faseWissel(sp({ fase: 'aanbod' }), 'beslissing', scout)).toMatch(/TVJO of de hoofdscout/)
+    expect(faseWissel(sp({ fase: 'beslissing' }), 'aanbod', coord)).toBeNull()
+    expect(faseWissel(sp({}), 'gestopt', coord)).toMatch(/reden/)
+    expect(faseWissel(sp({}), 'gestopt', coord, 'Kiest voor een andere club')).toBeNull()
+  })
+  it('tijdlijn: nieuwste bovenaan met een uniek id', () => {
+    const l = metGebeurtenis(metGebeurtenis([], { datum: '2026-12-01', soort: 'telefoon', tekst: 'Moeder gebeld', door: 'a@x.test' }), { datum: '2026-12-02', soort: 'notitie', tekst: 'x', door: 'a@x.test' })
+    expect(l.map((g) => g.id)).toEqual(['g2', 'g1'])
+    expect(leesTijdlijn(JSON.stringify(l))[1].tekst).toBe('Moeder gebeld')
+    expect(leesTijdlijn('kapot')).toEqual([])
+  })
+  it('contact enkel met een geldige datum van toestemming', () => {
+    expect(contactToegelaten(sp({ toestemming: '2026-12-01' }))).toBe(true)
+    expect(contactToegelaten(sp({ toestemming: 'ja' }))).toBe(false)
+  })
+  it('wat moet er gebeuren', () => {
+    expect(actiesNodig(sp({ fase: 'op te bellen' }), '2026-12-07')).toEqual(['bellen'])
+    expect(actiesNodig(sp({ fase: 'opgebeld', volgendeDatum: '2026-12-01' }), '2026-12-07')).toEqual(['actie te laat'])
+    expect(actiesNodig(sp({ fase: 'testtraining' }), '2026-12-07', { feedbackTeLaat: 1, testsKlaar: true })).toEqual(['feedback te laat', 'beslissen'])
+    expect(actiesNodig(sp({ fase: 'akkoord' }), '2026-12-07')).toEqual(['aansluiten'])
+    expect(actiesNodig(sp({ fase: 'gestopt', volgendeDatum: '2026-01-01' }), '2026-12-07')).toEqual([])
   })
 })

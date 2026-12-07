@@ -11,7 +11,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Onderdeel | Stand |
 | --- | --- |
 | Aanmelden met Microsoft 365 (enkel eigen club-tenant), MFA via Microsoft | klaar; nog niet getest met de echte tenant |
-| Rollen met scope team/leeftijd/seizoen, 18 standaardrollen, rechtenmatrix aanpasbaar | klaar, getest |
+| Rollen met scope team/leeftijd/seizoen, 19 standaardrollen, rechtenmatrix aanpasbaar | klaar, getest |
 | Administration Center: gebruikers, rollen en rechten, seizoenen en teams, modules, import, auditlog | klaar, getest (demo) |
 | Spelersbeheer: lijst per team, dossier, teamhistoriek, beschikbaarheid | klaar, getest (demo) |
 | **Medische opvolging** in een aparte, afgeschermde map: revalidatie in fasen (terugkeer naar spel), beperking voor de trainer zonder diagnose, verloop, documentlinks en cijfers voor preventie; trainers zien enkel beschikbaarheid en beperking | klaar, getest (demo) |
@@ -24,8 +24,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Evaluaties** (fase 3): spelers evalueren met clubformulieren (criteria per rubriek, eigen schaal), verloop concept → ingediend → goedgekeurd → gepubliceerd, vergelijking met de vorige evaluatie, formulieren beheren | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **POP/PAP** (fase 3): persoonlijk ontwikkelingsplan / persoonlijk actieplan per speler en seizoen met doelen (voorgesteld uit de laatste evaluatie), aanpak, deadline en status, opvolging en afspraken met speler en ouders | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Performance en fysieke testing** (fase 4): testcatalogus, testmomenten per team met meerdere pogingen, progressie en rang binnen de eigen leeftijdsgroep, trainingsbelasting via sessie-RPE met signaal bij een sprong | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
-| **Scouting** (fase 5): externe spelers volgen, opdrachten toewijzen, snelverslag op de gsm, profiel uit de verslagen van alle scouts, shortlist per leeftijd en positie, opschonen na de bewaartermijn | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
-| **Rekrutering en transfers** (fase 5): pijplijn met instelbare stappen voor nieuwe spelers en vertrekkers, akkoord van de coördinator, opvolging met volgende actie en tijdlijn, contact enkel met toestemming, aansluiten in Spelersbeheer | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Scouting en rekrutering** (fase 5): spelerfiche in één sjabloon, tijdlijn per speler in één oogopslag, 3 gratis testtrainingen (keeper 2x keeperstrainers + 1x groep), pop-up voor de trainers op de testdag, feedback binnen 24 uur naar TVJO en hoofdscout, rol hoofdscout, opdrachten en snelverslag, vertrekkende spelers | klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Video en wedstrijdanalyse** (fase 5): opnames uit VEO koppelen aan wedstrijden en trainingen, momenten markeren met tag en spelers, doelpunten en kaarten uit de wedstrijdfiche overnemen, videomomenten in het spelersdossier | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Communicatie** (fase 4): mededelingen voor de staf aan de hele staf, teams of rollen, leesbevestiging bij belangrijke mededelingen, herinnering via Outlook, ongelezen mededelingen op het dashboard | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Formulieren en enquêtes** (fase 3): formulierenbouwer met sjablonen, enquêtes voor een doelgroep met einddatum en respons, doorlopende formulieren (incidentmelding, materiaalaanvraag) met opvolging, resultaten per vraag en export naar Excel | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
@@ -103,6 +102,7 @@ dikaioma.sharepoint.com/sites/RacingWaregem
     Gegevens/   RO_Personen.json, RO_Teams.json, RO_Rollen.json, RO_Auditlog.json, ...
     Medisch/    RO_Blessures.json, RO_Auditlog.json   (enkel medisch team)
     Sportief/   RO_ScoutingSpelers.json, RO_Rekrutering.json, RO_Auditlog.json, ...   (scouting en rekrutering)
+                (testtrainingen en feedback staan in Gegevens, zonder contactgegevens)
     Financieel/ RO_Tarieven.json, RO_Afrekeningen.json, RO_Auditlog.json   (enkel clubadministratie)
 ```
 
@@ -316,29 +316,23 @@ Vroeger IOP genoemd. Intern heten de module en het gegevensbestand nog `iop` en 
 - **Rechten** (startvoorstel, aanpasbaar): TVJO alles; sportief coördinator, hoofdtrainer en fysieke trainer bekijken, invoeren en wijzigen; assistent-trainer bekijkt en voert in; jeugdcoördinator, keeperstrainer en medisch team bekijken. Trainers enkel voor hun eigen team.
 - Gegevens: `RO_Tests.json`, `RO_Testmomenten.json` en `RO_Belasting.json` (worden aangemaakt bij het eerste gebruik).
 
-## Scouting (fase 5)
+## Scouting en rekrutering (fase 5)
 
-Opgezet om snel te werken langs het veld, met de manier van werken van gangbare clubpakketten als inspiratie (eigen schermen en look):
+Eén module voor het hele traject van een nieuwe speler of speelster: van gespot tot aangesloten. Trainers, scouts, de hoofdscout en de TVJO werken in dezelfde spelerfiche.
 
-- **Opdrachten**: de TVJO of sportief coördinator wijst een scout een wedstrijd toe, eventueel met de spelers om op te letten. De scout ziet *Mijn opdrachten* bovenaan en start van daaruit het verslag. Na het opslaan staat de opdracht op *uitgevoerd*.
-- **Snelverslag** (op de gsm in een minuut): speler kiezen (of nieuw aanmaken, met waarschuwing bij een mogelijk dubbel dossier), vier rubrieken (techniek, spelinzicht, fysiek, mentaal) met één tik op 1-4 tegenover het niveau van de leeftijd, een advies (opnieuw bekijken, opvolgen, uitnodigen voor testtraining, niet weerhouden) en optioneel sterktes en werkpunten.
-- **Spelersdossier**: profiel als gemiddelde over alle verslagen, met het aantal scouts; de verslagen onder elkaar. De coördinator zet de status (volgen, interessant, prioriteit, niet weerhouden).
-- **Shortlist**: per leeftijd de spelers met status prioriteit of interessant, per positie (een schaduwploeg).
-- **Afscherming**: een scout ziet enkel de spelers die hij aanmaakte, waarover hij schreef of waarvoor hij een opdracht kreeg, en enkel zijn eigen verslagen. Zo beïnvloeden scouts elkaars oordeel niet. TVJO en sportief coördinator (recht G) zien alles. Trainers hebben standaard geen toegang. Net als bij de andere modules gebeurt die afscherming in de app.
-- **Privacy**: enkel sportieve info en enkel het geboortejaar; geen contactgegevens, foto's of gezondheidsinfo. Contact met speler en ouders hoort bij rekrutering (module 12). Onder *Opschonen* staan de dossiers over de bewaartermijn (voorstel: 24 maanden zonder nieuw verslag, of 6 maanden bij *niet weerhouden*; te bevestigen in de DPIA).
-- Gegevens in de afgeschermde map *Sportief*: `RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json` en `RO_Scoutingverslagen.json`.
-
-## Rekrutering en transfers (fase 5)
-
-- **Pijplijn** als bord met een kolom per stap, voor **inkomend** (nieuwe spelers) en **uitgaand** (eigen spelers die vertrekken). Per kaart: club, categorie, positie, wie het opvolgt en de volgende actie; een actie die te laat is staat in het rood. Bovenaan het aantal lopende, gelukte en afgehaakte dossiers en de slaagkans. Filter op categorie of *enkel mijn dossiers*.
-- **Stappen instellen** (coördinator): naam, volgorde, soort (lopend, afgerond gelukt, afgerond niet gelukt) en of een **akkoord** nodig is. Start: Kandidaat → Contact gelegd → Testtraining → Gesprek → 🔒 Aanbod → 🔒 Akkoord / Afgehaakt; uitgaand: Melding vertrek → Gesprek → 🔒 Vrijgave → Vertrokken / Blijft.
-- **Akkoord**: een stap met slotje kan pas na goedkeuring van de TVJO of sportief coördinator (recht G). Wie het dossier opvolgt, vraagt het akkoord aan.
-- **Dossier**: volgende actie met datum en verantwoordelijke, tijdlijn (telefoon, mail, gesprek, testtraining, notitie; elke stapwissel wordt mee genoteerd), gegevens en reden van afhaken of vertrek.
-- **Vanuit scouting**: in een scoutingdossier staat *Naar rekrutering*; naam, geboortejaar, club en positie worden overgenomen en beide dossiers verwijzen naar elkaar.
-- **Aansluiten**: wie de stap *Akkoord* bereikt, zet u met één knop in Spelersbeheer; daar vult de clubadministratie de geboortedatum en het team aan.
-- **Privacy**: contactgegevens van de ouders enkel met de datum van hun toestemming, anders blijven de velden dicht. Onder *Opschonen* staan afgesloten dossiers ouder dan 12 maanden (voorstel, te bevestigen in de DPIA).
-- **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator bekijken, aanmaken en wijzigen; clubadministrator bekijken en wijzigen (voor de aansluiting). Scouts en trainers standaard niet: zij geven een speler door via scouting.
-- Gegevens: de dossiers in de afgeschermde map *Sportief* (`Sportief/RO_Rekrutering.json`); de instelbare stappen in `Gegevens/RO_Rekruteringsstappen.json`.
+- **Spelerfiche** (*Nieuwe spelerfiche*): één sjabloon om alles meteen in te vullen. Speler (naam, geslacht, geboortedatum, woonplaats), sportief (club, niveau, positie en tweede positie, voet, doelteam, hoe gespot), contact en een notitie, plus de opvolging (fase, volgende actie, tegen wanneer, wie, stand van zaken). Een mogelijk dubbel dossier wordt gesignaleerd.
+- **Tijdlijn in één oogopslag**: het *Overzicht* toont per speler de fase op een lijn (Gespot → Moet opgebeld worden → Opgebeld → Testtrainingen → Beslissing nemen → Aanbod gedaan → Akkoord, of Gestopt), de testtrainingen als blokjes, de **stand van zaken** (vrij tekstkader) en de volgende actie. Rode badges tonen wat moet gebeuren: bellen, actie te laat, feedback te laat, beslissen na 3 testtrainingen, aansluiten. Filter op fase.
+- **Fiche opvolgen**: één knop *Opgebeld* (zet de fase en noteert het telefoontje), gebeurtenissen toevoegen (telefoon, mail, gesprek, notitie), elke fasewissel komt mee in de tijdlijn. *Aanbod*, *Akkoord* en *Gestopt* beslist de TVJO of de hoofdscout (recht G); stoppen vraagt een reden.
+- **Testtrainingen**: een speler of speelster mag **3 keer gratis** meetrainen. Een veldspeler test altijd **bij de groep**; een keeper **2 keer bij de keeperstrainers en 1 keer bij de groep**. De app laat geen vierde test toe en geen test van de verkeerde soort. Plannen gaat vanuit een training uit de planning of met datum, uur en plaats; de trainers die feedback geven worden voorgesteld (hoofdtrainer en assistent van het team, of de keeperstrainers). Afgezegd telt niet mee, niet gekomen wel. *Trainers verwittigen* opent een mail in Outlook.
+- **Melding aan de trainers**: op de dag van de test krijgen de betrokken trainers bij het openen van de app een **pop-up** (*speler X komt vandaag testen*), één keer per dag. Op *Start* staan de komende testtrainingen en de feedback die nog moet. Een echte pushmelding op de gsm vraagt een server en zit er (nog) niet in.
+- **Feedback binnen 24 uur**: na elke testtraining vult elke betrokken trainer een kort formulier in (vier rubrieken 1-4, advies aanraden / twijfel / niet aanraden, sterktes, werkpunten). Na 24 uur staat de feedback in het rood bij de trainer, de TVJO en de hoofdscout. De TVJO en de hoofdscout zien elke feedback meteen in de fiche, ook samengevat over alle testtrainingen; een trainer ziet enkel de eigen feedback.
+- **Hoofdscout** (nieuwe rol): ziet, net als de TVJO, alle spelers, alle verslagen en alle feedback, en krijgt op *Start* wat moet gebeuren. De rol moet in het Administration Center aan de juiste persoon toegekend worden.
+- **Scouts**: opdrachten van de TVJO of hoofdscout (*Mijn opdrachten*), een snelverslag op de gsm in een minuut, een profiel als gemiddelde over alle verslagen en een shortlist per leeftijd en positie. Een scout ziet enkel de eigen fiches en verslagen en geen feedback van de trainers, zodat niemand elkaars oordeel beïnvloedt.
+- **Aansluiten**: bij *Akkoord* zet één knop de speler in Spelersbeheer; daar vult de clubadministratie het team aan.
+- **Vertrekkende spelers**: eigen spelers die de club verlaten volgen in de pijplijn met instelbare stappen (Melding vertrek → Gesprek → 🔒 Vrijgave → Vertrokken / Blijft), te bereiken vanuit scouting en rekrutering. Er is geen apart menu meer; wie enkel rechten op *Vertrekkende spelers* heeft (bv. de clubadministrator), komt via hetzelfde menu-item meteen op die pagina. De vroegere inkomende rekruteringsdossiers worden niet meer getoond: nieuwe spelers volg je in de spelerfiche.
+- **Privacy**: contactgegevens van de speler en de ouders enkel met de datum van hun toestemming, anders blijven de velden dicht. Geen foto's of gezondheidsinfo. Onder *Opschonen* staan fiches over de bewaartermijn (voorstel: 24 maanden zonder nieuw verslag, 6 maanden bij *niet weerhouden*; afgesloten vertrekdossiers na 12 maanden; te bevestigen in de DPIA).
+- **Waar de gegevens staan**: de fiches, opdrachten, verslagen en vertrekdossiers in de afgeschermde map *Sportief* (`RO_ScoutingSpelers.json`, `RO_Scoutingopdrachten.json`, `RO_Scoutingverslagen.json`, `RO_Rekrutering.json`). De testtrainingen en de feedback staan in *Gegevens* (`RO_Testtrainingen.json`, `RO_Testfeedback.json`), omdat de trainers ze moeten lezen en invullen; daarin staan enkel naam, geboortejaar, positie en club, geen contactgegevens.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO, sportief coördinator en hoofdscout alles; scouts aanmaken en eigen verslagen. Trainers hebben geen toegang tot de module, maar zien hun testtrainingen en geven feedback. Een bestaande installatie behoudt de bewaarde rechtenmatrix: zet de rol *Hoofdscout* er zelf bij.
 
 ## Medische opvolging (uitgebreid)
 
@@ -547,7 +541,7 @@ Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen 
 |---|---|---|
 | Performance | testmoment (titel, datum, tests), ingevoerde belasting (RPE) | testmoment, belasting: met recht V of wat je zelf invoerde. Een test uit de catalogus enkel als hij nog niet gebruikt is (anders zet je hem op uit). |
 | Medisch | registratie, ook de startdatum | registratie (recht V, enkel bij een vergissing), notities en documentlinks |
-| Scouting | opdracht (coördinator), eigen verslag | opdracht (recht V); de verslagen blijven in de dossiers |
+| Scouting | spelerfiche, opdracht (coördinator), eigen verslag, testtraining (status, bv. afgezegd), eigen feedback | opdracht (recht V); een fiche met haar verslagen, testtrainingen en feedback onder Opschonen |
 | Planning | terrein hernoemen, verbergen | terrein (recht V); geplande activiteiten behouden hun locatie |
 | Wedstrijden | fiche | fiche wissen (recht V); de wedstrijd blijft in de planning |
 | Training | voorbereiding | voorbereiding wissen (wie de training mag invullen) |

@@ -17,8 +17,8 @@ export const MODULES: { code: string; nummer: number | null; naam: string; fase:
   { code: 'evaluaties', nummer: 8, naam: 'Evaluaties', fase: 3, actief: false },
   { code: 'iop', nummer: 9, naam: 'POP/PAP', fase: 3, actief: false },
   { code: 'performance', nummer: 10, naam: 'Performance en fysieke testing', fase: 4, actief: false },
-  { code: 'scouting', nummer: 11, naam: 'Scouting', fase: 5, actief: false },
-  { code: 'rekrutering', nummer: 12, naam: 'Rekrutering en transfers', fase: 5, actief: false },
+  { code: 'scouting', nummer: 11, naam: 'Scouting en rekrutering', fase: 5, actief: false },
+  { code: 'rekrutering', nummer: 12, naam: 'Vertrekkende spelers', fase: 5, actief: false },
   { code: 'medisch', nummer: 13, naam: 'Medische opvolging', fase: 1, actief: true },
   { code: 'video', nummer: 14, naam: 'Video en wedstrijdanalyse', fase: 5, actief: false },
   { code: 'communicatie', nummer: 15, naam: 'Communicatie', fase: 4, actief: false },
@@ -92,6 +92,7 @@ export const ROLLEN: Rol[] = [
     rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW', wedstrijden: 'B', iop: 'BA', video: 'B', formulieren: 'B', tekentool: 'BAE', evenementen: 'B', communicatie: 'B', trainersontwikkeling: 'BA', infrastructuur: 'BA', rapportage: 'B', financieel: 'BA' },
   },
   { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW', formulieren: 'B', evenementen: 'B', communicatie: 'B' } }, // scout: enkel de eigen dossiers
+  { code: 'hoofdscout', naam: 'Hoofdscout', rechten: { dashboard: 'B', planning: 'B', spelers: 'B', scouting: 'BAWVGE', formulieren: 'B', evenementen: 'B', communicatie: 'B' } }, // ziet alle spelerfiches en de feedback na testtrainingen
   {
     code: 'medisch',
     naam: 'Medische medewerker',

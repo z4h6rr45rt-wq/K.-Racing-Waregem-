@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam } from '../../data/repo'
 import { POSITIES } from '../../data/scouting'
@@ -57,28 +57,15 @@ const naamVan = (d: Data, email: string) => {
 const initialen = (naam: string) => naam.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join('')
 const STAP_KLEUR: Record<Stap['soort'], 'grijs' | 'groen' | 'rood'> = { open: 'grijs', gewonnen: 'groen', verloren: 'rood' }
 
-function Keuze<T extends string>({ label, opties, waarde, kies, naam }: { label: string; opties: readonly T[]; waarde: T; kies: (v: T) => void; naam?: (v: T) => string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
-      {opties.map((o) => (
-        <button key={o} type="button" role="radio" aria-checked={waarde === o} onClick={() => kies(o)}
-          className={cn('rounded-xl border px-3 py-1.5 text-sm font-semibold', waarde === o ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}>
-          {naam ? naam(o) : o}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------- overzicht
 
 export function Rekrutering() {
   const s = useSessie()
   const r = useRekRecht()
-  const [zoek] = useSearchParams()
-  const vanScout = zoek.get('scout')
+  // Inkomende spelers volgt de club op in de spelerfiche (scouting en rekrutering); hier enkel wie vertrekt
+  const vanScout: string | null = null
   const [tab, setTab] = useState<'pijplijn' | 'stappen' | 'opschonen'>('pijplijn')
-  const [richting, setRichting] = useState<Richting>(zoek.get('richting') === 'uitgaand' ? 'uitgaand' : 'inkomend')
+  const richting: Richting = 'uitgaand'
   const [leeftijd, setLeeftijd] = useState('')
   const [mijn, setMijn] = useState(false)
   const [nieuw, setNieuw] = useState(!!vanScout)
@@ -88,7 +75,8 @@ export function Rekrutering() {
   )
   return (
     <Vereist ok={r.heeft('B')}>
-      <PaginaKop titel="Rekrutering en transfers" uitleg="Nieuwe spelers aantrekken en vertrekkende spelers opvolgen, stap voor stap. Stappen met een slotje vragen eerst een akkoord van de coördinator.">
+      {s.heeftErgens('scouting') && <Link to="/scouting" className="text-sm text-gedempt hover:text-rood">← Scouting en rekrutering</Link>}
+      <PaginaKop titel="Vertrekkende spelers" uitleg="Eigen spelers die (misschien) vertrekken, stap voor stap opvolgen. Stappen met een slotje vragen eerst een akkoord van de coördinator. Nieuwe spelers volgt u op in hun spelerfiche.">
         {r.heeft('A') && tab === 'pijplijn' && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuw dossier</Knop>}
       </PaginaKop>
       <div className="mb-4 flex overflow-x-auto rounded-xl border border-rand bg-kaart text-sm">
@@ -104,7 +92,6 @@ export function Rekrutering() {
         <>
           {nieuw && <NieuwDossier data={data} richting={richting} scoutId={vanScout} sluit={() => setNieuw(false)} />}
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Keuze label="Richting" opties={['inkomend', 'uitgaand'] as const} waarde={richting} kies={setRichting} />
             <select aria-label="Leeftijd" className="veld" style={{ width: 120 }} value={leeftijd} onChange={(e) => setLeeftijd(e.target.value)}>
               <option value="">alle</option>
               {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
@@ -176,7 +163,7 @@ function NieuwDossier({ data, richting, scoutId, sluit }: { data: Data; richting
   const actie = useActie()
   const { data: scout } = useLaden(async () => (scoutId ? (await s.repo.lijst('scoutspelers', map.scoutspeler)).find((x) => x.id === scoutId) ?? null : null), [s, scoutId])
   const startjaar = Number((s.actiefSeizoen?.start || vandaag()).slice(0, 4))
-  const [r, setR] = useState<Richting>(scoutId ? 'inkomend' : richting)
+  const r: Richting = scoutId ? 'inkomend' : richting
   const [v, setV] = useState<Record<string, string>>({})
   const w = (k: string, standaard = '') => v[k] ?? standaard
   const bestaand = scoutId ? data.dossiers.find((d) => d.scoutSpelerId === scoutId) : undefined
@@ -216,7 +203,6 @@ function NieuwDossier({ data, richting, scoutId, sluit }: { data: Data; richting
   return (
     <Kaart className="mb-4 space-y-3" aria-label="Nieuw dossier">
       <Melding fout={actie.fout} />
-      {!scoutId && <Keuze label="Soort dossier" opties={['inkomend', 'uitgaand'] as const} waarde={r} kies={setR} naam={(x) => (x === 'inkomend' ? 'Nieuwe speler' : 'Vertrek eigen speler')} />}
       {scout && <p className="text-sm text-gedempt">Uit scouting: {zonderFictief(scout.naam)} ({scout.club})</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         {r === 'inkomend' ? (
@@ -253,7 +239,7 @@ function NieuwDossier({ data, richting, scoutId, sluit }: { data: Data; richting
 function Stappen({ data, herlaad }: { data: Data; herlaad: () => void }) {
   const s = useSessie()
   const actie = useActie()
-  const [richting, setRichting] = useState<Richting>('inkomend')
+  const richting: Richting = 'uitgaand'
   const [concept, setConcept] = useState<Record<string, Partial<Stap>>>({})
   const [nieuweNaam, setNieuweNaam] = useState('')
   const lijst = stappenVoor(richting, data.stappen).map((x) => ({ ...x, ...concept[x.id] }))
@@ -306,7 +292,6 @@ function Stappen({ data, herlaad }: { data: Data; herlaad: () => void }) {
     <>
       <Melding ok={actie.ok} fout={actie.fout} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Keuze label="Richting stappen" opties={['inkomend', 'uitgaand'] as const} waarde={richting} kies={setRichting} />
         {!data.stappen.length && <Knop variant="secundair" onClick={standaard}>Standaardstappen toevoegen</Knop>}
       </div>
       <Kaart className="overflow-x-auto p-0">
@@ -435,7 +420,7 @@ export function RekruteringDossier() {
 
   return (
     <Vereist ok={r.heeft('B')}>
-      <Link to={`/rekrutering${d.richting === 'uitgaand' ? '?richting=uitgaand' : ''}`} className="text-sm text-gedempt hover:text-rood">← Rekrutering</Link>
+      <Link to="/rekrutering" className="text-sm text-gedempt hover:text-rood">← Vertrekkende spelers</Link>
       <div className="mt-1 mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-kop text-4xl leading-none font-extrabold md:text-[44px]">{zonderFictief(origineel.naam)}</h1>

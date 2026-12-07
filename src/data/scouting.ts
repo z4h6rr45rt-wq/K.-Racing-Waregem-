@@ -1,8 +1,8 @@
-// Scouting (module 11): zuivere functies, getest in scouting.test.ts.
-// Externe spelers volgen, scoutingopdrachten toewijzen en scoutingverslagen schrijven.
-// Een scout ziet enkel zijn eigen dossiers; coördinatoren (recht G) zien alles.
-// Dataminimalisatie: enkel sportieve info, geen contactgegevens, foto's of gezondheidsinfo.
-// Rekrutering (contact, gesprekken, akkoord) is module 12.
+// Scouting en rekrutering (module 11): zuivere functies, getest in scouting.test.ts.
+// Eén spelerfiche per externe speler: van gespot, bellen en testtrainingen tot aanbod, akkoord en aansluiten.
+// Een scout ziet enkel zijn eigen fiches; TVJO, hoofdscout en coördinatoren (recht G) zien alles.
+// Contactgegevens enkel met de datum van de toestemming; geen foto's of gezondheidsinfo.
+// Vertrekkende eigen spelers volgt de club op in het onderdeel Vertrek (lijst RO_Rekrutering).
 
 export const RUBRIEKEN = ['techniek', 'inzicht', 'fysiek', 'mentaal'] as const
 export type Rubriek = (typeof RUBRIEKEN)[number]
@@ -36,6 +36,104 @@ export type ExterneSpeler = {
   notitie: string
   door: string // e-mail van wie het dossier aanmaakte
   aangemaakt: string // JJJJ-MM-DD
+  // spelerfiche
+  geslacht: '' | 'jongen' | 'meisje'
+  geboortedatum: string // optioneel, nodig bij de aansluiting
+  woonplaats: string // gemeente
+  niveau: string // huidig team of reeks, bv. U13 provinciaal
+  positie2: string
+  bron: string // hoe bij ons terechtgekomen: scout, trainer, zelf aangemeld, ...
+  doelTeamId: string // team waar de speler zou testen of spelen
+  contactNaam: string
+  contactRelatie: string
+  contactTelefoon: string
+  contactEmail: string
+  toestemming: string // datum waarop speler/ouders toestemming gaven om contactgegevens te bewaren
+  // opvolging
+  fase: Fase
+  stand: string // vrij tekstkader: stand van zaken
+  volgendeActie: string
+  volgendeDatum: string
+  verantwoordelijke: string // e-mail
+  tijdlijn: Gebeurtenis[]
+  reden: string // waarom gestopt
+  persoonId: string // na aansluiting in Spelersbeheer
+  gewijzigd: string
+}
+
+/** Lege velden van een nieuwe spelerfiche */
+export const LEGE_FICHE: Omit<ExterneSpeler, 'id' | 'naam' | 'geboortejaar' | 'club' | 'positie' | 'voet' | 'status' | 'notitie' | 'door' | 'aangemaakt'> = {
+  geslacht: '', geboortedatum: '', woonplaats: '', niveau: '', positie2: '', bron: '', doelTeamId: '',
+  contactNaam: '', contactRelatie: '', contactTelefoon: '', contactEmail: '', toestemming: '',
+  fase: 'gespot', stand: '', volgendeActie: '', volgendeDatum: '', verantwoordelijke: '', tijdlijn: [], reden: '', persoonId: '', gewijzigd: '',
+}
+
+// ---------------------------------------------------------------- tijdlijn
+
+export const FASES = ['gespot', 'op te bellen', 'opgebeld', 'testtraining', 'beslissing', 'aanbod', 'akkoord', 'gestopt'] as const
+export type Fase = (typeof FASES)[number]
+export const FASE_NAAM: Record<Fase, string> = {
+  gespot: 'Gespot',
+  'op te bellen': 'Moet opgebeld worden',
+  opgebeld: 'Opgebeld',
+  testtraining: 'Testtrainingen',
+  beslissing: 'Beslissing nemen',
+  aanbod: 'Aanbod gedaan',
+  akkoord: 'Akkoord',
+  gestopt: 'Gestopt',
+}
+/** De gewone volgorde; 'gestopt' staat er los van */
+export const LIJN = FASES.filter((f) => f !== 'gestopt')
+export const leesFase = (v: unknown): Fase => ((FASES as readonly unknown[]).includes(v) ? (v as Fase) : 'gespot')
+/** Aanbod en akkoord, en een fiche afsluiten: enkel TVJO, hoofdscout of coördinator */
+export const FASES_MET_AKKOORD: readonly Fase[] = ['aanbod', 'akkoord']
+
+export const GEBEURTENIS_SOORTEN = ['telefoon', 'mail', 'gesprek', 'notitie', 'fase', 'testtraining'] as const
+export type GebeurtenisSoort = (typeof GEBEURTENIS_SOORTEN)[number]
+export type Gebeurtenis = { id: string; datum: string; soort: GebeurtenisSoort; tekst: string; door: string }
+
+export function leesTijdlijn(v: unknown): Gebeurtenis[] {
+  const ruw = json(v, [])
+  if (!Array.isArray(ruw)) return []
+  return ruw
+    .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+    .map((x, i) => ({
+      id: String(x.id ?? `g${i + 1}`),
+      datum: String(x.datum ?? ''),
+      soort: (GEBEURTENIS_SOORTEN as readonly unknown[]).includes(x.soort) ? (x.soort as GebeurtenisSoort) : 'notitie',
+      tekst: String(x.tekst ?? ''),
+      door: String(x.door ?? ''),
+    }))
+}
+
+/** Nieuwe gebeurtenis bovenaan de tijdlijn */
+export function metGebeurtenis(lijn: Gebeurtenis[], g: Omit<Gebeurtenis, 'id'>): Gebeurtenis[] {
+  let n = lijn.length + 1
+  while (lijn.some((x) => x.id === `g${n}`)) n++
+  return [{ id: `g${n}`, ...g }, ...lijn]
+}
+
+/** Waarom deze faswissel niet mag, of null */
+export function faseWissel(sp: Pick<ExterneSpeler, 'fase'>, naar: Fase, r: ScoutRecht, reden = ''): string | null {
+  if (sp.fase === naar) return 'De speler staat al in die fase.'
+  if ((FASES_MET_AKKOORD.includes(naar) || naar === 'gestopt' || FASES_MET_AKKOORD.includes(sp.fase)) && !isCoordinator(r))
+    return 'Aanbod, akkoord en stoppen beslist de TVJO of de hoofdscout.'
+  if (naar === 'gestopt' && !reden.trim()) return 'Geef een reden waarom de opvolging stopt.'
+  return null
+}
+
+export const contactToegelaten = (sp: Pick<ExterneSpeler, 'toestemming'>) => /^\d{4}-\d{2}-\d{2}$/.test(sp.toestemming)
+export const heeftContact = (sp: Pick<ExterneSpeler, 'contactNaam' | 'contactTelefoon' | 'contactEmail'>) => !!(sp.contactNaam || sp.contactTelefoon || sp.contactEmail)
+
+/** Wat er voor deze speler moet gebeuren (voor het overzicht en het startscherm) */
+export function actiesNodig(sp: ExterneSpeler, vandaag: string, extra: { feedbackTeLaat?: number; testsKlaar?: boolean } = {}): string[] {
+  if (sp.fase === 'gestopt' || sp.fase === 'akkoord') return sp.fase === 'akkoord' && !sp.persoonId ? ['aansluiten'] : []
+  const uit: string[] = []
+  if (sp.fase === 'op te bellen') uit.push('bellen')
+  if (sp.volgendeDatum && sp.volgendeDatum < vandaag) uit.push('actie te laat')
+  if (extra.feedbackTeLaat) uit.push('feedback te laat')
+  if (extra.testsKlaar && (sp.fase === 'testtraining' || sp.fase === 'beslissing')) uit.push('beslissen')
+  return uit
 }
 
 export type Opdracht = {

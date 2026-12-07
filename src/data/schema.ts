@@ -300,8 +300,13 @@ export const LIJSTEN = {
   scoutspelers: {
     naam: 'RO_ScoutingSpelers',
     site: 'sportief',
-    omschrijving: 'Externe spelers die gescout worden (Title = naam). Enkel sportieve info: geen contactgegevens, foto of gezondheidsinfo',
-    kolommen: { Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Voet: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst', Aangemaakt: 'tekst' },
+    omschrijving: 'Spelerfiches van externe spelers (Title = naam): sportieve info, contact enkel met datum van toestemming, fase en tijdlijn (Tijdlijn = JSON). Geen foto of gezondheidsinfo',
+    kolommen: {
+      Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Voet: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst', Aangemaakt: 'tekst',
+      Geslacht: 'tekst', Geboortedatum: 'tekst', Woonplaats: 'tekst', Niveau: 'tekst', Positie2: 'tekst', Bron: 'tekst', DoelTeamId: 'tekst',
+      ContactNaam: 'tekst', ContactRelatie: 'tekst', ContactTelefoon: 'tekst', ContactEmail: 'tekst', Toestemming: 'tekst',
+      Fase: 'tekst', Stand: 'lang', VolgendeActie: 'tekst', VolgendeDatum: 'tekst', Verantwoordelijke: 'tekst', Tijdlijn: 'lang', Reden: 'lang', PersoonId: 'tekst', Gewijzigd: 'tekst',
+    },
     later: true,
   },
   scoutopdrachten: {
@@ -481,6 +486,23 @@ export const LIJSTEN = {
       StapId: 'tekst', Verantwoordelijke: 'tekst', ContactNaam: 'tekst', ContactTelefoon: 'tekst', ContactEmail: 'tekst', Toestemming: 'tekst',
       Akkoord: 'tekst', AkkoordDoor: 'tekst', Acties: 'lang', VolgendeActie: 'tekst', VolgendeDatum: 'tekst', Reden: 'lang', Gewijzigd: 'tekst', Door: 'tekst',
     },
+    later: true,
+  },
+  testtrainingen: {
+    naam: 'RO_Testtrainingen',
+    site: 'hoofd',
+    omschrijving: 'Testtrainingen van externe spelers (Title = naam speler). In Gegevens zodat de trainers ze zien: enkel naam, geboortejaar, positie en club, geen contact. Trainers = komma-gescheiden e-mails',
+    kolommen: {
+      SpelerId: 'tekst', Geboortejaar: 'getal', Positie: 'tekst', Club: 'tekst', Soort: 'tekst', Datum: 'tekst', Start: 'tekst', TeamId: 'tekst', ActiviteitId: 'tekst',
+      Plaats: 'tekst', Trainers: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst',
+    },
+    later: true,
+  },
+  testfeedback: {
+    naam: 'RO_Testfeedback',
+    site: 'hoofd',
+    omschrijving: 'Feedback van de trainers na een testtraining (Scores = JSON rubriek -> 1-4). Lezen in de app: TVJO, hoofdscout en de trainer zelf',
+    kolommen: { TestId: 'tekst', SpelerId: 'tekst', Door: 'tekst', Op: 'tekst', Scores: 'lang', Advies: 'tekst', Sterktes: 'lang', Werkpunten: 'lang', Opmerking: 'lang' },
     later: true,
   },
   scoutverslagen: {

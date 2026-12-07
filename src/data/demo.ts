@@ -20,6 +20,8 @@ export const DEMO_GEBRUIKERS = [
   { email: 'medisch@racone.test', voornaam: 'Ann', achternaam: 'Kine', rol: 'medisch', team: null },
   { email: 'afgevaardigde.u12a@racone.test', voornaam: 'Piet', achternaam: 'Afgevaardigde', rol: 'teamafgevaardigde', team: 'U12 A' },
   { email: 'scout@racone.test', voornaam: 'Bart', achternaam: 'Scout', rol: 'scout', team: null },
+  { email: 'hoofdscout@racone.test', voornaam: 'Hanne', achternaam: 'Hoofdscout', rol: 'hoofdscout', team: null },
+  { email: 'keepers@racone.test', voornaam: 'Kevin', achternaam: 'Keeper', rol: 'keeperstrainer', team: null },
   { email: 'materiaal@racone.test', voornaam: 'Mo', achternaam: 'Materiaal', rol: 'materiaalverantwoordelijke', team: null },
 ] as const
 
@@ -560,18 +562,57 @@ export function demoStartgegevens(): Record<string, Item[]> {
     Waarden: JSON.stringify({ [u12aSpelers.filter((_, i) => i !== 1)[4]]: 9 }),
   }))
 
-  // Scouting (fictief): externe spelers van fictieve clubs, opdrachten en verslagen
+  // Scouting en rekrutering (fictief): spelerfiches in elke fase, opdrachten, verslagen, testtrainingen en feedback
   const SCOUT = 'scout@racone.test'
   const TVJO = 'tvjo@racone.test'
-  const extern = (naam: string, jaar: number, club: string, positie: string, voet: string, status: string, door: string, aangemaakt: string, notitie = '') =>
-    nieuw({ Title: `${naam} (fictief)`, Geboortejaar: jaar, Club: club, Positie: positie, Voet: voet, Status: status, Notitie: notitie, Door: door, Aangemaakt: aangemaakt })
+  const HOOFDSCOUT = 'hoofdscout@racone.test'
+  const KEEPERS = 'keepers@racone.test'
+  const KRIS_T = 'trainer.u12a@racone.test'
+  const JOKE_T = 'assistent.u12a@racone.test'
+  const g = (dag: number, soort: string, tekst: string, door = TVJO) => ({ id: `g${dag}${soort}`, datum: plusDagen(vandaagIso, dag), soort, tekst, door })
+  const extern = (naam: string, jaar: number, club: string, positie: string, voet: string, status: string, door: string, aangemaakt: string, notitie = '', fiche: Record<string, unknown> = {}) =>
+    nieuw({
+      Title: `${naam} (fictief)`, Geboortejaar: jaar, Club: club, Positie: positie, Voet: voet, Status: status, Notitie: notitie, Door: door, Aangemaakt: aangemaakt,
+      Geslacht: 'jongen', Geboortedatum: '', Woonplaats: '', Niveau: '', Positie2: '', Bron: 'scout', DoelTeamId: '', ContactNaam: '', ContactRelatie: '', ContactTelefoon: '', ContactEmail: '', Toestemming: '',
+      Fase: 'gespot', Stand: '', VolgendeActie: '', VolgendeDatum: '', Verantwoordelijke: door, Tijdlijn: '[]', Reden: '', PersoonId: '', Gewijzigd: aangemaakt,
+      ...fiche,
+      ...(fiche.Tijdlijn ? { Tijdlijn: JSON.stringify(fiche.Tijdlijn) } : {}),
+    })
+  const contact = (naam: string, relatie: string, tel: string, mail = '', dagen = -20) => ({ ContactNaam: naam, ContactRelatie: relatie, ContactTelefoon: tel, ContactEmail: mail, Toestemming: plusDagen(vandaagIso, dagen) })
   const scoutspelers = [
-    extern('Lowie Bracke', 2014, 'FC Fictief', 'spits', 'links', 'prioriteit', SCOUT, '2026-09-20', 'Snel in de diepte, goede eerste aanname.'),
-    extern('Matteo Deprez', 2014, 'SK Voorbeeld', 'centrale middenvelder', 'rechts', 'interessant', SCOUT, '2026-10-04'),
+    extern('Lowie Bracke', 2014, 'FC Fictief', 'spits', 'links', 'prioriteit', SCOUT, '2026-09-20', 'Snel in de diepte, goede eerste aanname.', {
+      Niveau: 'U13 provinciaal', DoelTeamId: teamId('U13 A'), Woonplaats: 'Fictiefdorp', ...contact('Moeder van Lowie (fictief)', 'moeder', '0470 00 00 01', 'ouder.lowie@voorbeeld.test', -30),
+      Fase: 'testtraining', Stand: 'Drie testtrainingen achter de rug. Trainers positief, wacht op de beslissing van de TVJO (fictief).', VolgendeActie: 'Beslissen en ouders terugbellen', VolgendeDatum: plusDagen(vandaagIso, 2), Verantwoordelijke: TVJO,
+      Tijdlijn: [g(-2, 'testtraining', 'Derde testtraining bij U13 A.'), g(-16, 'fase', 'Naar fase "Testtrainingen".'), g(-30, 'telefoon', 'Moeder gebeld: interesse in een testtraining. Toestemming om contactgegevens te bewaren.')],
+    }),
+    extern('Matteo Deprez', 2014, 'SK Voorbeeld', 'centrale middenvelder', 'rechts', 'interessant', SCOUT, '2026-10-04', '', {
+      Niveau: 'U13 gewestelijk', Fase: 'op te bellen', Stand: 'Ouders nog niet bereikt; via de jeugdwerking van SK Voorbeeld om een nummer gevraagd (fictief).', VolgendeActie: 'Ouders bellen', VolgendeDatum: plusDagen(vandaagIso, -2), Verantwoordelijke: SCOUT,
+      Tijdlijn: [g(-9, 'fase', 'Naar fase "Moet opgebeld worden".', SCOUT)],
+    }),
     extern('Seppe Lagae', 2014, 'VV Testdorp', 'centrale verdediger', 'rechts', 'volgen', SCOUT, '2026-10-18'),
-    extern('Wout Vanhee', 2013, 'FC Fictief', 'flankaanvaller', 'rechts', 'interessant', TVJO, '2026-09-12'),
-    extern('Jasper Coucke', 2014, 'KSV Proefstad', 'doelman', 'rechts', 'volgen', TVJO, '2026-11-02'),
-    extern('Mil Ryckaert', 2014, 'SK Voorbeeld', 'spits', 'rechts', 'niet weerhouden', SCOUT, '2026-03-14'),
+    extern('Wout Vanhee', 2013, 'FC Fictief', 'flankaanvaller', 'rechts', 'interessant', TVJO, '2026-09-12', '', {
+      Niveau: 'U14 provinciaal', DoelTeamId: teamId('U14 A'), ...contact('Vader van Wout (fictief)', 'vader', '0470 00 00 02', '', -40), Fase: 'aanbod', Bron: 'trainer',
+      Stand: 'Aanbod gedaan voor volgend seizoen in U15. Vader vraagt bedenktijd tot na de kerstvakantie (fictief).', VolgendeActie: 'Terugbellen na bedenktijd', VolgendeDatum: plusDagen(vandaagIso, 10), Verantwoordelijke: TVJO,
+      Tijdlijn: [g(-5, 'fase', 'Naar fase "Aanbod gedaan".'), g(-8, 'gesprek', 'Kennismaking op de club met vader en speler.')],
+    }),
+    extern('Jasper Coucke', 2014, 'KSV Proefstad', 'doelman', 'rechts', 'volgen', TVJO, '2026-11-02', '', {
+      ...contact('Moeder van Jasper (fictief)', 'moeder', '0470 00 00 04', '', -6), Fase: 'opgebeld', Stand: 'Wil graag komen testen, liefst op woensdag (fictief).', VolgendeActie: 'Testtrainingen plannen', VolgendeDatum: plusDagen(vandaagIso, 3), Verantwoordelijke: HOOFDSCOUT,
+      Tijdlijn: [g(-6, 'telefoon', 'Opgebeld: moeder enthousiast.', HOOFDSCOUT)],
+    }),
+    extern('Arno Vervaet', 2015, 'VV Testdorp', 'doelman', 'rechts', 'interessant', KRIS_T, '2026-11-20', 'Tip van de trainer van U12 A.', {
+      Bron: 'trainer', DoelTeamId: u12a, ...contact('Vader van Arno (fictief)', 'vader', '0470 00 00 05', 'vader.arno@voorbeeld.test', -14), Fase: 'testtraining', Verantwoordelijke: HOOFDSCOUT,
+      Stand: 'Eerste keer bij de keeperstrainer was goed. Vandaag mee met de groep van U12 A (fictief).',
+      Tijdlijn: [g(-7, 'testtraining', '1e testtraining bij de keeperstrainers.', HOOFDSCOUT), g(-14, 'telefoon', 'Opgebeld: vader akkoord voor testtrainingen.', HOOFDSCOUT)],
+    }),
+    extern('Nand Callens', 2015, 'SK Voorbeeld', 'flankaanvaller', 'links', 'volgen', HOOFDSCOUT, '2026-11-10', '', {
+      DoelTeamId: u12a, ...contact('Moeder van Nand (fictief)', 'moeder', '0470 00 00 06', '', -12), Fase: 'testtraining', Verantwoordelijke: HOOFDSCOUT, Niveau: 'U12 provinciaal',
+      Stand: 'Testtraining 1 gedaan, feedback van Kris ontbreekt nog (fictief).', Tijdlijn: [g(-3, 'testtraining', '1e testtraining bij U12 A.', HOOFDSCOUT)],
+    }),
+    extern('Robbe Pattyn', 2014, 'SK Voorbeeld', 'aanvallende middenvelder', 'rechts', 'prioriteit', TVJO, '2026-09-01', '', {
+      DoelTeamId: teamId('U13 A'), ...contact('Moeder van Robbe (fictief)', 'moeder', '0470 00 00 03', '', -60), Fase: 'akkoord', Geboortedatum: '2014-03-08',
+      Stand: 'Akkoord: sluit aan vanaf het volgende seizoen (fictief).', Tijdlijn: [g(-4, 'fase', 'Naar fase "Akkoord".')],
+    }),
+    extern('Mil Ryckaert', 2014, 'SK Voorbeeld', 'spits', 'rechts', 'niet weerhouden', SCOUT, '2026-03-14', '', { Fase: 'gestopt', Reden: 'Niveau onvoldoende na de testtrainingen.' }),
     extern('Ferre Vandaele', 2012, 'VV Testdorp', 'flankverdediger', 'links', 'volgen', TVJO, '2024-10-05'),
   ]
   const ext = (naam: string) => scoutspelers.find((x) => String(x.Title).startsWith(naam))!.id
@@ -591,41 +632,51 @@ export function demoStartgegevens(): Record<string, Item[]> {
     verslag('Wout', '2026-09-12', 'Competitie FC Fictief U14', { techniek: 3, inzicht: 2, fysiek: 4, mentaal: 3 }, 'opvolgen', TVJO, 'Explosief, 1 tegen 1.'),
     verslag('Mil', '2026-03-14', 'Competitie SK Voorbeeld U13', { techniek: 2, inzicht: 2, fysiek: 2, mentaal: 2 }, 'niet weerhouden', SCOUT),
   ]
+  // Testtrainingen in de map Gegevens: enkel naam, geboortejaar, positie en club
+  const spItem = (naam: string) => scoutspelers.find((x) => String(x.Title).startsWith(naam))!
+  const test = (speler: string, soort: string, dag: number, team: string, trainers: string[], status = 'gepland') => {
+    const sp = spItem(speler)
+    return nieuw({
+      Title: sp.Title, SpelerId: sp.id, Geboortejaar: sp.Geboortejaar, Positie: sp.Positie, Club: sp.Club, Soort: soort, Datum: plusDagen(vandaagIso, dag), Start: '18:00',
+      TeamId: team ? teamId(team) : '', ActiviteitId: '', Plaats: soort === 'keepers' ? 'Terrein 2 (keeperstraining)' : 'Terrein 1 (kunstgras)', Trainers: trainers.join(','), Status: status, Notitie: '', Door: HOOFDSCOUT,
+    })
+  }
+  const testtrainingen = [
+    test('Lowie', 'groep', -16, 'U13 A', [TVJO], 'gedaan'),
+    test('Lowie', 'groep', -9, 'U13 A', [TVJO], 'gedaan'),
+    test('Lowie', 'groep', -2, 'U13 A', [TVJO], 'gedaan'),
+    test('Arno', 'keepers', -7, '', [KEEPERS], 'gedaan'),
+    test('Arno', 'groep', 0, 'U12 A', [KRIS_T, JOKE_T]),
+    test('Nand', 'groep', -3, 'U12 A', [KRIS_T, JOKE_T], 'gedaan'),
+    test('Nand', 'groep', 2, 'U12 A', [KRIS_T, JOKE_T]),
+  ]
+  const fb = (t: Item, door: string, scores: Record<string, number>, advies: string, sterktes: string, werkpunten = '', opmerking = '') =>
+    nieuw({ Title: t.Title, TestId: t.id, SpelerId: t.SpelerId, Door: door, Op: `${plusDagen(String(t.Datum), 0)}T20:15`, Scores: JSON.stringify(scores), Advies: advies, Sterktes: sterktes, Werkpunten: werkpunten, Opmerking: opmerking })
+  const testfeedback = [
+    fb(testtrainingen[0], TVJO, { techniek: 3, inzicht: 3, fysiek: 3, mentaal: 3 }, 'aanraden', 'Past meteen in de groep (fictief).'),
+    fb(testtrainingen[1], TVJO, { techniek: 4, inzicht: 3, fysiek: 3, mentaal: 3 }, 'aanraden', 'Scoort makkelijk in de partijvormen (fictief).', 'Meer mee verdedigen.'),
+    fb(testtrainingen[2], TVJO, { techniek: 3, inzicht: 4, fysiek: 3, mentaal: 3 }, 'aanraden', 'Slimme loopacties (fictief).'),
+    fb(testtrainingen[3], KEEPERS, { techniek: 3, inzicht: 3, fysiek: 2, mentaal: 4 }, 'aanraden', 'Goede handen, durft uit te komen (fictief).', 'Voetenwerk.'),
+    fb(testtrainingen[5], JOKE_T, { techniek: 3, inzicht: 2, fysiek: 3, mentaal: 3 }, 'twijfel', 'Snel en direct (fictief).', 'Keuzes in de laatste fase.', 'Wat stil in de groep.'),
+  ]
 
-  // Rekrutering (fictief): pijplijn met dossiers in elke stap, één vertrek van een eigen speler
+  // Vertrekkende spelers (fictief): de pijplijn voor eigen spelers die (misschien) vertrekken
   const rekruteringsstappen = standaardStappen().map((x) => nieuw({ Title: x.naam, Volgorde: x.volgorde, Richting: x.richting, Soort: x.soort, Akkoord: x.akkoord }))
-  const stapId = (naam: string, richting = 'inkomend') => rekruteringsstappen.find((x) => x.Title === naam && x.Richting === richting)!.id
+  const stapId = (naam: string, richting = 'uitgaand') => rekruteringsstappen.find((x) => x.Title === naam && x.Richting === richting)!.id
   const dossier = (v: Record<string, unknown>) =>
     nieuw({
-      Richting: 'inkomend', ScoutSpelerId: '', PersoonId: '', Doelseizoen: '2027-2028', Verantwoordelijke: TVJO, ContactNaam: '', ContactTelefoon: '', ContactEmail: '', Toestemming: '',
+      Richting: 'uitgaand', ScoutSpelerId: '', PersoonId: '', Doelseizoen: '2027-2028', Verantwoordelijke: TVJO, ContactNaam: '', ContactTelefoon: '', ContactEmail: '', Toestemming: '',
       Akkoord: '', AkkoordDoor: '', Acties: '[]', VolgendeActie: '', VolgendeDatum: '', Reden: '', Door: TVJO, Gewijzigd: plusDagen(maandag, -10), ...v,
     })
   const actie = (dag: number, soort: string, tekst: string, door = TVJO) => ({ id: `a${dag}${soort}`, datum: plusDagen(maandag, dag), soort, tekst, door })
   const vertrekker = personen.find((p) => p.id === u12bSpelers[3])!
+  const oudVertrek = personen.find((p) => p.id === u12bSpelers[5])!
   const rekrutering = [
-    dossier({ Title: 'Lowie Bracke (fictief)', ScoutSpelerId: ext('Lowie'), Geboortejaar: 2014, Club: 'FC Fictief', Positie: 'spits', Leeftijd: 'U13', StapId: stapId('Testtraining'),
-      ContactNaam: 'Moeder van Lowie (fictief)', ContactTelefoon: '0470 00 00 01', ContactEmail: 'ouder.lowie@voorbeeld.test', Toestemming: plusDagen(maandag, -12),
-      Acties: JSON.stringify([actie(-12, 'telefoon', 'Moeder gebeld, interesse in een testtraining. Toestemming om contactgegevens te bewaren.'), actie(-5, 'mail', 'Uitnodiging testtraining verstuurd.')]),
-      VolgendeActie: 'Testtraining met U13 A', VolgendeDatum: plusDagen(vandaagIso, 3) }),
-    dossier({ Title: 'Wout Vanhee (fictief)', ScoutSpelerId: ext('Wout'), Geboortejaar: 2013, Club: 'FC Fictief', Positie: 'flankaanvaller', Leeftijd: 'U14', StapId: stapId('Gesprek'),
-      ContactNaam: 'Vader van Wout (fictief)', ContactTelefoon: '0470 00 00 02', Toestemming: plusDagen(maandag, -30), Akkoord: 'gevraagd',
-      Acties: JSON.stringify([actie(-30, 'gesprek', 'Kennismaking op de club met vader en speler.'), actie(-8, 'testtraining', 'Testtraining U14: sterk in 1 tegen 1.', TVJO)]),
-      VolgendeActie: 'Terugbellen na bedenktijd', VolgendeDatum: plusDagen(vandaagIso, -2), Verantwoordelijke: TVJO }),
-    dossier({ Title: 'Matteo Deprez (fictief)', ScoutSpelerId: ext('Matteo'), Geboortejaar: 2014, Club: 'SK Voorbeeld', Positie: 'centrale middenvelder', Leeftijd: 'U13', StapId: stapId('Contact gelegd'),
-      Acties: JSON.stringify([actie(-3, 'telefoon', 'Eerste contact via de jeugdwerking van SK Voorbeeld.')]), VolgendeActie: 'Ouders bellen', VolgendeDatum: plusDagen(vandaagIso, 6) }),
-    dossier({ Title: 'Arno Vervaet (fictief)', Geboortejaar: 2015, Club: 'VV Testdorp', Positie: 'doelman', Leeftijd: 'U12', StapId: stapId('Kandidaat'), Door: 'trainer.u12a@racone.test',
-      Acties: JSON.stringify([actie(-1, 'notitie', 'Tip van de trainer van U12 A: sterke keeper bij de tegenstander.', 'trainer.u12a@racone.test')]) }),
-    dossier({ Title: 'Kas Demeyer (fictief)', Geboortejaar: 2014, Club: 'KSV Proefstad', Positie: 'centrale verdediger', Leeftijd: 'U13', StapId: stapId('Aanbod'), Akkoord: 'goedgekeurd', AkkoordDoor: TVJO,
-      Toestemming: plusDagen(maandag, -40), ContactNaam: 'Ouders van Kas (fictief)', ContactEmail: 'ouders.kas@voorbeeld.test',
-      VolgendeActie: 'Antwoord op het aanbod', VolgendeDatum: plusDagen(vandaagIso, 9) }),
-    dossier({ Title: 'Robbe Pattyn (fictief)', Geboortejaar: 2014, Club: 'SK Voorbeeld', Positie: 'aanvallende middenvelder', Leeftijd: 'U13', StapId: stapId('Akkoord'), Akkoord: 'goedgekeurd', AkkoordDoor: TVJO,
-      Toestemming: plusDagen(maandag, -60), ContactNaam: 'Moeder van Robbe (fictief)', ContactTelefoon: '0470 00 00 03', Gewijzigd: plusDagen(maandag, -4),
-      Acties: JSON.stringify([actie(-4, 'gesprek', 'Akkoord: sluit aan vanaf het volgende seizoen.')]) }),
-    dossier({ Title: 'Tuur Ameel (fictief)', Geboortejaar: 2012, Club: 'VV Testdorp', Positie: 'spits', Leeftijd: 'U15', StapId: stapId('Afgehaakt'), Doelseizoen: '2025-2026',
-      Reden: 'Koos voor een andere club.', Gewijzigd: '2025-09-15' }),
-    dossier({ Title: `${vertrekker.Voornaam} ${vertrekker.Achternaam}`, Richting: 'uitgaand', PersoonId: vertrekker.id, Club: 'SK Voorbeeld', Leeftijd: 'U12', StapId: stapId('Melding vertrek', 'uitgaand'),
-      Doelseizoen: '2027-2028', Reden: 'Wil dichter bij huis spelen.', Verantwoordelijke: TVJO,
+    dossier({ Title: `${vertrekker.Voornaam} ${vertrekker.Achternaam}`, PersoonId: vertrekker.id, Club: 'SK Voorbeeld', Leeftijd: 'U12', StapId: stapId('Melding vertrek'),
+      Reden: 'Wil dichter bij huis spelen.',
       Acties: JSON.stringify([actie(-6, 'gesprek', 'Ouders melden dat hij volgend seizoen wil vertrekken.', TVJO)]), VolgendeActie: 'Gesprek met speler en ouders', VolgendeDatum: plusDagen(vandaagIso, 4) }),
+    dossier({ Title: `${oudVertrek.Voornaam} ${oudVertrek.Achternaam}`, PersoonId: oudVertrek.id, Club: 'VV Testdorp', Leeftijd: 'U12', StapId: stapId('Vertrokken'), Doelseizoen: '2025-2026',
+      Reden: 'Verhuisd.', Gewijzigd: '2025-09-15' }),
   ]
 
   // Medisch (fictief): één speler in behandeling, één beperkt (aangepaste groepstraining) en enkele afgesloten registraties voor de cijfers
@@ -904,6 +955,8 @@ export function demoStartgegevens(): Record<string, Item[]> {
     rekruteringsstappen,
     rekrutering,
     scoutspelers,
+    testtrainingen,
+    testfeedback,
     scoutopdrachten,
     scoutverslagen,
     tests,

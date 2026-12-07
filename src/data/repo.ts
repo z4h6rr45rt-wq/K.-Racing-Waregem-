@@ -29,7 +29,8 @@ import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
-import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
+import { leesAdvies, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
+import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
@@ -157,7 +158,8 @@ export const map = {
   module: (i: Item): Module => ({
     id: i.id,
     code: s(i.Code),
-    naam: s(i.Title),
+    // standaardmodules krijgen hun huidige naam (bv. Scouting en rekrutering), ook in een oudere installatie
+    naam: MODULES.find((m) => m.code === s(i.Code))?.naam ?? s(i.Title),
     // oudere installaties bewaarden Financieel zonder nummer: neem dan het standaardnummer
     nummer: n(i.Nummer) ?? MODULES.find((m) => m.code === s(i.Code))?.nummer ?? null,
     fase: n(i.Fase) ?? 1,
@@ -445,6 +447,57 @@ export const map = {
     notitie: s(i.Notitie),
     door: s(i.Door),
     aangemaakt: s(i.Aangemaakt) || s(i.Created).slice(0, 10),
+    geslacht: i.Geslacht === 'jongen' || i.Geslacht === 'meisje' ? i.Geslacht : '',
+    geboortedatum: s(i.Geboortedatum),
+    woonplaats: s(i.Woonplaats),
+    niveau: s(i.Niveau),
+    positie2: s(i.Positie2),
+    bron: s(i.Bron),
+    doelTeamId: s(i.DoelTeamId),
+    contactNaam: s(i.ContactNaam),
+    contactRelatie: s(i.ContactRelatie),
+    contactTelefoon: s(i.ContactTelefoon),
+    contactEmail: s(i.ContactEmail),
+    toestemming: s(i.Toestemming),
+    fase: leesScoutFase(i.Fase),
+    stand: s(i.Stand),
+    volgendeActie: s(i.VolgendeActie),
+    volgendeDatum: s(i.VolgendeDatum),
+    verantwoordelijke: s(i.Verantwoordelijke),
+    tijdlijn: leesTijdlijn(i.Tijdlijn),
+    reden: s(i.Reden),
+    persoonId: s(i.PersoonId),
+    gewijzigd: s(i.Gewijzigd),
+  }),
+  testtraining: (i: Item): Testtraining => ({
+    id: i.id,
+    spelerId: s(i.SpelerId),
+    spelerNaam: s(i.Title),
+    geboortejaar: leesGeboortejaar(i.Geboortejaar),
+    positie: s(i.Positie),
+    club: s(i.Club),
+    soort: leesTestSoort(i.Soort),
+    datum: s(i.Datum),
+    start: s(i.Start),
+    teamId: s(i.TeamId),
+    activiteitId: s(i.ActiviteitId),
+    plaats: s(i.Plaats),
+    trainers: leesTrainers(i.Trainers),
+    status: leesTestStatus(i.Status),
+    notitie: s(i.Notitie),
+    door: s(i.Door),
+  }),
+  testfeedback: (i: Item): Feedback => ({
+    id: i.id,
+    testId: s(i.TestId),
+    spelerId: s(i.SpelerId),
+    door: s(i.Door),
+    op: s(i.Op),
+    scores: leesScoutScores(i.Scores),
+    advies: leesFeedbackAdvies(i.Advies),
+    sterktes: s(i.Sterktes),
+    werkpunten: s(i.Werkpunten),
+    opmerking: s(i.Opmerking),
   }),
   scoutopdracht: (i: Item): Opdracht => ({
     id: i.id,

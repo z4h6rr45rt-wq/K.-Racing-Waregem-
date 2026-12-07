@@ -15,7 +15,8 @@ import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
-import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
+import { NieuweFiche, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
+import { TestVandaag, TesttrainingPagina } from './paginas/scouting/Testtraining'
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
@@ -50,8 +51,8 @@ export function App() {
     wedstrijden: { naar: '/wedstrijden', ok: s.heeftErgens('wedstrijden') },
     iop: { naar: '/iop', ok: s.heeftErgens('iop') },
     performance: { naar: '/performance', ok: s.heeftErgens('performance') },
-    scouting: { naar: '/scouting', ok: s.heeftErgens('scouting') },
-    rekrutering: { naar: '/rekrutering', ok: s.heeftErgens('rekrutering') },
+    // scouting en rekrutering is voor de gebruiker één module; vertrekkende spelers zitten erin
+    scouting: { naar: s.heeftErgens('scouting') ? '/scouting' : '/rekrutering', ok: s.heeftErgens('scouting') || s.heeftErgens('rekrutering') },
     video: { naar: '/video', ok: s.heeftErgens('video') },
     communicatie: { naar: '/communicatie', ok: s.heeftErgens('communicatie') },
     formulieren: { naar: '/formulieren', ok: s.heeftErgens('formulieren') },
@@ -187,6 +188,7 @@ export function App() {
         )}
 
         <main className="min-w-0 flex-1 px-4 pt-4 pb-24 md:px-10 md:pt-8 md:pb-10">
+          <TestVandaag />
           <div className="mx-auto max-w-[1500px]">
           <Routes>
             <Route path="/" element={<Start />} />
@@ -205,6 +207,8 @@ export function App() {
             <Route path="/performance/speler/:teamId/:persoonId" element={<SpelerPerformance />} />
             <Route path="/scouting" element={<Scouting />} />
             <Route path="/scouting/verslag" element={<Snelverslag />} />
+            <Route path="/scouting/nieuw" element={<NieuweFiche />} />
+            <Route path="/testtraining/:id" element={<TesttrainingPagina />} />
             <Route path="/scouting/speler/:id" element={<ScoutDossier />} />
             <Route path="/rekrutering" element={<Rekrutering />} />
             <Route path="/rekrutering/:id" element={<RekruteringDossier />} />
