@@ -7,6 +7,7 @@ import { standaardFormulieren } from './evaluaties'
 import { standaardTests } from './performance'
 import { standaardStappen } from './rekrutering'
 import { spelersOpVeld, standaardDuur } from './wedstrijden'
+import { afronden, maandVan, plusMaanden, teAfsluiten } from './financieel'
 
 // FICTIEVE gegevens voor de demomodus (bewaard in de browser).
 
@@ -31,7 +32,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur', 'rapportage'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur', 'rapportage', 'financieel'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -844,7 +845,45 @@ export function demoStartgegevens(): Record<string, Item[]> {
     }),
   ]
 
+  // Financieel (fictief): de afsluitdag ligt een paar dagen na vandaag, zodat de herinnering in de demo zichtbaar is.
+  // Kris duidde bijna alles aan, Joke nog niets; de maand daarvoor is al afgesloten.
+  const dagNu = Number(vandaagIso.slice(8, 10))
+  const finDag = Math.min(28, dagNu + 3)
+  const finInstellingen = [nieuw({ Title: 'Instellingen', Afsluitdag: finDag, HerinneringDagen: 7 })]
+  const openMaand = teAfsluiten(vandaagIso, finDag)
+  const dichtMaand = plusMaanden(openMaand, -1)
+  const u12Act = (maand: string) =>
+    activiteiten
+      .filter((a) => maandVan(String(a.Datum)) === maand && String(a.Datum) <= vandaagIso && String(a.TeamIds).split(',').includes(u12a) && ['training', 'wedstrijd'].includes(String(a.Soort)))
+      .sort((a, b) => String(a.Datum).localeCompare(String(b.Datum)))
+  const prestatie = (trainer: string, a: Item, gemeld: string) =>
+    nieuw({ Title: a.Title, Trainer: trainer, Datum: a.Datum, Soort: a.Soort, ActiviteitId: a.id, TeamId: u12a, Omschrijving: '', Gemeld: gemeld, Door: trainer })
+  const prestaties = [
+    ...u12Act(openMaand).slice(0, -2).map((a) => prestatie(KRIS, a, vandaagIso)),
+    ...u12Act(dichtMaand).flatMap((a) => [prestatie(KRIS, a, plusDagen(vandaagIso, -30)), prestatie(JOKE, a, plusDagen(vandaagIso, -30))]),
+  ]
+  const tarieven = [
+    nieuw({ Title: KRIS, Trainer: KRIS, Training: 15, Wedstrijd: 20, Andere: 15, Notitie: '' }),
+    nieuw({ Title: JOKE, Trainer: JOKE, Training: 10, Wedstrijd: 12.5, Andere: 10, Notitie: '' }),
+  ]
+  const maandafsluitingen = [nieuw({ Title: dichtMaand, Op: plusDagen(vandaagIso, -25), Door: LIEN })]
+  const dicht = u12Act(dichtMaand)
+  const nT = dicht.filter((a) => a.Soort === 'training').length
+  const nW = dicht.length - nT
+  const afrekeningen = [
+    [KRIS, 15, 20, 0, ''],
+    [JOKE, 10, 12.5, 10, 'Begeleiding stage (fictief)'],
+  ].map(([t, tr, w, cor, reden]) => {
+    const bedrag = afronden(nT * Number(tr) + nW * Number(w))
+    return nieuw({ Title: `${dichtMaand} ${t}`, Maand: dichtMaand, Trainer: t, Training: nT, Wedstrijd: nW, Andere: 0, Bedrag: bedrag, Correctie: cor, Reden: reden, Totaal: afronden(bedrag + Number(cor)) })
+  })
+
   return {
+    finInstellingen,
+    prestaties,
+    tarieven,
+    maandafsluitingen,
+    afrekeningen,
     materiaal,
     materiaalUitleningen,
     defecten,

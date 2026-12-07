@@ -13,6 +13,7 @@ export function Audit() {
       const extra = [
         ...(s.heeftErgens('medisch') ? [s.repo.lijst('auditMedisch', map.audit).catch(() => [])] : []),
         ...(s.heeftErgens('scouting') || s.heeftErgens('rekrutering') ? [s.repo.lijst('auditSportief', map.audit).catch(() => [])] : []),
+        ...(s.heeftErgens('financieel', 'W') ? [s.repo.lijst('auditFinancieel', map.audit).catch(() => [])] : []),
       ]
       const lijsten = await Promise.all([s.repo.lijst('audit', map.audit), ...extra])
       return lijsten.flat().sort((a, b) => b.tijd.localeCompare(a.tijd))

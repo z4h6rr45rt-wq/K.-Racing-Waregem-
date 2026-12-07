@@ -16,12 +16,14 @@ export const config = {
   spMapMedisch: env.VITE_SP_MAP_MEDISCH || 'RAC ONE',
   spSiteSportief: env.VITE_SP_SITE_SPORTIEF || '',
   spMapSportief: env.VITE_SP_MAP_SPORTIEF || 'RAC ONE',
+  spSiteFinancieel: env.VITE_SP_SITE_FINANCIEEL || '',
+  spMapFinancieel: env.VITE_SP_MAP_FINANCIEEL || 'RAC ONE',
   // Automatisch afmelden na zoveel minuten zonder gebruik (0 = nooit)
   afmeldenNaMinuten: Number(env.VITE_AFMELDEN_MINUTEN ?? 30) || 0,
 }
 
 /** Submappen: gewone gegevens, (afgeschermde) medische gegevens en scouting/rekrutering */
-export const SUBMAPPEN = { hoofd: 'Gegevens', medisch: 'Medisch', sportief: 'Sportief' } as const
+export const SUBMAPPEN = { hoofd: 'Gegevens', medisch: 'Medisch', sportief: 'Sportief', financieel: 'Financieel' } as const
 
 /** Waar elke soort gegevens staat */
 export function locaties() {
@@ -30,6 +32,7 @@ export function locaties() {
     hoofd: { site: config.spSite, map: config.spMap, submap: SUBMAPPEN.hoofd },
     medisch: eigen(config.spSiteMedisch, config.spMapMedisch, SUBMAPPEN.medisch),
     sportief: eigen(config.spSiteSportief, config.spMapSportief, SUBMAPPEN.sportief),
+    financieel: eigen(config.spSiteFinancieel, config.spMapFinancieel, SUBMAPPEN.financieel),
   }
 }
 

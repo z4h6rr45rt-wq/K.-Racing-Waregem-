@@ -19,6 +19,7 @@ function nepGraph(routes: (url: string, init: RequestInit) => Response | undefin
       hoofd: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Gegevens' },
       medisch: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Medisch' },
       sportief: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Sportief' },
+      financieel: { site: '/sites/Club', map: 'Algemeen/Soccer app', submap: 'Financieel' },
     } },
     f as unknown as typeof fetch,
   )

@@ -20,6 +20,7 @@ import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekruteri
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
 import { EvenementDetail, Evenementen, NieuwEvenement } from './paginas/evenementen/Evenementen'
+import { Afrekening, FinInstellingen, Financieel, Tarieven } from './paginas/financieel/Financieel'
 import { Rapportage, TeamRapport } from './paginas/rapportage/Rapportage'
 import { AanvragenPagina, DefectenPagina, MateriaalPagina, OnderhoudPagina } from './paginas/infrastructuur/Infrastructuur'
 import { BezoekPagina, TrainerDossierPagina, TrainerKeuzes, Trainersontwikkeling } from './paginas/trainers/Trainers'
@@ -59,6 +60,7 @@ export function App() {
     trainersontwikkeling: { naar: '/trainers', ok: s.heeftErgens('trainersontwikkeling') },
     infrastructuur: { naar: '/infrastructuur', ok: s.heeftErgens('infrastructuur') },
     rapportage: { naar: '/rapportage', ok: s.heeftErgens('rapportage') },
+    financieel: { naar: '/financieel', ok: s.heeftErgens('financieel') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -215,6 +217,10 @@ export function App() {
             <Route path="/evenementen/nieuw" element={<NieuwEvenement />} />
             <Route path="/evenementen/:id" element={<EvenementDetail />} />
             <Route path="/rapportage" element={<Rapportage />} />
+            <Route path="/financieel" element={<Financieel />} />
+            <Route path="/financieel/afrekening" element={<Afrekening />} />
+            <Route path="/financieel/tarieven" element={<Tarieven />} />
+            <Route path="/financieel/instellingen" element={<FinInstellingen />} />
             <Route path="/rapportage/team/:id" element={<TeamRapport />} />
             <Route path="/infrastructuur" element={<MateriaalPagina />} />
             <Route path="/infrastructuur/defecten" element={<DefectenPagina />} />

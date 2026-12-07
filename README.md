@@ -103,6 +103,7 @@ dikaioma.sharepoint.com/sites/RacingWaregem
     Gegevens/   RO_Personen.json, RO_Teams.json, RO_Rollen.json, RO_Auditlog.json, ...
     Medisch/    RO_Blessures.json, RO_Auditlog.json   (enkel medisch team)
     Sportief/   RO_ScoutingSpelers.json, RO_Rekrutering.json, RO_Auditlog.json, ...   (scouting en rekrutering)
+    Financieel/ RO_Tarieven.json, RO_Afrekeningen.json, RO_Auditlog.json   (enkel clubadministratie)
 ```
 
 Elk bestand bevat de gegevens van één soort (spelers, teams, rollen, ...). RAC ONE leest en schrijft ze via Microsoft Graph. Schrijven twee mensen tegelijk, dan leest de app het bestand opnieuw en past de wijziging nog eens toe; er gaat niets verloren. SharePoint bewaart van elk bestand de **versiegeschiedenis**, zodat elke vroegere stand terug te halen is.
@@ -119,11 +120,12 @@ Zonder server werkt de beveiliging anders dan bij een klassieke webapp:
 4. **Medische gegevens staan in een aparte map** (*Medisch*). Alleen het medisch team heeft daar toegang. Een trainer ziet enkel de status in `RO_Beschikbaarheid` (beschikbaar, beperkt, niet beschikbaar), tot wanneer, en een functionele beperking die het medisch team schrijft (bv. *geen duels*), nooit de diagnose.
 5. **Er is geen nooddoorbraak in de app.** Moet iemand dringend medische gegevens zien, dan geeft de Microsoft 365-beheerder tijdelijk toegang tot de map *Medisch*. Microsoft logt dat.
 6. **Scouting en rekrutering staan in een eigen map** (*Sportief*): gegevens van externe spelers, vaak minderjarigen, enkel voor wie ermee werkt.
-7. **De auditlog blijft bij de gegevens.** Wijzigingen aan medische gegevens komen in `Medisch/RO_Auditlog.json`, aan scouting en rekrutering in `Sportief/RO_Auditlog.json`. In de gewone auditlog (map *Gegevens*) komen geen medische of scoutinggegevens.
-8. **Strikte verbindingsregels (Content-Security-Policy).** De pagina laadt enkel haar eigen code en maakt enkel verbinding met de Microsoft-aanmelding, Microsoft Graph en de SharePoint-site van de club. Ingeslopen code kan zo geen gegevens naar een andere server sturen.
-9. **Automatisch afmelden** na 30 minuten zonder gebruik, met een waarschuwing een minuut vooraf. Aan te passen met de variabele `VITE_AFMELDEN_MINUTEN` (0 = nooit). Ook de aanmelding zelf blijft enkel in het tabblad bewaard en verdwijnt als het tabblad sluit.
-10. **De auditlog (`RO_Auditlog.json`) is niet fraudebestendig**, omdat gebruikers in dat bestand moeten kunnen schrijven. Gebruik als sluitende bron de versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
-11. **De code is publiek** (publieke repository, GitHub Pages). Dat is geen probleem: er staan geen geheimen in. Het adres van de SharePoint-site, de tenant en de client-id zijn openbare gegevens. Zonder clubaccount met toegang komt niemand binnen.
+7. **Vergoedingen staan in een eigen map** (*Financieel*): de tarieven en de afrekeningen met bedragen, enkel voor de clubadministratie. De prestaties zelf (wie wanneer aanwezig was, zonder bedrag) staan in *Gegevens*, want de trainers vullen die in.
+8. **De auditlog blijft bij de gegevens.** Wijzigingen aan medische gegevens komen in `Medisch/RO_Auditlog.json`, aan scouting en rekrutering in `Sportief/RO_Auditlog.json`, aan tarieven en afrekeningen in `Financieel/RO_Auditlog.json`. In de gewone auditlog (map *Gegevens*) komen geen medische of scoutinggegevens.
+9. **Strikte verbindingsregels (Content-Security-Policy).** De pagina laadt enkel haar eigen code en maakt enkel verbinding met de Microsoft-aanmelding, Microsoft Graph en de SharePoint-site van de club. Ingeslopen code kan zo geen gegevens naar een andere server sturen.
+10. **Automatisch afmelden** na 30 minuten zonder gebruik, met een waarschuwing een minuut vooraf. Aan te passen met de variabele `VITE_AFMELDEN_MINUTEN` (0 = nooit). Ook de aanmelding zelf blijft enkel in het tabblad bewaard en verdwijnt als het tabblad sluit.
+11. **De auditlog (`RO_Auditlog.json`) is niet fraudebestendig**, omdat gebruikers in dat bestand moeten kunnen schrijven. Gebruik als sluitende bron de versiegeschiedenis van SharePoint en de Microsoft 365-auditlog (Purview).
+12. **De code is publiek** (publieke repository, GitHub Pages). Dat is geen probleem: er staan geen geheimen in. Het adres van de SharePoint-site, de tenant en de client-id zijn openbare gegevens. Zonder clubaccount met toegang komt niemand binnen.
 
 ## Instellen in Microsoft 365 (voor de M365-beheerder)
 
@@ -131,7 +133,7 @@ Zonder server werkt de beveiliging anders dan bij een klassieke webapp:
 
 De volgorde is belangrijk:
 
-1. Voer eerst stap 2 tot 4 uit. Meld je dan aan als iemand die mag schrijven in *Soccer app* en klik op **Inrichten**. RAC ONE maakt de submappen *Gegevens* en *Medisch* en de bestanden aan.
+1. Voer eerst stap 2 tot 4 uit. Meld je dan aan als iemand die mag schrijven in *Soccer app* en klik op **Inrichten**. RAC ONE maakt de submappen *Gegevens*, *Medisch*, *Sportief* en *Financieel* en de bestanden aan.
 2. Stel daarna de rechten in. Ga in SharePoint naar de map → *Toegang beheren* → *Geavanceerd* → **Overname van machtigingen stoppen**.
 
 | Map | Wie | Recht |
@@ -139,6 +141,7 @@ De volgorde is belangrijk:
 | `Soccer app/Gegevens` | stafleden die RAC ONE gebruiken | **Bewerken** (de app schrijft minstens in de auditlog) |
 | `Soccer app/Medisch` | enkel het medisch team | **Bewerken**; verder niemand, ook de Super Administrator van RAC ONE niet |
 | `Soccer app/Sportief` | TVJO, coördinatoren, scouts en wie met rekrutering werkt | **Bewerken**; verder niemand |
+| `Soccer app/Financieel` | enkel de clubadministratie (wie de vergoedingen uitbetaalt) | **Bewerken**; verder niemand |
 | `Soccer app/Gegevens/RO_Beschikbaarheid.json` | medisch team | **Bewerken** |
 
 Leden van het Teams-team die geen staf zijn (spelers, ouders, ...) mogen geen toegang hebben tot *Gegevens* en *Medisch*. Kijk ook na of de eigenaars van het team niet automatisch toegang houden tot *Medisch*. Siteeigenaars kunnen dat altijd terugdraaien; hou die groep dus klein.
@@ -171,7 +174,7 @@ Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M36
    - Nu staan de gegevens in `Algemeen/Soccer app` van de site van het Teams-team. Elk lid van dat team (ook spelers, ouders of gasten) kan daar standaard bij. De **eigenaars van het Teams-team** houden altijd volledige toegang tot de hele site, dus ook tot *Medisch*.
    - Maak daarom een **teamsite zonder Microsoft 365-groep** voor de staf (bv. `/sites/racone`). Maak er nog een **aparte site voor de medische gegevens** (bv. `/sites/racone-medisch`), enkel voor het medisch team. Eventueel een derde site voor scouting en rekrutering.
    - Maak in de documentbibliotheek van elke extra site een map `RAC ONE`.
-   - Zet daarna in GitHub de variabelen `VITE_SP_SITE` en `VITE_SP_MAP` (staf), `VITE_SP_SITE_MEDISCH` en eventueel `VITE_SP_MAP_MEDISCH` (standaard `RAC ONE`), `VITE_SP_SITE_SPORTIEF` en `VITE_SP_MAP_SPORTIEF`. Laat je die leeg, dan gebruikt de app de submappen *Medisch* en *Sportief* naast *Gegevens*.
+   - Zet daarna in GitHub de variabelen `VITE_SP_SITE` en `VITE_SP_MAP` (staf), `VITE_SP_SITE_MEDISCH` en eventueel `VITE_SP_MAP_MEDISCH` (standaard `RAC ONE`), `VITE_SP_SITE_SPORTIEF` en `VITE_SP_MAP_SPORTIEF`, `VITE_SP_SITE_FINANCIEEL` en `VITE_SP_MAP_FINANCIEEL`. Laat je die leeg, dan gebruikt de app de submappen *Medisch*, *Sportief* en *Financieel* naast *Gegevens*.
 2. **Delen met externen uitzetten** voor die site(s), in het SharePoint-beheercentrum: *Alleen personen in uw organisatie*. Geen gasten en geen koppelingen voor *Iedereen*.
 3. **Enkel toegewezen gebruikers in de app.** Entra-beheercentrum → *Bedrijfstoepassingen* → RAC ONE → *Eigenschappen* → **Toewijzing vereist: Ja**. Wijs daarna enkel een beveiligingsgroep *Staf RAC ONE* toe. Gebruik dezelfde groep voor de rechten op de site. Wie de club verlaat, haal je uit die groep: dan is de toegang tot app en gegevens meteen weg.
 4. **MFA verplicht** voor iedereen in die groep (zie stap 3 hierboven).
@@ -195,6 +198,7 @@ Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M36
    | `VITE_SP_MAP` | standaard `Algemeen/Soccer app` |
    | `VITE_SP_SITE_MEDISCH`, `VITE_SP_MAP_MEDISCH` | optioneel: eigen site voor medische gegevens (map standaard `RAC ONE`) |
    | `VITE_SP_SITE_SPORTIEF`, `VITE_SP_MAP_SPORTIEF` | optioneel: eigen site voor scouting en rekrutering |
+   | `VITE_SP_SITE_FINANCIEEL`, `VITE_SP_MAP_FINANCIEEL` | optioneel: eigen site voor tarieven en afrekeningen |
    | `VITE_AFMELDEN_MINUTEN` | standaard `30`; `0` = nooit automatisch afmelden |
 
    Klopt een standaardwaarde, dan hoef je die variabele niet toe te voegen.
@@ -488,6 +492,52 @@ Cijfers uit wat al in de app staat: de planning, de aanwezigheden, de wedstrijdf
   - Cijfers per speler zie je enkel voor een team waarvoor je ook de spelers mag zien.
   - Exporteren naar CSV (Excel, puntkomma) kan met recht E, zowel per team als per speler.
 - **Demo**: 2 tot 6 weken terug staan fictieve trainingen met aanwezigheden en gespeelde wedstrijden met een fiche. Bij U17 A ontbreken er een paar, om dat signaal te tonen.
+
+## Financieel en vergoedingen (fase 6)
+
+De trainers duiden elke maand aan op welke trainingen en wedstrijden ze er waren. Op een vaste dag sluit de clubadministratie de vorige maand af en berekent de vergoeding per prestatie. **Enkel wat ingevuld is op de afsluitdag, wordt uitbetaald.**
+
+- **Mijn prestaties** (trainers):
+  - De app toont de trainingen en wedstrijden van de eigen teams uit de planning, tot vandaag. De trainer vinkt aan waar hij of zij aanwezig was.
+  - Iets dat niet in de planning staat (invallen bij een ander team, een stage), voegt de trainer toe als *andere prestatie*.
+  - Bovenaan staat hoeveel er nog niet aangeduid is. Een trainer ziet enkel de eigen prestaties en nooit bedragen.
+- **Afsluitdag**:
+  - Instelbaar, standaard **de 5de**. Op de 5de van december sluit november af. Tot en met die dag kan de trainer november nog aanvullen; daarna niet meer.
+  - Kies een dag van 1 tot 28, zodat die in elke maand bestaat.
+- **Afrekening** (clubadministratie):
+  - Per trainer staan het aantal trainingen, wedstrijden en andere prestaties, het aantal niet aangeduide activiteiten, het berekende bedrag (aantal maal het tarief), een correctie met verplichte reden en het totaal.
+  - **Maand afsluiten** legt de afrekening vast in de map *Financieel*. Daarna kan niemand de prestaties van die maand nog aanpassen. Vóór de afsluitdag vraagt de app eerst om bevestiging.
+  - **Heropenen** (recht V) wist de afrekening, zodat de maand opnieuw open staat tot de afsluitdag.
+  - Exporteren naar CSV (Excel) met recht E, om de betaling voor te bereiden.
+- **Tarieven**: per trainer een bedrag per training, per wedstrijd en per andere prestatie. De app legt geen grenzen op. Kijk zelf na welke regels voor vergoedingen van trainers en vrijwilligers gelden en of die bedragen fiscaal en sociaal in orde zijn.
+- **Wie ziet wat**:
+  - De clubadministratie beheert alles (recht W).
+  - Trainers, assistenten, keepers- en fysieke trainers, de TVJO en de coördinatoren vullen hun eigen prestaties in (recht A).
+  - Het bestuur heeft standaard geen toegang tot de bedragen: dat gaat via de clubadministratie en de export. Moet het bestuur mee beheren, geef het dan recht W in *Rollen en rechten* én toegang tot de map *Financieel*.
+- **Gegevens**:
+  - In *Gegevens* (trainers lezen en schrijven): `RO_Prestaties.json`, `RO_Maandafsluitingen.json` en `RO_FinInstellingen.json`.
+  - In de afgeschermde map *Financieel* (enkel clubadministratie): `RO_Tarieven.json` en `RO_Afrekeningen.json`.
+  - Bewaartermijn: voorstel 7 jaar na het boekjaar voor afrekeningen, 2 jaar voor prestaties. Te bevestigen in de DPIA.
+
+### Herinneringen naar de trainers
+
+Een echte pushmelding vanuit de app zelf kan niet: daarvoor is een server met een geheime sleutel nodig, en RAC ONE heeft geen server. Er zijn daarom drie manieren, die je samen kan gebruiken.
+
+1. **Agenda-herinnering (elke trainer, één keer)**: bij *Mijn prestaties* klikt de trainer op **Herinnering in mijn agenda**. Dat opent een terugkerende afspraak (elke maand op de afsluitdag) met een melding op de gsm of in Outlook, standaard 7 dagen vooraf om 9 uur en op de dag zelf. Verandert de afsluitdag, dan moet de trainer de afspraak opnieuw toevoegen. De clubadministratie kan hetzelfde bestand ook doorsturen via *Afsluitdag en herinneringen*.
+2. **Teams-melding via Power Automate (aangeraden)**: een geplande flow stuurt een bericht in Teams. Wie de Teams-app op de gsm heeft, krijgt dat als pushmelding.
+   1. Ga naar Power Automate → **Maken** → **Geplande cloudflow**. Naam *RAC ONE herinnering prestaties*, elke **1 dag** om **9:00**, tijdzone Brussel.
+   2. Actie **SharePoint – Bestandsinhoud ophalen via pad**: kies de site van RAC ONE en het pad naar `Soccer app/Gegevens/RO_FinInstellingen.json`. Sla in de app eerst één keer de instellingen op, zodat dat bestand bestaat.
+   3. Actie **Gegevensbewerking – JSON parseren**, met als inhoud `json(body('Bestandsinhoud_ophalen_via_pad'))`.
+   4. Actie **Voorwaarde**, links de expressie `int(formatDateTime(addDays(convertFromUtc(utcNow(), 'Romance Standard Time'), body('JSON_parseren')?['items'][0]?['HerinneringDagen']), 'd'))`, *is gelijk aan*, rechts `body('JSON_parseren')?['items'][0]?['Afsluitdag']`. Die is waar op de dag van de herinnering.
+   5. Bij **Ja**: actie **Microsoft Teams – Bericht posten in een chat of kanaal**, posten als *Flowbot*, in het kanaal of de groepschat van de trainers. Bijvoorbeeld: *Herinnering: vul uiterlijk op de afsluitdag je trainingen en wedstrijden van vorige maand in bij RAC ONE (Financieel). Enkel wat ingevuld is, wordt uitbetaald.* Zet er de link naar de app bij.
+   6. Wil je ook op de afsluitdag zelf een bericht, voeg dan een tweede voorwaarde toe met `int(formatDateTime(convertFromUtc(utcNow(), 'Romance Standard Time'), 'd'))` gelijk aan de afsluitdag.
+
+   De flow draait met het account van wie hem maakt; dat account heeft leesrecht op de map *Gegevens* nodig. Zet geen namen of bedragen in het bericht.
+3. **Gericht via Outlook**: bij *Afrekening* opent **Herinnering via Outlook** een mail aan de trainers die nog trainingen of wedstrijden niet aanduidden.
+
+Daarnaast krijgt elke trainer de laatste dagen voor de afsluitdag op het startscherm een melding met het aantal activiteiten dat nog niet aangeduid is. De clubadministratie krijgt een melding als de afsluitdag voorbij is en de maand nog niet afgesloten werd.
+
+- **Demo**: de afsluitdag staat een paar dagen na vandaag, zodat de herinnering zichtbaar is. Kris Trainer duidde bijna alles aan, Joke Assistent nog niets. De maand daarvoor is al afgesloten, met een fictieve correctie. Alle bedragen zijn fictief.
 
 ## Aanpassen en verwijderen
 

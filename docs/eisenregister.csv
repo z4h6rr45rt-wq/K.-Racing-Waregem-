@@ -128,3 +128,8 @@ E126;Nieuwe standaardrol Materiaalverantwoordelijke, ook aangemaakt bij het insc
 E127;Clubdashboard met per team spelers, trainingen, gemiddelde aanwezigheid, wedstrijden en uitslagen, spreiding speeltijd en open evaluaties over een te kiezen periode;gebruiker;Rapportage en BI;6;getest;rapportage.test.ts, e2e rapportage
 E128;Aanwezigheid en speelminuten per speler van een team met sorteren en export naar CSV;gebruiker;Rapportage en BI;6;getest;rapportage.test.ts, e2e rapportage
 E129;Cijfers per speler enkel voor teams waarvoor de gebruiker de spelers mag zien, clubbreed enkel cijfers per team;gebruiker;Rapportage en BI;6;getest;e2e rapportage
+E130;Trainers duiden per maand hun aanwezigheid aan bij de trainingen en wedstrijden van hun teams uit de planning en voegen andere prestaties toe;gebruiker;Financieel;6;getest;financieel.test.ts, e2e financieel
+E131;Instelbare afsluitdag (standaard de 5de) waarna de trainer de vorige maand niet meer kan aanvullen;gebruiker;Financieel;6;getest;financieel.test.ts, e2e financieel
+E132;Herinnering voor de afsluitdag via agenda-afspraak met alarm (ics), Teams-melding via Power Automate (README) en startscherm;gebruiker;Financieel;6;getest;financieel.test.ts, e2e financieel
+E133;Clubadministratie beheert een tarief per prestatie per trainer en sluit de maand af met berekend bedrag, correctie met reden en export naar CSV;gebruiker;Financieel;6;getest;financieel.test.ts, e2e financieel
+E134;Tarieven en afrekeningen staan in de afgeschermde map Financieel met eigen auditlog, trainers zien enkel hun eigen prestaties zonder bedragen;beveiliging;Financieel;6;getest;e2e financieel

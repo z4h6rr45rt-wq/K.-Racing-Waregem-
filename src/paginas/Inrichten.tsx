@@ -51,11 +51,11 @@ export function Inrichten({ store, email, klaar, afmelden }: { store: Store; ema
       <p className="mb-3 text-sm">
         De gegevens van de app bestaan nog niet. Dit maakt {Object.keys(LIJSTEN).length} bestanden aan in de map{' '}
         <code className="text-xs">{config.spMap}</code> (submappen <code className="text-xs">{SUBMAPPEN.hoofd}</code>,{' '}
-        <code className="text-xs">{SUBMAPPEN.medisch}</code> en <code className="text-xs">{SUBMAPPEN.sportief}</code>) op <code className="text-xs">{config.spSite}</code>, met de
+        <code className="text-xs">{SUBMAPPEN.medisch}</code>, <code className="text-xs">{SUBMAPPEN.sportief}</code> en <code className="text-xs">{SUBMAPPEN.financieel}</code>) op <code className="text-xs">{config.spSite}</code>, met de
         modules, 17 rollen en leeftijdscategorieën. U wordt de eerste Super Administrator.
       </p>
       <p className="mb-4 text-xs text-gedempt">
-        U moet schrijfrecht hebben op die map. Scherm daarna de mappen {SUBMAPPEN.medisch} en {SUBMAPPEN.sportief} af (zie README). Aangemeld als {email}.
+        U moet schrijfrecht hebben op die map. Scherm daarna de mappen {SUBMAPPEN.medisch}, {SUBMAPPEN.sportief} en {SUBMAPPEN.financieel} af (zie README). Aangemeld als {email}.
       </p>
       <form action={start} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">

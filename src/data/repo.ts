@@ -5,6 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
+import { leesSoort as leesPrestatieSoort, type Afrekening, type Afsluiting, type Instellingen as FinInstellingen, type Prestatie, type Tarief } from './financieel'
 import {
   leesAanvraagStatus,
   leesCategorie,
@@ -157,7 +158,8 @@ export const map = {
     id: i.id,
     code: s(i.Code),
     naam: s(i.Title),
-    nummer: n(i.Nummer),
+    // oudere installaties bewaarden Financieel zonder nummer: neem dan het standaardnummer
+    nummer: n(i.Nummer) ?? MODULES.find((m) => m.code === s(i.Code))?.nummer ?? null,
     fase: n(i.Fase) ?? 1,
     actief: b(i.Actief),
   }),
@@ -235,6 +237,32 @@ export const map = {
     verantwoordelijke: s(i.Verantwoordelijke),
     status: leesTaakStatus(i.Status),
     notitie: s(i.Notitie),
+  }),
+  finInstellingen: (i: Item): FinInstellingen => ({ id: i.id, afsluitdag: n(i.Afsluitdag) ?? 5, herinneringDagen: n(i.HerinneringDagen) ?? 7 }),
+  prestatie: (i: Item): Prestatie => ({
+    id: i.id,
+    trainer: s(i.Trainer),
+    datum: s(i.Datum),
+    soort: leesPrestatieSoort(i.Soort),
+    activiteitId: s(i.ActiviteitId),
+    teamId: s(i.TeamId),
+    omschrijving: s(i.Omschrijving),
+    gemeld: s(i.Gemeld),
+    door: s(i.Door),
+  }),
+  afsluiting: (i: Item): Afsluiting => ({ id: i.id, maand: s(i.Title), op: s(i.Op), door: s(i.Door) }),
+  tarief: (i: Item): Tarief => ({ id: i.id, trainer: s(i.Trainer), training: n(i.Training) ?? 0, wedstrijd: n(i.Wedstrijd) ?? 0, andere: n(i.Andere) ?? 0, notitie: s(i.Notitie) }),
+  afrekening: (i: Item): Afrekening => ({
+    id: i.id,
+    maand: s(i.Maand),
+    trainer: s(i.Trainer),
+    training: n(i.Training) ?? 0,
+    wedstrijd: n(i.Wedstrijd) ?? 0,
+    andere: n(i.Andere) ?? 0,
+    bedrag: n(i.Bedrag) ?? 0,
+    correctie: n(i.Correctie) ?? 0,
+    reden: s(i.Reden),
+    totaal: n(i.Totaal) ?? 0,
   }),
   materiaal: (i: Item): Materiaal => ({
     id: i.id,
@@ -620,7 +648,7 @@ export class Repo {
   private async log(actie: string, lijst: LijstSleutel, itemId: string, details: unknown) {
     // De auditlog blijft bij de gegevens: medische en sportieve details nooit in de map Gegevens
     const site = LIJSTEN[lijst].site
-    await this.store.maak(site === 'medisch' ? 'auditMedisch' : site === 'sportief' ? 'auditSportief' : 'audit', {
+    await this.store.maak(site === 'medisch' ? 'auditMedisch' : site === 'sportief' ? 'auditSportief' : site === 'financieel' ? 'auditFinancieel' : 'audit', {
       Title: actie,
       Lijst: lijst,
       ItemId: itemId,
@@ -725,8 +753,8 @@ export class Repo {
     }
     // Ook de afgeschermde mappen Medisch en Sportief meteen aanmaken (met hun eigen auditlog),
     // zodat de beheerder de rechten kan instellen voor er gegevens in komen
-    for (const l of ['auditMedisch', 'auditSportief'] as const) {
-      melding(`Map voor ${l === 'auditMedisch' ? 'medische' : 'sportieve'} gegevens aanmaken...`)
+    for (const l of ['auditMedisch', 'auditSportief', 'auditFinancieel'] as const) {
+      melding(`Map voor ${l === 'auditMedisch' ? 'medische' : l === 'auditSportief' ? 'sportieve' : 'financiële'} gegevens aanmaken...`)
       await this.store.inrichten(l).catch(() => {}) // bestaat al
     }
     if ((await this.store.alle('modules')).length === 0) {

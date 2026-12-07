@@ -4,8 +4,9 @@
 // Datums worden als tekst JJJJ-MM-DD bewaard (geen tijdzoneproblemen).
 
 export type Kolomtype = 'tekst' | 'lang' | 'getal' | 'janee'
-// hoofd = map Gegevens (alle staf), medisch = enkel het medisch team, sportief = scouting en rekrutering
-export type Site = 'hoofd' | 'medisch' | 'sportief'
+// hoofd = map Gegevens (alle staf), medisch = enkel het medisch team, sportief = scouting en rekrutering,
+// financieel = bedragen van de vergoedingen (enkel wie ze beheert)
+export type Site = 'hoofd' | 'medisch' | 'sportief' | 'financieel'
 
 export type Lijstdefinitie = {
   naam: string
@@ -102,6 +103,13 @@ export const LIJSTEN = {
     naam: 'RO_Auditlog',
     site: 'sportief',
     omschrijving: 'Auditlog van scouting en rekrutering: blijft in de afgeschermde map Sportief',
+    kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
+    later: true,
+  },
+  auditFinancieel: {
+    naam: 'RO_Auditlog',
+    site: 'financieel',
+    omschrijving: 'Auditlog van de vergoedingen: blijft in de afgeschermde map Financieel',
     kolommen: { Lijst: 'tekst', ItemId: 'tekst', Door: 'tekst', Details: 'lang' },
     later: true,
   },
@@ -322,6 +330,41 @@ export const LIJSTEN = {
     site: 'hoofd',
     omschrijving: 'Draaiboek: taken per evenement (Title = taak; Fase Voorbereiding|Op de dag|Na afloop; Verantwoordelijke = e-mail, leeg = nog op te nemen; Status open|bezig|klaar)',
     kolommen: { EvenementId: 'tekst', Fase: 'tekst', Deadline: 'tekst', Verantwoordelijke: 'tekst', Status: 'tekst', Notitie: 'lang' },
+    later: true,
+  },
+  finInstellingen: {
+    naam: 'RO_FinInstellingen',
+    site: 'hoofd',
+    omschrijving: 'Vergoedingen: afsluitdag van de maand en het aantal dagen voor de herinnering (een item; zichtbaar voor de trainers)',
+    kolommen: { Afsluitdag: 'getal', HerinneringDagen: 'getal' },
+    later: true,
+  },
+  prestaties: {
+    naam: 'RO_Prestaties',
+    site: 'hoofd',
+    omschrijving: 'Prestaties van trainers voor de vergoeding (Trainer = e-mail; Soort training|wedstrijd|andere; ActiviteitId leeg = niet uit de planning). Geen bedragen.',
+    kolommen: { Trainer: 'tekst', Datum: 'tekst', Soort: 'tekst', ActiviteitId: 'tekst', TeamId: 'tekst', Omschrijving: 'tekst', Gemeld: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  maandafsluitingen: {
+    naam: 'RO_Maandafsluitingen',
+    site: 'hoofd',
+    omschrijving: 'Afgesloten maanden (Title = JJJJ-MM): de prestaties liggen dan vast. Geen bedragen.',
+    kolommen: { Op: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  tarieven: {
+    naam: 'RO_Tarieven',
+    site: 'financieel',
+    omschrijving: 'Bedrag per prestatie per trainer (Trainer = e-mail; euro)',
+    kolommen: { Trainer: 'tekst', Training: 'getal', Wedstrijd: 'getal', Andere: 'getal', Notitie: 'lang' },
+    later: true,
+  },
+  afrekeningen: {
+    naam: 'RO_Afrekeningen',
+    site: 'financieel',
+    omschrijving: 'Afrekening per trainer per afgesloten maand (aantallen, berekend bedrag, correctie met reden, totaal; euro)',
+    kolommen: { Maand: 'tekst', Trainer: 'tekst', Training: 'getal', Wedstrijd: 'getal', Andere: 'getal', Bedrag: 'getal', Correctie: 'getal', Reden: 'lang', Totaal: 'getal' },
     later: true,
   },
   materiaal: {
