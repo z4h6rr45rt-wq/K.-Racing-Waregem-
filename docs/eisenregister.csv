@@ -141,3 +141,4 @@ E139;Feedback na elke testtraining binnen 24 uur met signalering bij te laat, me
 E140;Nieuwe rol hoofdscout ziet alle spelers, verslagen en feedback en beslist mee over aanbod, akkoord en stoppen;gebruiker;Scouting en rekrutering;5;getest;repo.test.ts, e2e scouting en rekrutering
 E141;Scouting en rekrutering vormen één module met één menu-item, vertrekkende spelers als onderdeel ervan;gebruiker;Scouting en rekrutering;5;getest;e2e scouting en rekrutering
 E142;Testtrainingen en feedback staan in Gegevens met enkel naam, geboortejaar, positie en club, contactgegevens blijven in Sportief;beveiliging;Scouting en rekrutering;5;getest;e2e scouting en rekrutering
+E143;Spelerfiche volgt het aanmeldingsformulier van de club: nationaliteit, drie posities, sportief parcours per seizoen, wedstrijden en selecties, fysiek profiel, adres en school (enkel met toestemming), zonder blessures;gebruiker;Scouting en rekrutering;5;getest;scouting.test.ts, e2e scouting en rekrutering

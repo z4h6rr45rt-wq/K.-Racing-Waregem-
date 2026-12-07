@@ -49,6 +49,24 @@ export type ExterneSpeler = {
   contactTelefoon: string
   contactEmail: string
   toestemming: string // datum waarop speler/ouders toestemming gaven om contactgegevens te bewaren
+  // aanmelding (zelfde opbouw als het aanmeldingsformulier van de club)
+  nationaliteit: string
+  adres: string // straat en nummer: enkel met toestemming
+  postcode: string // enkel met toestemming
+  parcours: Parcours[] // dit en vorig seizoen: club, competitie, categorie, trainer, coördinator
+  wedstrijdenElite: number | null // aantal wedstrijden dit seizoen
+  wedstrijdenInterprov: number | null
+  selectiesNationaal: number | null // aantal selecties dit seizoen
+  selectiesProvinciaal: number | null
+  positie3: string
+  schoolNaam: string // school en studie: enkel met toestemming
+  schoolGemeente: string
+  onderwijsvorm: string
+  leerjaar: string
+  richting: string
+  lengte: number | null // cm
+  gewicht: number | null // kg
+  vma: number | null // km/u
   // opvolging
   fase: Fase
   stand: string // vrij tekstkader: stand van zaken
@@ -61,10 +79,51 @@ export type ExterneSpeler = {
   gewijzigd: string
 }
 
+/** Eén seizoen in het sportief parcours */
+export type Parcours = { seizoen: string; club: string; competitie: string; categorie: string; trainer: string; coordinator: string }
+export const LEEG_PARCOURS: Omit<Parcours, 'seizoen'> = { club: '', competitie: '', categorie: '', trainer: '', coordinator: '' }
+
+/** Parcours uit JSON; onbekende of lege lijnen vallen weg */
+export function leesParcours(v: unknown): Parcours[] {
+  try {
+    const x: unknown = typeof v === 'string' && v ? JSON.parse(v) : v
+    if (!Array.isArray(x)) return []
+    const t = (w: unknown) => (typeof w === 'string' ? w : '')
+    return x
+      .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
+      .map((p) => ({ seizoen: t(p.seizoen), club: t(p.club), competitie: t(p.competitie), categorie: t(p.categorie), trainer: t(p.trainer), coordinator: t(p.coordinator) }))
+      .filter((p) => p.seizoen && (p.club || p.competitie || p.categorie || p.trainer || p.coordinator))
+  } catch {
+    return []
+  }
+}
+
+/** Seizoensnaam, bv. 2026-2027 voor startjaar 2026 */
+export const seizoenNaam = (startjaar: number) => `${startjaar}-${startjaar + 1}`
+
+/**
+ * Het parcours zoals de fiche het toont: dit seizoen en vorig seizoen, altijd allebei.
+ * Club en competitie van dit seizoen zijn de huidige club en het niveau van de fiche.
+ */
+export function parcoursVoorFiche(sp: Pick<ExterneSpeler, 'parcours' | 'club' | 'niveau'>, startjaar: number): Parcours[] {
+  return [seizoenNaam(startjaar), seizoenNaam(startjaar - 1)].map((seizoen, i) => {
+    const p = { ...LEEG_PARCOURS, ...sp.parcours.find((x) => x.seizoen === seizoen), seizoen }
+    return i === 0 ? { ...p, club: sp.club, competitie: sp.niveau } : p
+  })
+}
+
+/** Getal uit een invulveld; leeg of ongeldig wordt null */
+export const leesGetal = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.').trim() || NaN)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
 /** Lege velden van een nieuwe spelerfiche */
 export const LEGE_FICHE: Omit<ExterneSpeler, 'id' | 'naam' | 'geboortejaar' | 'club' | 'positie' | 'voet' | 'status' | 'notitie' | 'door' | 'aangemaakt'> = {
   geslacht: '', geboortedatum: '', woonplaats: '', niveau: '', positie2: '', bron: '', doelTeamId: '',
   contactNaam: '', contactRelatie: '', contactTelefoon: '', contactEmail: '', toestemming: '',
+  nationaliteit: '', adres: '', postcode: '', parcours: [], wedstrijdenElite: null, wedstrijdenInterprov: null, selectiesNationaal: null, selectiesProvinciaal: null,
+  positie3: '', schoolNaam: '', schoolGemeente: '', onderwijsvorm: '', leerjaar: '', richting: '', lengte: null, gewicht: null, vma: null,
   fase: 'gespot', stand: '', volgendeActie: '', volgendeDatum: '', verantwoordelijke: '', tijdlijn: [], reden: '', persoonId: '', gewijzigd: '',
 }
 
@@ -123,7 +182,9 @@ export function faseWissel(sp: Pick<ExterneSpeler, 'fase'>, naar: Fase, r: Scout
 }
 
 export const contactToegelaten = (sp: Pick<ExterneSpeler, 'toestemming'>) => /^\d{4}-\d{2}-\d{2}$/.test(sp.toestemming)
-export const heeftContact = (sp: Pick<ExterneSpeler, 'contactNaam' | 'contactTelefoon' | 'contactEmail'>) => !!(sp.contactNaam || sp.contactTelefoon || sp.contactEmail)
+/** Gegevens die enkel met toestemming bewaard worden: contact, adres en school */
+export const heeftContact = (sp: Pick<ExterneSpeler, 'contactNaam' | 'contactTelefoon' | 'contactEmail'> & Partial<Pick<ExterneSpeler, 'adres' | 'postcode' | 'schoolNaam' | 'schoolGemeente'>>) =>
+  !!(sp.contactNaam || sp.contactTelefoon || sp.contactEmail || sp.adres || sp.postcode || sp.schoolNaam || sp.schoolGemeente)
 
 /** Wat er voor deze speler moet gebeuren (voor het overzicht en het startscherm) */
 export function actiesNodig(sp: ExterneSpeler, vandaag: string, extra: { feedbackTeLaat?: number; testsKlaar?: boolean } = {}): string[] {

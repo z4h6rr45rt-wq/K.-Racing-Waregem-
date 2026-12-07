@@ -10,6 +10,12 @@ import {
   FASES,
   GEBEURTENIS_SOORTEN,
   LEGE_FICHE,
+  LEEG_PARCOURS,
+  leesGetal,
+  leesParcours,
+  parcoursVoorFiche,
+  seizoenNaam,
+  type Parcours,
   LIJN,
   POSITIES,
   RUBRIEKEN,
@@ -731,25 +737,59 @@ function nieuweFiche(s: Sessie): FicheWaarden {
 /** Controle voor het bewaren; geeft de foutmelding of null */
 function ficheFout(f: FicheWaarden): string | null {
   if (!f.naam.trim()) return 'Geef de naam van de speler.'
-  if (heeftContact(f) && !contactToegelaten(f)) return 'Contactgegevens bewaren mag enkel met toestemming. Vul eerst de datum van de toestemming in.'
+  if (heeftContact(f) && !contactToegelaten(f)) return 'Contactgegevens, adres en school bewaren mag enkel met toestemming. Vul eerst de datum van de toestemming in.'
   if (f.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.contactEmail)) return 'Het e-mailadres van het contact klopt niet.'
   if (f.geboortedatum && f.geboortejaar && Number(f.geboortedatum.slice(0, 4)) !== f.geboortejaar) return 'Geboortedatum en geboortejaar komen niet overeen.'
   return null
 }
 
-const ficheVelden = (f: FicheWaarden) => ({
-  Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
-  Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, Bron: f.bron, DoelTeamId: f.doelTeamId,
-  ContactNaam: f.contactNaam.trim(), ContactRelatie: f.contactRelatie, ContactTelefoon: f.contactTelefoon.trim(), ContactEmail: f.contactEmail.trim(), Toestemming: f.toestemming,
-})
+/** Kolommen van de fiche; het parcours van dit seizoen neemt de huidige club en het niveau over */
+const ficheVelden = (f: FicheWaarden, sj: number) => {
+  const huidig = seizoenNaam(sj)
+  const parcours = [...f.parcours.filter((p) => p.seizoen !== huidig), { ...LEEG_PARCOURS, ...f.parcours.find((p) => p.seizoen === huidig), seizoen: huidig, club: f.club.trim(), competitie: f.niveau.trim() }]
+  const t = (x: string) => x.trim()
+  return {
+    Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
+    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, Bron: f.bron, DoelTeamId: f.doelTeamId,
+    ContactNaam: f.contactNaam.trim(), ContactRelatie: f.contactRelatie, ContactTelefoon: f.contactTelefoon.trim(), ContactEmail: f.contactEmail.trim(), Toestemming: f.toestemming,
+    Nationaliteit: t(f.nationaliteit), Adres: t(f.adres), Postcode: t(f.postcode),
+    Parcours: JSON.stringify(leesParcours(parcours.map((p) => ({ ...p, club: t(p.club), competitie: t(p.competitie), trainer: t(p.trainer), coordinator: t(p.coordinator) }))).sort((a, b) => b.seizoen.localeCompare(a.seizoen))),
+    WedstrijdenElite: f.wedstrijdenElite ?? '', WedstrijdenInterprov: f.wedstrijdenInterprov ?? '', SelectiesNationaal: f.selectiesNationaal ?? '', SelectiesProvinciaal: f.selectiesProvinciaal ?? '',
+    Positie3: f.positie3, SchoolNaam: t(f.schoolNaam), SchoolGemeente: t(f.schoolGemeente), Onderwijsvorm: t(f.onderwijsvorm), Leerjaar: t(f.leerjaar), Richting: t(f.richting),
+    Lengte: f.lengte ?? '', Gewicht: f.gewicht ?? '', Vma: f.vma ?? '',
+  }
+}
+
+const CATEGORIEEN = ['U6', 'U7', 'U8', 'U9', 'U10', 'U11', 'U12', 'U13', 'U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'U21', 'U23', 'A']
+const ONDERWIJSVORMEN = ['lager onderwijs', 'ASO', 'TSO', 'BSO', 'KSO', 'buitengewoon onderwijs', 'hoger onderwijs']
 
 function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partial<FicheWaarden>) => void; uit: boolean; dubbel?: ExterneSpeler[] }) {
   const s = useSessie()
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
+  const sj = startjaar(s)
+  const parcours = parcoursVoorFiche(f, sj)
   const sectie = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
   const tekst = (id: string, label: string, k: keyof FicheWaarden, extra: Record<string, unknown> = {}) => (
     <div><label className="label" htmlFor={id}>{label}</label><input id={id} className="veld" disabled={uit} value={String(f[k] ?? '')} onChange={(e) => zet({ [k]: e.target.value } as Partial<FicheWaarden>)} {...extra} /></div>
   )
+  const getal = (id: string, label: string, k: 'wedstrijdenElite' | 'wedstrijdenInterprov' | 'selectiesNationaal' | 'selectiesProvinciaal' | 'lengte' | 'gewicht' | 'vma', extra: Record<string, unknown> = {}) => (
+    <div><label className="label" htmlFor={id}>{label}</label><input id={id} type="number" min={0} className="veld" disabled={uit} value={f[k] ?? ''} onChange={(e) => zet({ [k]: leesGetal(e.target.value) })} {...extra} /></div>
+  )
+  const keuzeLijst = (id: string, label: string, k: 'positie' | 'positie2' | 'positie3') => (
+    <div><label className="label" htmlFor={id}>{label}</label>
+      <select id={id} className="veld" disabled={uit} value={f[k]} onChange={(e) => zet({ [k]: e.target.value })}>
+        <option value="">–</option>
+        {[...new Set([...POSITIES, f[k]].filter(Boolean))].map((p) => <option key={p} value={p}>{p}</option>)}
+      </select>
+    </div>
+  )
+  /** Eén cel van het parcours aanpassen; dit seizoen: club en competitie zijn de huidige club en het niveau */
+  function zetParcours(i: number, k: keyof Omit<Parcours, 'seizoen'>, w: string) {
+    if (i === 0 && k === 'club') return zet({ club: w })
+    if (i === 0 && k === 'competitie') return zet({ niveau: w })
+    const rij = { ...parcours[i], [k]: w }
+    zet({ parcours: [...f.parcours.filter((p) => p.seizoen !== rij.seizoen), rij] })
+  }
   return (
     <div className="space-y-5">
       <fieldset>
@@ -763,6 +803,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           </div>
           <div><label className="label" htmlFor="f-jaar">Geboortejaar</label><input id="f-jaar" inputMode="numeric" className="veld" disabled={uit} value={f.geboortejaar ?? ''} onChange={(e) => zet({ geboortejaar: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || null })} /></div>
           <div><label className="label" htmlFor="f-gebdatum">Geboortedatum (optioneel)</label><input id="f-gebdatum" type="date" className="veld" disabled={uit} value={f.geboortedatum} onChange={(e) => zet({ geboortedatum: e.target.value, geboortejaar: f.geboortejaar ?? (Number(e.target.value.slice(0, 4)) || null) })} /></div>
+          {tekst('f-nationaliteit', 'Nationaliteit', 'nationaliteit')}
           {tekst('f-woonplaats', 'Woonplaats (gemeente)', 'woonplaats')}
         </div>
         {dubbel && dubbel.length > 0 && (
@@ -774,20 +815,9 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
       <fieldset>
         <legend className="mb-2 font-semibold">Sportief</legend>
         <div className={sectie}>
-          {tekst('f-club', 'Huidige club', 'club')}
-          {tekst('f-niveau', 'Huidig team of reeks', 'niveau', { placeholder: 'bv. U13 provinciaal' })}
-          <div><label className="label" htmlFor="f-positie">Positie</label>
-            <select id="f-positie" className="veld" disabled={uit} value={f.positie} onChange={(e) => zet({ positie: e.target.value })}>
-              <option value="">–</option>
-              {[...new Set([...POSITIES, f.positie].filter(Boolean))].map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
-          <div><label className="label" htmlFor="f-positie2">Tweede positie</label>
-            <select id="f-positie2" className="veld" disabled={uit} value={f.positie2} onChange={(e) => zet({ positie2: e.target.value })}>
-              <option value="">–</option>
-              {POSITIES.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
+          {keuzeLijst('f-positie', 'Positie', 'positie')}
+          {keuzeLijst('f-positie2', 'Tweede positie', 'positie2')}
+          {keuzeLijst('f-positie3', 'Derde positie', 'positie3')}
           <div><span className="label">Voet</span><Keuze label="Voet" opties={['links', 'rechts', 'beide'] as const} waarde={f.voet || undefined} kies={(x) => zet({ voet: x })} uit={uit} /></div>
           <div><label className="label" htmlFor="f-bron">Hoe bij ons terechtgekomen</label>
             <select id="f-bron" className="veld" disabled={uit} value={f.bron} onChange={(e) => zet({ bron: e.target.value })}>
@@ -803,8 +833,51 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           </div>
         </div>
       </fieldset>
+      <fieldset aria-label="Sportief parcours">
+        <legend className="mb-2 font-semibold">Sportief parcours</legend>
+        <div className="space-y-3">
+          {parcours.map((p, i) => {
+            const id = (k: string) => `f-parcours-${i}-${k}`
+            const cel = (k: keyof Omit<Parcours, 'seizoen' | 'categorie'>, label: string, extra: Record<string, unknown> = {}) => (
+              <div><label className="label" htmlFor={id(k)}>{label}</label><input id={id(k)} className="veld" disabled={uit} value={p[k]} onChange={(e) => zetParcours(i, k, e.target.value)} {...extra} /></div>
+            )
+            return (
+              <div key={p.seizoen} role="group" aria-label={`Seizoen ${p.seizoen}`} className="rounded-xl border border-lijn p-3">
+                <p className="mb-2 text-sm font-semibold">{p.seizoen}{i === 0 ? ' (dit seizoen)' : ''}</p>
+                <div className={sectie}>
+                  {cel('club', 'Club')}
+                  {cel('competitie', 'Competitie', i === 0 ? { placeholder: 'bv. provinciaal' } : {})}
+                  <div><label className="label" htmlFor={id('categorie')}>Categorie</label>
+                    <select id={id('categorie')} className="veld" disabled={uit} value={p.categorie} onChange={(e) => zetParcours(i, 'categorie', e.target.value)}>
+                      <option value="">–</option>
+                      {[...new Set([...CATEGORIEEN, p.categorie].filter(Boolean))].map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  {cel('trainer', 'Trainer')}
+                  {cel('coordinator', 'Coördinator')}
+                </div>
+              </div>
+            )
+          })}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {getal('f-elite', 'Wedstrijden jeugd-elite (dit seizoen)', 'wedstrijdenElite')}
+            {getal('f-interprov', 'Wedstrijden jeugd-interprovinciaal (dit seizoen)', 'wedstrijdenInterprov')}
+            {getal('f-nationaal', 'Selecties nationale ploeg (dit seizoen)', 'selectiesNationaal')}
+            {getal('f-provinciaal', 'Provinciale selecties (dit seizoen)', 'selectiesProvinciaal')}
+          </div>
+        </div>
+      </fieldset>
+      <fieldset aria-label="Fysiek profiel">
+        <legend className="mb-2 font-semibold">Fysiek profiel</legend>
+        <div className={sectie}>
+          {getal('f-lengte', 'Lengte (cm)', 'lengte')}
+          {getal('f-gewicht', 'Gewicht (kg)', 'gewicht')}
+          {getal('f-vma', 'Resultaat VMA (km/u)', 'vma', { step: 0.1 })}
+        </div>
+        <p className="mt-2 text-xs text-gedempt">Geen blessures of andere medische info in de spelerfiche: die horen pas na de aansluiting in Medisch, bij het medisch team.</p>
+      </fieldset>
       <fieldset aria-label="Contact">
-        <legend className="mb-2 font-semibold">Contact</legend>
+        <legend className="mb-2 font-semibold">Contact, adres en school</legend>
         <div className={sectie}>
           <div><label className="label" htmlFor="f-toestemming">Toestemming om contactgegevens te bewaren (datum)</label><input id="f-toestemming" type="date" className="veld" disabled={uit} value={f.toestemming} onChange={(e) => zet({ toestemming: e.target.value })} /></div>
           {contactToegelaten(f) ? (
@@ -818,9 +891,21 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
               </div>
               {tekst('f-telefoon', 'Telefoon', 'contactTelefoon', { inputMode: 'tel' })}
               {tekst('f-email', 'E-mail', 'contactEmail', { inputMode: 'email' })}
+              {tekst('f-adres', 'Adres (straat en nummer)', 'adres')}
+              {tekst('f-postcode', 'Postcode', 'postcode', { inputMode: 'numeric' })}
+              {tekst('f-school', 'Huidige school', 'schoolNaam')}
+              {tekst('f-schoolgemeente', 'Gemeente van de school', 'schoolGemeente')}
+              <div><label className="label" htmlFor="f-onderwijs">Onderwijsvorm</label>
+                <select id="f-onderwijs" className="veld" disabled={uit} value={f.onderwijsvorm} onChange={(e) => zet({ onderwijsvorm: e.target.value })}>
+                  <option value="">–</option>
+                  {[...new Set([...ONDERWIJSVORMEN, f.onderwijsvorm].filter(Boolean))].map((x) => <option key={x} value={x}>{x}</option>)}
+                </select>
+              </div>
+              {tekst('f-leerjaar', 'Leerjaar', 'leerjaar', { placeholder: 'bv. 2e middelbaar' })}
+              {tekst('f-richting', 'Richting', 'richting')}
             </>
           ) : (
-            <p className="text-sm text-gedempt sm:col-span-2">Vraag bij het eerste contact of we naam, telefoon en e-mail mogen bewaren om de speler op te volgen. Vul dan de datum in; zonder toestemming blijven de velden dicht.</p>
+            <p className="text-sm text-gedempt sm:col-span-2">Vraag bij het eerste contact of we contactgegevens, adres en school mogen bewaren om de speler op te volgen. Vul dan de datum in; zonder toestemming blijven de velden dicht.</p>
           )}
         </div>
       </fieldset>
@@ -848,7 +933,7 @@ export function NieuweFiche() {
       const nu = vandaag()
       const lijn = metGebeurtenis([], { datum: nu, soort: 'fase', tekst: `Fiche aangemaakt in fase "${FASE_NAAM[f.fase]}".`, door: s.email })
       const sp = await s.repo.maak('scoutspelers', {
-        ...ficheVelden(f), Status: isCoordinator(r) ? f.status : 'volgen', Door: s.email, Aangemaakt: nu,
+        ...ficheVelden(f, startjaar(s)), Status: isCoordinator(r) ? f.status : 'volgen', Door: s.email, Aangemaakt: nu,
         Fase: f.fase, Stand: f.stand, VolgendeActie: f.volgendeActie, VolgendeDatum: f.volgendeDatum, Verantwoordelijke: f.verantwoordelijke, Tijdlijn: JSON.stringify(lijn), Reden: '', PersoonId: '', Gewijzigd: nu,
       })
       nav(`/scouting/speler/${sp.id}`, { state: { melding: 'Spelerfiche aangemaakt.' } })
@@ -909,7 +994,7 @@ export function ScoutDossier() {
     void actie.voer(async () => {
       const f = ficheFout(sp)
       if (f) throw new Error(f)
-      const velden: Record<string, unknown> = ficheVelden(sp)
+      const velden: Record<string, unknown> = ficheVelden(sp, startjaar(s))
       if (coord) velden.Status = sp.status
       await s.repo.wijzig('scoutspelers', sp.id, velden)
       // de testtrainingen die nog komen, tonen de nieuwe gegevens aan de trainers

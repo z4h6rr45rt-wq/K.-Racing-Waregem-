@@ -300,11 +300,13 @@ export const LIJSTEN = {
   scoutspelers: {
     naam: 'RO_ScoutingSpelers',
     site: 'sportief',
-    omschrijving: 'Spelerfiches van externe spelers (Title = naam): sportieve info, contact enkel met datum van toestemming, fase en tijdlijn (Tijdlijn = JSON). Geen foto of gezondheidsinfo',
+    omschrijving: 'Spelerfiches van externe spelers (Title = naam): sportieve info, contact, adres en school enkel met datum van toestemming, parcours per seizoen (Parcours = JSON), fase en tijdlijn (Tijdlijn = JSON). Geen foto of gezondheidsinfo (geen blessures)',
     kolommen: {
       Geboortejaar: 'getal', Club: 'tekst', Positie: 'tekst', Voet: 'tekst', Status: 'tekst', Notitie: 'lang', Door: 'tekst', Aangemaakt: 'tekst',
       Geslacht: 'tekst', Geboortedatum: 'tekst', Woonplaats: 'tekst', Niveau: 'tekst', Positie2: 'tekst', Bron: 'tekst', DoelTeamId: 'tekst',
       ContactNaam: 'tekst', ContactRelatie: 'tekst', ContactTelefoon: 'tekst', ContactEmail: 'tekst', Toestemming: 'tekst',
+      Nationaliteit: 'tekst', Adres: 'tekst', Postcode: 'tekst', Parcours: 'lang', WedstrijdenElite: 'getal', WedstrijdenInterprov: 'getal', SelectiesNationaal: 'getal', SelectiesProvinciaal: 'getal',
+      Positie3: 'tekst', SchoolNaam: 'tekst', SchoolGemeente: 'tekst', Onderwijsvorm: 'tekst', Leerjaar: 'tekst', Richting: 'tekst', Lengte: 'getal', Gewicht: 'getal', Vma: 'getal',
       Fase: 'tekst', Stand: 'lang', VolgendeActie: 'tekst', VolgendeDatum: 'tekst', Verantwoordelijke: 'tekst', Tijdlijn: 'lang', Reden: 'lang', PersoonId: 'tekst', Gewijzigd: 'tekst',
     },
     later: true,

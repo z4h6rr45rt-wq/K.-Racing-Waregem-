@@ -29,7 +29,7 @@ import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
-import { leesAdvies, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
+import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
@@ -459,6 +459,23 @@ export const map = {
     contactTelefoon: s(i.ContactTelefoon),
     contactEmail: s(i.ContactEmail),
     toestemming: s(i.Toestemming),
+    nationaliteit: s(i.Nationaliteit),
+    adres: s(i.Adres),
+    postcode: s(i.Postcode),
+    parcours: leesParcours(i.Parcours),
+    wedstrijdenElite: leesScoutGetal(i.WedstrijdenElite),
+    wedstrijdenInterprov: leesScoutGetal(i.WedstrijdenInterprov),
+    selectiesNationaal: leesScoutGetal(i.SelectiesNationaal),
+    selectiesProvinciaal: leesScoutGetal(i.SelectiesProvinciaal),
+    positie3: s(i.Positie3),
+    schoolNaam: s(i.SchoolNaam),
+    schoolGemeente: s(i.SchoolGemeente),
+    onderwijsvorm: s(i.Onderwijsvorm),
+    leerjaar: s(i.Leerjaar),
+    richting: s(i.Richting),
+    lengte: leesScoutGetal(i.Lengte),
+    gewicht: leesScoutGetal(i.Gewicht),
+    vma: leesScoutGetal(i.Vma),
     fase: leesScoutFase(i.Fase),
     stand: s(i.Stand),
     volgendeActie: s(i.VolgendeActie),

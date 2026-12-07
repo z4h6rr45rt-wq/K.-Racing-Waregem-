@@ -582,6 +582,13 @@ export function demoStartgegevens(): Record<string, Item[]> {
   const scoutspelers = [
     extern('Lowie Bracke', 2014, 'FC Fictief', 'spits', 'links', 'prioriteit', SCOUT, '2026-09-20', 'Snel in de diepte, goede eerste aanname.', {
       Niveau: 'U13 provinciaal', DoelTeamId: teamId('U13 A'), Woonplaats: 'Fictiefdorp', ...contact('Moeder van Lowie (fictief)', 'moeder', '0470 00 00 01', 'ouder.lowie@voorbeeld.test', -30),
+      Nationaliteit: 'Belg', Adres: 'Voorbeeldstraat 1 (fictief)', Postcode: '9999', Positie2: 'flankaanvaller',
+      Parcours: JSON.stringify([
+        { seizoen: '2026-2027', club: 'FC Fictief', competitie: 'U13 provinciaal', categorie: 'U13', trainer: 'Trainer A (fictief)', coordinator: 'Coördinator A (fictief)' },
+        { seizoen: '2025-2026', club: 'VV Testdorp', competitie: 'U12 gewestelijk', categorie: 'U12', trainer: 'Trainer B (fictief)', coordinator: '' },
+      ]),
+      WedstrijdenElite: 0, WedstrijdenInterprov: 0, SelectiesNationaal: 0, SelectiesProvinciaal: 2,
+      SchoolNaam: 'Voorbeeldschool (fictief)', SchoolGemeente: 'Fictiefdorp', Onderwijsvorm: 'lager onderwijs', Leerjaar: '6e leerjaar', Lengte: 152, Gewicht: 41, Vma: 14.5,
       Fase: 'testtraining', Stand: 'Drie testtrainingen achter de rug. Trainers positief, wacht op de beslissing van de TVJO (fictief).', VolgendeActie: 'Beslissen en ouders terugbellen', VolgendeDatum: plusDagen(vandaagIso, 2), Verantwoordelijke: TVJO,
       Tijdlijn: [g(-2, 'testtraining', 'Derde testtraining bij U13 A.'), g(-16, 'fase', 'Naar fase "Testtrainingen".'), g(-30, 'telefoon', 'Moeder gebeld: interesse in een testtraining. Toestemming om contactgegevens te bewaren.')],
     }),

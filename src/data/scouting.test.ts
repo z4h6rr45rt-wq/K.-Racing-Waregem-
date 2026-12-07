@@ -15,6 +15,10 @@ import {
   faseWissel,
   leesTijdlijn,
   metGebeurtenis,
+  heeftContact,
+  leesGetal,
+  leesParcours,
+  parcoursVoorFiche,
   type ExterneSpeler,
   type Opdracht,
   type ScoutRecht,
@@ -128,5 +132,31 @@ describe('spelerfiche en tijdlijn', () => {
     expect(actiesNodig(sp({ fase: 'testtraining' }), '2026-12-07', { feedbackTeLaat: 1, testsKlaar: true })).toEqual(['feedback te laat', 'beslissen'])
     expect(actiesNodig(sp({ fase: 'akkoord' }), '2026-12-07')).toEqual(['aansluiten'])
     expect(actiesNodig(sp({ fase: 'gestopt', volgendeDatum: '2026-01-01' }), '2026-12-07')).toEqual([])
+  })
+})
+
+describe('aanmelding: parcours, school en fysiek profiel', () => {
+  it('leest het parcours en laat lege of foute lijnen weg', () => {
+    expect(leesParcours('kapot')).toEqual([])
+    expect(leesParcours(JSON.stringify([{ seizoen: '2025-2026', club: 'VV Testdorp' }, { seizoen: '2024-2025' }, null, { club: 'zonder seizoen' }]))).toEqual([
+      { seizoen: '2025-2026', club: 'VV Testdorp', competitie: '', categorie: '', trainer: '', coordinator: '' },
+    ])
+  })
+  it('toont altijd dit en vorig seizoen; dit seizoen neemt club en niveau van de fiche', () => {
+    const p = parcoursVoorFiche(sp({ club: 'FC Fictief', niveau: 'provinciaal', parcours: [{ seizoen: '2026-2027', club: 'oud', competitie: 'oud', categorie: 'U13', trainer: 'T', coordinator: '' }] }), 2026)
+    expect(p.map((x) => x.seizoen)).toEqual(['2026-2027', '2025-2026'])
+    expect(p[0]).toMatchObject({ club: 'FC Fictief', competitie: 'provinciaal', categorie: 'U13', trainer: 'T' })
+    expect(p[1].club).toBe('')
+  })
+  it('leest getallen, ook met een komma', () => {
+    expect(leesGetal('14,5')).toBe(14.5)
+    expect(leesGetal('')).toBeNull()
+    expect(leesGetal('abc')).toBeNull()
+    expect(leesGetal(-3)).toBeNull()
+  })
+  it('adres en school tellen als gegevens die toestemming vragen', () => {
+    expect(heeftContact(sp({ adres: 'Straat 1' }))).toBe(true)
+    expect(heeftContact(sp({ schoolNaam: 'School' }))).toBe(true)
+    expect(heeftContact(sp({ lengte: 150, nationaliteit: 'Belg' }))).toBe(false)
   })
 })

@@ -814,13 +814,27 @@ try {
   await page.getByLabel('Naam', { exact: true }).fill('Tibo Testkeeper (test)')
   await page.getByLabel('Speler of speelster').selectOption('jongen')
   await page.getByLabel('Geboortejaar').fill('2015')
-  await page.getByLabel('Huidige club').fill('FC Fictief')
+  await page.getByLabel('Nationaliteit').fill('Belg')
   await page.getByLabel('Positie', { exact: true }).selectOption('doelman')
   await page.getByLabel('Testen of spelen bij').selectOption({ label: 'U12 A' })
-  check(!(await page.getByLabel('Telefoon').count()), 'contactvelden pas na de toestemming')
+  const ditSeizoen = page.getByRole('group', { name: 'Seizoen 2026-2027' })
+  const vorigSeizoen = page.getByRole('group', { name: 'Seizoen 2025-2026' })
+  await ditSeizoen.getByLabel('Club').fill('FC Fictief')
+  await ditSeizoen.getByLabel('Competitie').fill('U12 provinciaal')
+  await ditSeizoen.getByLabel('Categorie').selectOption('U12')
+  await ditSeizoen.getByLabel('Trainer').fill('Trainer Fictief (test)')
+  await vorigSeizoen.getByLabel('Club').fill('VV Testdorp')
+  await vorigSeizoen.getByLabel('Categorie').selectOption('U11')
+  await page.getByLabel(/Provinciale selecties/).fill('3')
+  await page.getByLabel('Lengte (cm)').fill('148')
+  await page.getByLabel(/Resultaat VMA/).fill('13.5')
+  check(!(await page.getByLabel(/Blessure/).count()), 'geen blessures in de spelerfiche')
+  check(!(await page.getByLabel('Telefoon').count()) && !(await page.getByLabel('Huidige school').count()), 'contactvelden pas na de toestemming')
   await page.getByLabel(/Toestemming om contactgegevens/).fill(overDagen(0))
   await page.getByLabel('Naam contact').fill('Moeder van Tibo (test)')
   await page.getByLabel('Telefoon').fill('0470 00 00 99')
+  await page.getByLabel('Huidige school').fill('Testschool (test)')
+  await page.getByLabel('Onderwijsvorm').selectOption('lager onderwijs')
   await page.getByRole('radiogroup', { name: 'Fase' }).getByRole('radio', { name: 'Moet opgebeld worden' }).click()
   await page.getByLabel('Volgende actie').fill('Moeder bellen (test)')
   await page.getByLabel('Stand van zaken').fill('Gezien op het tornooi in Testdorp (test).')
@@ -828,6 +842,14 @@ try {
   await page.getByText('Spelerfiche aangemaakt.').waitFor()
   await page.getByRole('heading', { name: 'Tibo Testkeeper' }).waitFor()
   check((await page.getByLabel('Telefoon').inputValue()) === '0470 00 00 99', 'spelerfiche in één keer ingevuld, contact met toestemming')
+  check(
+    (await page.getByRole('group', { name: 'Seizoen 2026-2027' }).getByLabel('Trainer').inputValue()) === 'Trainer Fictief (test)' &&
+      (await page.getByRole('group', { name: 'Seizoen 2025-2026' }).getByLabel('Club').inputValue()) === 'VV Testdorp' &&
+      (await page.getByLabel(/Resultaat VMA/).inputValue()) === '13.5' &&
+      (await page.getByLabel(/Provinciale selecties/).inputValue()) === '3' &&
+      (await page.getByLabel('Huidige school').inputValue()) === 'Testschool (test)',
+    'aanmeldingsgegevens bewaard: parcours, selecties, fysiek profiel en school',
+  )
   const faseKeuze = page.getByRole('radiogroup', { name: 'Fase' })
   await page.getByLabel('Wat gebeurde er').fill('Moeder akkoord voor testtrainingen (test)')
   await page.getByRole('button', { name: 'Opgebeld' }).click()
