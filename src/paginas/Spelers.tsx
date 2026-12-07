@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
 import { leesDatum } from '../data/importcontrole'
+import { naarTeamPlan, rugnummerFouten, type SelRij } from '../data/spelersSelectie'
 import { magZien as magEvalZien } from '../data/evaluaties'
 import { StatusBadge } from './evaluaties/Evaluaties'
 import { VideoMomentenSpeler } from './video/Video'
@@ -57,6 +58,9 @@ export function Spelers() {
   const [zoek, setZoek] = useState('')
   const [nieuw, setNieuw] = useState(false)
   const [weg, setWeg] = useState<Rij | null>(null)
+  const [kies, setKies] = useState<Set<string>>(new Set())
+  const [doel, setDoel] = useState('')
+  const [rugnummers, setRugnummers] = useState<Record<string, string> | null>(null)
   const alle = data?.rijen ?? []
   const teams = Array.from(new Map(alle.map((r) => [r.teamId, r.team])).entries())
   const lijst = alle.filter(
@@ -67,6 +71,81 @@ export function Spelers() {
   const magUitTeam = (r: Rij) => s.heeft('spelers', 'W', r.teamId)
   const magVerwijderen = (r: Rij) => s.heeft('spelers', 'V', r.teamId)
   const acties = alle.some((r) => magUitTeam(r) || magVerwijderen(r))
+  // Meerdere spelers samen bewerken: enkel wie je mag wijzigen of verwijderen, of als je in een team spelers mag toevoegen
+  const selecteren = alle.some((r) => magUitTeam(r) || magVerwijderen(r)) || aanmaakTeams.length > 0
+  const gekozen = lijst.filter((r) => kies.has(r.stId))
+  const selRij = (r: Rij): SelRij => ({ stId: r.stId, persoonId: r.persoon.id, teamId: r.teamId, rugnummer: r.rugnummer, naam: volledigeNaam(r.persoon) })
+  const wissel = (ids: string[], aan: boolean) => setKies((k) => {
+    const n = new Set(k)
+    for (const id of ids) if (aan) n.add(id); else n.delete(id)
+    return n
+  })
+  const klaar = (tekst: string) => {
+    setKies(new Set())
+    setRugnummers(null)
+    herlaad()
+    return tekst
+  }
+  const nietVoor = (n: number, wat: string) => (n ? ` ${n} speler(s) overgeslagen: ${wat}.` : '')
+
+  function naarTeam(verplaatsen: boolean) {
+    void actie.voer(async () => {
+      if (!aanmaakTeams.some((t) => t.id === doel)) throw new Error('Kies het team waar de spelers naartoe gaan.')
+      const mag = verplaatsen ? gekozen.filter(magUitTeam) : gekozen
+      const plan = naarTeamPlan(mag.map(selRij), doel, alle.map(selRij))
+      if (!plan.mee.length) throw new Error('Geen van de geselecteerde spelers kan naar dat team (al in het team of geen recht).')
+      for (const m of plan.mee) {
+        if (verplaatsen) await s.repo.wijzig('spelerTeams', m.rij.stId, { Tot: vandaag() })
+        await s.repo.maak('spelerTeams', { Title: m.rij.persoonId, PersoonId: m.rij.persoonId, TeamId: doel, Van: vandaag(), Rugnummer: m.rugnummer })
+      }
+      const naam = s.teams.find((t) => t.id === doel)?.naam
+      return klaar(
+        `${plan.mee.length} speler(s) ${verplaatsen ? 'verplaatst naar' : 'ook toegevoegd aan'} ${naam}.` +
+          nietVoor(plan.overgeslagen.length, 'zitten al in dat team') +
+          nietVoor(gekozen.length - mag.length, 'geen recht Wijzigen in hun team'),
+      )
+    })
+  }
+  function uitTeamSamen() {
+    const mag = gekozen.filter(magUitTeam)
+    if (!mag.length) return actie.setFout('U mag geen van de geselecteerde spelers uit hun team halen.')
+    if (!window.confirm(`${mag.length} speler(s) uit hun team halen? De historiek blijft bewaard.`)) return
+    void actie.voer(async () => {
+      for (const r of mag) await s.repo.wijzig('spelerTeams', r.stId, { Tot: vandaag() })
+      return klaar(`${mag.length} speler(s) uit hun team gehaald (historiek bewaard).` + nietVoor(gekozen.length - mag.length, 'geen recht Wijzigen'))
+    })
+  }
+  function verwijderSamen() {
+    const mag = [...new Map(gekozen.filter((r) => data!.spelerTeams.filter((x) => x.persoonId === r.persoon.id).every((x) => s.heeft('spelers', 'V', x.teamId))).map((r) => [r.persoon.id, r])).values()]
+    if (!mag.length) return actie.setFout('U mag geen van de geselecteerde spelers definitief verwijderen.')
+    if (!window.confirm(`${mag.length} speler(s) definitief verwijderen, met hun teamhistoriek en beschikbaarheid? Dit kan niet ongedaan gemaakt worden.`)) return
+    void actie.voer(async () => {
+      for (const r of mag) {
+        const n = volledigeNaam(r.persoon)
+        for (const x of data!.spelerTeams.filter((x) => x.persoonId === r.persoon.id)) await s.repo.verwijder('spelerTeams', x.id, `teamkoppeling van ${n}`)
+        for (const b of data!.beschikbaarheid.filter((x) => x.persoonId === r.persoon.id)) await s.repo.verwijder('beschikbaarheid', b.id, `beschikbaarheid van ${n}`)
+        await s.repo.verwijder('personen', r.persoon.id, n)
+      }
+      const anders = new Set(gekozen.map((r) => r.persoon.id)).size - mag.length
+      return klaar(`${mag.length} speler(s) definitief verwijderd.` + nietVoor(anders, 'geen recht Verwijderen in al hun teams'))
+    })
+  }
+  function rugnummersOpslaan() {
+    void actie.voer(async () => {
+      const nieuw = rugnummers!
+      const f = rugnummerFouten(alle.map(selRij), nieuw)
+      if (f.length) throw new Error(f.join(' '))
+      let n = 0
+      for (const r of alle) {
+        if (!(r.stId in nieuw)) continue
+        const v = nieuw[r.stId].trim() ? Number(nieuw[r.stId]) : null
+        if (v === r.rugnummer) continue
+        await s.repo.wijzig('spelerTeams', r.stId, { Rugnummer: v })
+        n++
+      }
+      return klaar(n ? `${n} rugnummer(s) aangepast.` : 'Geen rugnummers gewijzigd.')
+    })
+  }
 
   function toevoegen(form: FormData) {
     void actie.voer(async () => {
@@ -227,6 +306,42 @@ export function Spelers() {
           <input id="zoek" value={zoek} onChange={(e) => setZoek(e.target.value)} className="veld" placeholder="Zoeken..." />
         </div>
       </Kaart>
+      {gekozen.length > 0 && (
+        <Kaart aria-label="Selectie" className="sticky top-2 z-10 mb-4 border-inkt">
+          {rugnummers ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="mr-2 text-sm"><strong>Rugnummers aanpassen</strong> voor {gekozen.length} speler(s): vul ze in de tabel in. Leeg = geen rugnummer.</p>
+              <Knop onClick={rugnummersOpslaan} disabled={actie.bezig}>Rugnummers opslaan</Knop>
+              <Knop variant="stil" onClick={() => setRugnummers(null)}>Annuleren</Knop>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-end gap-2">
+              <p className="mr-2 self-center text-sm font-semibold">{gekozen.length} geselecteerd</p>
+              {gekozen.some(magUitTeam) && (
+                <Knop variant="secundair" onClick={() => setRugnummers(Object.fromEntries(gekozen.filter(magUitTeam).map((r) => [r.stId, r.rugnummer?.toString() ?? ''])))}>Rugnummers aanpassen</Knop>
+              )}
+              {aanmaakTeams.length > 0 && (
+                <span className="flex flex-wrap items-end gap-2 border-l border-rand pl-2">
+                  <span>
+                    <label className="label" htmlFor="sel-team">Naar team</label>
+                    <select id="sel-team" className="veld py-2" value={doel} onChange={(e) => setDoel(e.target.value)}>
+                      <option value="">Kies...</option>
+                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                    </select>
+                  </span>
+                  {gekozen.some(magUitTeam) && <Knop variant="secundair" disabled={actie.bezig} onClick={() => naarTeam(true)}>Verplaatsen</Knop>}
+                  <Knop variant="secundair" disabled={actie.bezig} onClick={() => naarTeam(false)}>Ook toevoegen</Knop>
+                </span>
+              )}
+              <span className="flex flex-wrap gap-2 border-l border-rand pl-2">
+                {gekozen.some(magUitTeam) && <Knop variant="secundair" disabled={actie.bezig} onClick={uitTeamSamen}>Uit team halen</Knop>}
+                {gekozen.some(magVerwijderen) && <Knop variant="gevaar" disabled={actie.bezig} onClick={verwijderSamen}>Definitief verwijderen</Knop>}
+                <Knop variant="stil" onClick={() => setKies(new Set())}>Selectie wissen</Knop>
+              </span>
+            </div>
+          )}
+        </Kaart>
+      )}
       <Kaart className="overflow-x-auto p-0">
         {fout ? (
           <p className="p-5 text-sm text-rood">Spelers konden niet geladen worden: {fout}</p>
@@ -238,6 +353,11 @@ export function Spelers() {
           <table className="tabel">
             <thead>
               <tr>
+                {selecteren && (
+                  <th className="w-10">
+                    <AllesKiezen aantal={lijst.filter((r) => kies.has(r.stId)).length} totaal={lijst.length} kies={(aan) => wissel(lijst.map((r) => r.stId), aan)} />
+                  </th>
+                )}
                 <th>Team</th>
                 <th>Nr.</th>
                 <th>Naam</th>
@@ -248,9 +368,20 @@ export function Spelers() {
             </thead>
             <tbody>
               {lijst.map((r) => (
-                <tr key={r.stId}>
+                <tr key={r.stId} aria-selected={selecteren ? kies.has(r.stId) : undefined} className={kies.has(r.stId) ? 'bg-geel/10' : undefined}>
+                  {selecteren && (
+                    <td>
+                      <input type="checkbox" aria-label={`${volledigeNaam(r.persoon)} (${r.team}) selecteren`} checked={kies.has(r.stId)} onChange={(e) => wissel([r.stId], e.target.checked)} disabled={!!rugnummers} />
+                    </td>
+                  )}
                   <td className="whitespace-nowrap">{r.team}</td>
-                  <td>{r.rugnummer ?? ''}</td>
+                  <td>
+                    {rugnummers && r.stId in rugnummers ? (
+                      <input aria-label={`Rugnummer ${volledigeNaam(r.persoon)}`} inputMode="numeric" className="veld w-16! py-1" value={rugnummers[r.stId]} onChange={(e) => setRugnummers({ ...rugnummers, [r.stId]: e.target.value })} />
+                    ) : (
+                      r.rugnummer ?? ''
+                    )}
+                  </td>
                   <td>
                     <Link to={`/spelers/${r.persoon.id}`} className="font-medium hover:text-rood">
                       {r.persoon.achternaam}, {r.persoon.voornaam}
@@ -273,9 +404,18 @@ export function Spelers() {
           </table>
         )}
       </Kaart>
-      {data && <p className="mt-3 text-xs text-gedempt">{lijst.length} speler(s)</p>}
+      {data && <p className="mt-3 text-xs text-gedempt">{lijst.length} speler(s){selecteren && ' · vink spelers aan om ze samen te bewerken'}</p>}
     </Vereist>
   )
+}
+
+/** Vinkje in de kop: alles of niets van wat getoond wordt, half aangevinkt bij een deel */
+function AllesKiezen({ aantal, totaal, kies }: { aantal: number; totaal: number; kies: (aan: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = aantal > 0 && aantal < totaal
+  }, [aantal, totaal])
+  return <input ref={ref} type="checkbox" aria-label="Alle getoonde spelers selecteren" checked={totaal > 0 && aantal === totaal} onChange={(e) => kies(e.target.checked)} />
 }
 
 export function SpelerDetail() {

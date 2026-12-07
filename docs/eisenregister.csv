@@ -115,3 +115,4 @@ E113;Tekentool als aparte module met eigen bibliotheek van tekeningen (persoonli
 E114;Evenementen en clubactiviteiten met een draaiboek van taken per fase (voorbereiding, op de dag, na afloop) en standaarddraaiboeken per soort;gebruiker;Evenementen;6;getest;evenementen.test.ts, e2e evenementen
 E115;Staf en vrijwilligers nemen zelf een open taak op, eigen taken op het startscherm met te late in het rood;gebruiker;Evenementen;6;getest;e2e evenementen
 E116;Organisator past evenement en taken aan en verwijdert ze, concept enkel zichtbaar voor wie beheert, optioneel in de clubkalender;gebruiker;Evenementen;6;getest;evenementen.test.ts, e2e evenementen
+E117;Spelersbeheer: meerdere lijnen selecteren en samen bewerken (rugnummers, verplaatsen of toevoegen aan een team, uit het team halen, definitief verwijderen) binnen de rechten per team;gebruiker;Spelersbeheer;1;getest;spelersSelectie.test.ts, e2e spelers samen bewerken

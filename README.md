@@ -425,6 +425,14 @@ Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen 
 | Training | voorbereiding | voorbereiding wissen (wie de training mag invullen) |
 | Evaluaties | formulier | formulier (recht V), enkel als het nog niet gebruikt is |
 
+**Spelers samen bewerken.** In de spelerslijst vink je lijnen aan (of alle getoonde spelers met het vinkje in de kop). Met de selectie kan je:
+
+- **rugnummers aanpassen**: de nummers worden invulvakken in de tabel. Een nummer mag maar één keer voorkomen per team (recht W);
+- **verplaatsen** naar een ander team, of **ook toevoegen** aan een tweede team. Daarvoor heb je recht W in het huidige team nodig en recht A in het doelteam. Het rugnummer gaat mee als het daar vrij is, en wie al in het team zit, wordt overgeslagen. Bij verplaatsen krijgt de oude teamkoppeling een einddatum, zodat de historiek blijft;
+- **uit het team halen** (W) of **definitief verwijderen** (V in al hun teams).
+
+Spelers waarvoor je het recht niet hebt, worden overgeslagen en de melding zegt hoeveel. Wie enkel mag bekijken, ziet geen vinkjes.
+
 De andere modules (spelers, planning, oefeningen, evaluaties, POP/PAP, rekrutering, video, communicatie, formulieren, Administration Center) hadden dat al. Bestaande installaties: het recht V geef je per rol in Administration Center → Rollen.
 
 ## Huisstijl en gsm
