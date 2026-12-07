@@ -9,6 +9,7 @@ import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVa
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
 import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
+import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
@@ -292,6 +293,26 @@ export const map = {
     werkpunten: s(i.Werkpunten),
     advies: leesAdvies(i.Advies),
     door: s(i.Door),
+  }),
+  vragenlijst: (i: Item): Vragenlijst => ({
+    id: i.id,
+    titel: s(i.Title),
+    uitleg: s(i.Uitleg),
+    soort: leesFormulierSoort(i.Soort),
+    vragen: leesVragen(i.Vragen),
+    doelgroep: leesDoelgroep(i.Doelgroep),
+    status: leesFormulierStatus(i.Status),
+    tot: s(i.Tot),
+    door: s(i.Door),
+  }),
+  inzending: (i: Item): Inzending => ({
+    id: i.id,
+    formulierId: s(i.FormulierId),
+    email: s(i.Email) || s(i.Title),
+    ingediend: s(i.Ingediend) || s(i.Created),
+    antwoorden: leesAntwoorden(i.Antwoorden),
+    status: leesInzendingStatus(i.Status),
+    notitie: s(i.Notitie),
   }),
   mededeling: (i: Item): Mededeling => ({
     id: i.id,

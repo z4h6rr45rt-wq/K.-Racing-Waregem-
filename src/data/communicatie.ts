@@ -123,11 +123,11 @@ const MAX_MAILTO = 1900
  * Herinnering via Outlook: adressen in BCC (ontvangers zien elkaars adres niet).
  * Null als de link te lang wordt voor een mailprogramma; kopieer dan de adressen.
  */
-export function mailtoHerinnering(titel: string, emails: string[], link: string): string | null {
+export function mailtoHerinnering(titel: string, emails: string[], link: string, wat = 'een mededeling die je nog niet gelezen hebt'): string | null {
   const adressen = [...new Set(emails.map((e) => e.trim()).filter((e) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e)))]
   if (!adressen.length) return null
   const onderwerp = `Herinnering: ${titel}`
-  const tekst = `Hallo,\n\nIn de app staat een mededeling die je nog niet gelezen hebt: "${titel}".\n\n${link}\n\nSportieve groeten`
+  const tekst = `Hallo,\n\nIn de app staat ${wat}: "${titel}".\n\n${link}\n\nSportieve groeten`
   const url = `mailto:?bcc=${adressen.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`
   return url.length > MAX_MAILTO ? null : url
 }

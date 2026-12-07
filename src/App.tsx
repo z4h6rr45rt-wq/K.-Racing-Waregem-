@@ -19,6 +19,7 @@ import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
+import { FormulierBewerken, FormulierInvullen, FormulierResultaten, Formulieren, NieuwFormulier } from './paginas/formulieren/Formulieren'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
@@ -47,6 +48,7 @@ export function App() {
     rekrutering: { naar: '/rekrutering', ok: s.heeftErgens('rekrutering') },
     video: { naar: '/video', ok: s.heeftErgens('video') },
     communicatie: { naar: '/communicatie', ok: s.heeftErgens('communicatie') },
+    formulieren: { naar: '/formulieren', ok: s.heeftErgens('formulieren') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -199,6 +201,11 @@ export function App() {
             <Route path="/communicatie" element={<Communicatie />} />
             <Route path="/communicatie/nieuw" element={<NieuweMededeling />} />
             <Route path="/communicatie/:id" element={<MededelingDetail />} />
+            <Route path="/formulieren" element={<Formulieren />} />
+            <Route path="/formulieren/nieuw" element={<NieuwFormulier />} />
+            <Route path="/formulieren/:id" element={<FormulierInvullen />} />
+            <Route path="/formulieren/:id/bewerken" element={<FormulierBewerken />} />
+            <Route path="/formulieren/:id/resultaten" element={<FormulierResultaten />} />
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />

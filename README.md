@@ -28,6 +28,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | **Rekrutering en transfers** (fase 5): pijplijn met instelbare stappen voor nieuwe spelers en vertrekkers, akkoord van de coördinator, opvolging met volgende actie en tijdlijn, contact enkel met toestemming, aansluiten in Spelersbeheer | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Video en wedstrijdanalyse** (fase 5): opnames uit VEO koppelen aan wedstrijden en trainingen, momenten markeren met tag en spelers, doelpunten en kaarten uit de wedstrijdfiche overnemen, videomomenten in het spelersdossier | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | **Communicatie** (fase 4): mededelingen voor de staf aan de hele staf, teams of rollen, leesbevestiging bij belangrijke mededelingen, herinnering via Outlook, ongelezen mededelingen op het dashboard | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
+| **Formulieren en enquêtes** (fase 3): formulierenbouwer met sjablonen, enquêtes voor een doelgroep met einddatum en respons, doorlopende formulieren (incidentmelding, materiaalaanvraag) met opvolging, resultaten per vraag en export naar Excel | opstart klaar, getest (demo); staat standaard uit, aanzetten in Administration Center → Modules |
 | GDPR-documenten (DPIA, register, overeenkomsten) | nog te doen door de club |
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
@@ -365,6 +366,22 @@ Enkel voor de **staf** die de app gebruikt. Spelers en ouders worden hier niet b
 - **Dashboard**: ongelezen mededelingen staan bovenaan, belangrijke met *bevestigen*.
 - **Rechten** (startvoorstel, aanpasbaar): clubadministrator, TVJO, sportief coördinator en jeugdcoördinator sturen naar iedereen en mogen alles wijzigen en verwijderen; bestuursleden sturen mededelingen; een hoofdtrainer stuurt enkel naar de staf van het eigen team en past enkel de eigen mededelingen aan; alle andere stafrollen lezen. Spelers, ouders en externe partners hebben geen toegang. Bij een bestaande inrichting voeg je het recht *communicatie* toe in Administration Center → Rollen.
 - **Let op**: `Gegevens/RO_Mededelingen.json` is leesbaar voor iedereen met toegang tot de map *Gegevens*. De doelgroep is een filter in de app, geen afscherming: zet er geen medische of andere vertrouwelijke info in. Leesbevestigingen staan in `Gegevens/RO_Gelezen.json` en worden mee verwijderd met de mededeling. Een bewaartermijn voor oude mededelingen bepalen we in de DPIA.
+
+## Formulieren en enquêtes (fase 3)
+
+Enkel voor de **staf** die de app gebruikt.
+
+- **Twee soorten**:
+  - een **enquête** vult iedereen van de doelgroep één keer in, eventueel tegen een einddatum; zolang ze open is, kan je je antwoorden aanpassen;
+  - een **doorlopend formulier** (bv. incidentmelding, materiaalaanvraag) kan je zo vaak indienen als nodig. Wie het formulier beheert, zet elke inzending op *nieuw*, *in behandeling* of *afgehandeld* en kan een notitie voor de indiener schrijven.
+- **Bouwer**: start van een sjabloon (bevraging trainers, beschikbaarheid staf, incidentmelding, materiaalaanvraag) of van een leeg formulier. Vraagsoorten: kort en lang antwoord, één keuze, meerdere keuzes, schaal 1 tot 5, ja/nee, getal en datum; verplicht of niet. Een formulier blijft een **concept** tot je het openzet. Zijn er al antwoorden, dan kan je geen vragen meer weghalen of van soort veranderen.
+- **Doelgroep** zoals bij Communicatie: de hele staf, de staf van teams of bepaalde rollen.
+- **Resultaten** per vraag (tellingen, gemiddelde op de schaal, lijst met tekstantwoorden), **respons** met wie nog niet invulde en een **herinnering via Outlook** (BCC), en **export naar CSV** voor Excel. Cellen die met `=`, `+`, `-` of `@` beginnen, worden onschadelijk gemaakt.
+- **Dashboard**: enquêtes die je nog moet invullen staan bovenaan.
+- **Rechten** (startvoorstel, aanpasbaar): clubadministrator, TVJO en sportief coördinator maken formulieren, beheren alle formulieren en exporteren; de jeugdcoördinator maakt en beheert; bestuursleden maken formulieren; alle andere stafrollen vullen in. Wie een formulier maakt, ziet er de resultaten van en kan ze exporteren.
+- **Niet anoniem.** Zonder server kan de app geen echte anonimiteit garanderen. Voor een anonieme bevraging gebruik je Microsoft Forms.
+- **Let op**: `Gegevens/RO_Formulieren.json` en `Gegevens/RO_Inzendingen.json` zijn leesbaar voor iedereen met toegang tot de map *Gegevens*. Vraag dus geen gezondheids- of andere gevoelige gegevens.
+- **Bewaartermijn** (voorstel, te bevestigen in de DPIA): antwoorden op een gesloten formulier ouder dan 24 maanden worden gesignaleerd en kunnen in één keer verwijderd worden.
 
 ## Huisstijl en gsm
 

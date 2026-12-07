@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
+import { laadStaf } from './staf'
 import { map, volledigeNaam } from '../../data/repo'
 import {
   actueel,
@@ -11,10 +12,8 @@ import {
   leesstand,
   mailtoHerinnering,
   ongelezen,
-  profielVan,
   sorteer,
   type Doelgroep,
-  type Ik,
   type Mededeling,
 } from '../../data/communicatie'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
@@ -23,23 +22,12 @@ type Sessie = ReturnType<typeof useSessie>
 
 async function laad(s: Sessie) {
   const lijst = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[])
-  const [mededelingen, lezingen, tk, ps] = await Promise.all([
+  const [mededelingen, lezingen, st] = await Promise.all([
     lijst(s.repo.lijst('mededelingen', map.mededeling)),
     lijst(s.repo.lijst('gelezen', map.lezing)),
-    s.repo.lijst('gebruikerRollen', map.gebruikerRol),
-    s.repo.lijst('personen', map.persoon),
+    laadStaf(s, 'communicatie'),
   ])
-  const seizoenId = s.actiefSeizoen?.id ?? null
-  const rolCode = new Map(s.rollen.map((r) => [r.id, r.code]))
-  // Staf die mededelingen kan lezen: een rol in dit seizoen met recht op communicatie
-  const leest = new Set(s.rollen.filter((r) => r.isSuper || r.rechten.has('communicatie:B')).map((r) => r.id))
-  const staf = ps
-    .filter((p) => !p.gearchiveerd && p.email && tk.some((t) => t.persoonId === p.id && leest.has(t.rolId) && (!t.seizoenId || t.seizoenId === seizoenId)))
-    .map((p) => ({ persoon: p, email: p.email, profiel: profielVan(p.id, p.email, tk, rolCode, s.teams, seizoenId) }))
-    .sort((a, b) => volledigeNaam(a.persoon).localeCompare(volledigeNaam(b.persoon)))
-  const ik: Ik = profielVan(s.persoon.id, s.email, tk, rolCode, s.teams, seizoenId)
-  const perEmail = new Map(ps.filter((p) => p.email).map((p) => [p.email.toLowerCase(), p]))
-  return { mededelingen, lezingen, staf, ik, perEmail }
+  return { mededelingen, lezingen, ...st }
 }
 type Data = Awaited<ReturnType<typeof laad>>
 

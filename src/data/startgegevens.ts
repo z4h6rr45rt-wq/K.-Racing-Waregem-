@@ -18,7 +18,7 @@ export const MODULES: { code: string; nummer: number | null; naam: string; fase:
   { code: 'medisch', nummer: 13, naam: 'Medische opvolging', fase: 1, actief: true },
   { code: 'video', nummer: 14, naam: 'Video en wedstrijdanalyse', fase: 5, actief: false },
   { code: 'communicatie', nummer: 15, naam: 'Communicatie', fase: 4, actief: false },
-  { code: 'formulieren', nummer: 16, naam: 'Formulieren en enquetes', fase: 3, actief: false },
+  { code: 'formulieren', nummer: 16, naam: 'Formulieren en enquêtes', fase: 3, actief: false },
   { code: 'evenementen', nummer: 17, naam: 'Evenementen en clubactiviteiten', fase: 6, actief: false },
   { code: 'trainersontwikkeling', nummer: 18, naam: 'Trainersontwikkeling', fase: 6, actief: false },
   { code: 'infrastructuur', nummer: 19, naam: 'Infrastructuur en materiaal', fase: 6, actief: false },
@@ -44,58 +44,58 @@ export const ROLLEN: Rol[] = [
   {
     code: 'clubadministrator',
     naam: 'Clubadministrator',
-    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE', wedstrijden: 'BAWVE', iop: 'B', rekrutering: 'BW', communicatie: 'BAWV' },
+    rechten: { dashboard: 'B', clubadministratie: 'BAWVE', spelers: 'BAWE', planning: 'BAWVE', training: 'BAWE', opleidingsplan: 'BE', evaluaties: 'B', financieel: 'BAWVE', wedstrijden: 'BAWVE', iop: 'B', rekrutering: 'BW', formulieren: 'BAWVE', communicatie: 'BAWV' },
   },
   {
     code: 'bestuurslid',
     naam: 'Bestuurslid',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', opleidingsplan: 'B', evaluaties: 'B', financieel: 'BE', wedstrijden: 'B', communicatie: 'BA' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'B', opleidingsplan: 'B', evaluaties: 'B', financieel: 'BE', wedstrijden: 'B', formulieren: 'BA', communicatie: 'BA' },
   },
   {
     code: 'tvjo',
     naam: 'TVJO',
-    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', formulieren: 'BAW', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE', rekrutering: 'BAWVGE', video: 'BAWVE', communicatie: 'BAWV' },
+    rechten: { dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE', rekrutering: 'BAWVGE', video: 'BAWVE', formulieren: 'BAWVE', communicatie: 'BAWV' },
   },
   {
     code: 'sportief_coordinator',
     naam: 'Sportief coordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV', performance: 'BAW', scouting: 'BAWVG', rekrutering: 'BAWVG', video: 'BAWV', communicatie: 'BAWV' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BAWGP', wedstrijden: 'BAW', iop: 'BAWV', performance: 'BAW', scouting: 'BAWVG', rekrutering: 'BAWVG', video: 'BAWV', formulieren: 'BAWVE', communicatie: 'BAWV' },
   },
   {
     code: 'jeugdcoordinator',
     naam: 'Jeugdcoordinator',
-    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW', performance: 'B', rekrutering: 'BAW', video: 'B', communicatie: 'BAWV' },
+    rechten: { dashboard: 'B', spelers: 'BAW', planning: 'BAWV', training: 'BAWG', opleidingsplan: 'BAWG', evaluaties: 'BW', wedstrijden: 'BAW', iop: 'BAW', performance: 'B', rekrutering: 'BAW', video: 'B', formulieren: 'BAWV', communicatie: 'BAWV' },
   },
   {
     code: 'hoofdtrainer',
     naam: 'Hoofdtrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW', wedstrijden: 'BAW', iop: 'BAW', performance: 'BAW', video: 'BAWV', communicatie: 'BAWV' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'BAW', wedstrijden: 'BAW', iop: 'BAW', performance: 'BAW', video: 'BAWV', formulieren: 'B', communicatie: 'BAWV' },
   },
   {
     code: 'assistent_trainer',
     naam: 'Assistent-trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'BAW', iop: 'B', performance: 'BA', video: 'BAW', communicatie: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BA', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'BAW', iop: 'B', performance: 'BA', video: 'BAW', formulieren: 'B', communicatie: 'B' },
   },
   {
     code: 'keeperstrainer',
     naam: 'Keeperstrainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'B', iop: 'BA', performance: 'B', video: 'BAW', communicatie: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', wedstrijden: 'B', iop: 'BA', performance: 'B', video: 'BAW', formulieren: 'B', communicatie: 'B' },
   },
   {
     code: 'fysieke_trainer',
     naam: 'Fysieke trainer',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW', wedstrijden: 'B', iop: 'BA', video: 'B', communicatie: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', training: 'BAW', opleidingsplan: 'B', evaluaties: 'A', performance: 'BAW', wedstrijden: 'B', iop: 'BA', video: 'B', formulieren: 'B', communicatie: 'B' },
   },
-  { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW', communicatie: 'B' } }, // scout: enkel de eigen dossiers
+  { code: 'scout', naam: 'Scout', rechten: { dashboard: 'B', planning: 'B', scouting: 'BAW', formulieren: 'B', communicatie: 'B' } }, // scout: enkel de eigen dossiers
   {
     code: 'medisch',
     naam: 'Medische medewerker',
-    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B', performance: 'B', communicatie: 'B' },
+    rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B', performance: 'B', formulieren: 'B', communicatie: 'B' },
   },
-  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'BAW', communicatie: 'B' } },
+  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'BAW', formulieren: 'B', communicatie: 'B' } },
   { code: 'speler', naam: 'Speler', rechten: { dashboard: 'B' } },
   { code: 'ouder', naam: 'Ouder', rechten: { dashboard: 'B' } },
-  { code: 'vrijwilliger', naam: 'Vrijwilliger', rechten: { dashboard: 'B', planning: 'B', communicatie: 'B' } },
+  { code: 'vrijwilliger', naam: 'Vrijwilliger', rechten: { dashboard: 'B', planning: 'B', formulieren: 'B', communicatie: 'B' } },
   { code: 'externe_partner', naam: 'Externe partner', rechten: { planning: 'B' } },
 ]
 

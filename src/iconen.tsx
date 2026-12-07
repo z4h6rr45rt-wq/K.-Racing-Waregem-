@@ -12,6 +12,7 @@ const PADEN = {
   rekrutering: 'M3 7h4l3-3h4l3 3h4M5 7v12h14V7M9 13h6M12 10v6',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
   communicatie: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  formulieren: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   leerlijn: 'M4 19h16M6 15l4-4 3 3 5-6',
   spelers: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 21v-2a4 4 0 0 0-3-3.9M4 21v-2a4 4 0 0 1 3-3.9',
   medisch: 'M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11zM9 11h6M12 8v6',
@@ -61,5 +62,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   rekrutering: 'rekrutering',
   video: 'video',
   communicatie: 'communicatie',
+  formulieren: 'formulieren',
   medisch: 'medisch',
 }

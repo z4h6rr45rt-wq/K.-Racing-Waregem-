@@ -104,3 +104,8 @@ E102;Medische en sportieve gegevens optioneel in een eigen SharePoint-site;vraag
 E103;Content-Security-Policy: enkel verbinding met Microsoft-aanmelding, Graph en SharePoint van de club;vraag club (GDPR);Beveiliging;1;getest;e2e beveiliging
 E104;Automatisch afmelden na 30 minuten zonder gebruik (instelbaar);vraag club (GDPR);Beveiliging;1;getest;inactiviteit.test.ts, e2e beveiliging
 E105;GDPR-checklist M365: eigen sites, geen externe deling, toewijzing vereist, MFA, geen sync, Sites.Selected;vraag club (GDPR);Beveiliging;1;gepland;README
+E106;Formulierenbouwer met sjablonen en 8 vraagsoorten, concept tot openzetten;blauwdruk (module 16);Formulieren;3;getest;formulieren.test.ts, e2e formulieren
+E107;Enquêtes voor een doelgroep met einddatum, respons en herinnering via Outlook;voorstel (enkel staf);Formulieren;3;getest;formulieren.test.ts, e2e formulieren
+E108;Doorlopende formulieren met opvolging van inzendingen (nieuw, in behandeling, afgehandeld);voorstel;Formulieren;3;getest;e2e formulieren
+E109;Resultaten per vraag en export naar CSV (beveiligd tegen formules);voorstel;Formulieren;3;getest;formulieren.test.ts, e2e formulieren
+E110;Bewaartermijn antwoorden (24 maanden na sluiten) bevestigen in de DPIA;GDPR;Formulieren;3;gepland;

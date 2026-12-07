@@ -310,6 +310,20 @@ export const LIJSTEN = {
     kolommen: { ActiviteitId: 'tekst', TeamId: 'tekst', Datum: 'tekst', Url: 'tekst', Aftrap: 'getal', TweedeHelft: 'getal', Momenten: 'lang', Door: 'tekst' },
     later: true,
   },
+  formulieren: {
+    naam: 'RO_Formulieren',
+    site: 'hoofd',
+    omschrijving: 'Formulieren en enquêtes voor de staf (Title = titel; Soort enquete|formulier; Vragen en Doelgroep = JSON; Status concept|open|gesloten)',
+    kolommen: { Uitleg: 'lang', Soort: 'tekst', Vragen: 'lang', Doelgroep: 'lang', Status: 'tekst', Tot: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  inzendingen: {
+    naam: 'RO_Inzendingen',
+    site: 'hoofd',
+    omschrijving: 'Ingevulde formulieren (Title = e-mail; Antwoorden = JSON per vraag-id; Status nieuw|in behandeling|afgehandeld)',
+    kolommen: { FormulierId: 'tekst', Email: 'tekst', Ingediend: 'tekst', Antwoorden: 'lang', Status: 'tekst', Notitie: 'lang' },
+    later: true,
+  },
   mededelingen: {
     naam: 'RO_Mededelingen',
     site: 'hoofd',

@@ -1,4 +1,5 @@
 import type { Item } from './schema'
+import { vanSjabloon, SJABLONEN } from './formulieren'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import { plusDagen, weekStart } from './planning'
 import { standaardFormulieren } from './evaluaties'
@@ -27,7 +28,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -499,6 +500,11 @@ export function demoStartgegevens(): Record<string, Item[]> {
         Waarden: JSON.stringify(Object.fromEntries(u12aSpelers.filter((_, i) => i !== 1).map((p, i) => [p, w === 0 && i === 4 ? 9 : 4 + ((i + d + w + 10) % 3)]))),
       }))
     }
+  // Vandaag nog een selectietornooi voor die ene speler: zo is de sprong elke dag van de week zichtbaar, ook op maandag
+  belasting.push(nieuw({
+    Title: 'Provinciaal selectietornooi (fictief)', TeamId: teamId('U12 A'), Datum: vandaagIso, Duur: 240, ActiviteitId: '', Door: 'trainer.u12a@racone.test',
+    Waarden: JSON.stringify({ [u12aSpelers.filter((_, i) => i !== 1)[4]]: 9 }),
+  }))
 
   // Scouting (fictief): externe spelers van fictieve clubs, opdrachten en verslagen
   const SCOUT = 'scout@racone.test'
@@ -617,7 +623,30 @@ export function demoStartgegevens(): Record<string, Item[]> {
     nieuw({ Title: 'trainer.u12a@racone.test', MededelingId: mededelingen[0].id, Email: 'trainer.u12a@racone.test', Versie: 1, Op: plusDagen(vandaagIso, -9) }),
   ]
 
+  // Formulieren en enquêtes (fictief): een open bevraging van de trainers, een doorlopende incidentmelding en een gesloten enquête
+  const sjabloon = (titel: string) => vanSjabloon(SJABLONEN.find((x) => x.titel === titel)!)
+  const bevraging = sjabloon('Bevraging trainers (seizoenshelft)')
+  const incident = sjabloon('Incidentmelding')
+  const beschikbaar = sjabloon('Beschikbaarheid staf')
+  const formulier = (b: ReturnType<typeof sjabloon>, v: Record<string, unknown>) =>
+    nieuw({ Title: b.titel, Uitleg: b.uitleg, Soort: b.soort, Vragen: JSON.stringify(b.vragen), Doelgroep: doel({}), Tot: '', ...v })
+  const formulieren = [
+    formulier(bevraging, { Status: 'open', Door: TVJO, Tot: plusDagen(vandaagIso, 10), Doelgroep: doel({ rollen: ['hoofdtrainer', 'assistent_trainer', 'keeperstrainer'] }) }),
+    formulier(incident, { Status: 'open', Door: 'clubadmin@racone.test' }),
+    formulier({ ...beschikbaar, titel: 'Beschikbaarheid jeugdtornooi (fictief)' }, { Status: 'gesloten', Door: TVJO, Tot: plusDagen(vandaagIso, -5) }),
+  ]
+  const inzending = (f: Item, email: string, dagen: number, antwoorden: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    nieuw({ Title: email, FormulierId: f.id, Email: email, Ingediend: `${plusDagen(vandaagIso, dagen)}T19:30:00.000Z`, Antwoorden: JSON.stringify(antwoorden), Status: 'nieuw', ...extra })
+  const inzendingen = [
+    inzending(formulieren[0], 'assistent.u12a@racone.test', -1, { v1: '4', v2: '3', v3: ['opbouw', 'omgaan met ouders'], v4: 'Meer ballen per groep (fictief antwoord).' }),
+    inzending(formulieren[1], 'afgevaardigde.u12a@racone.test', -2, { v1: plusDagen(vandaagIso, -2), v2: 'schade', v3: 'Terrein 2', v4: 'Net aan het doel bij terrein 2 is gescheurd (fictief).' }),
+    inzending(formulieren[2], 'trainer.u12a@racone.test', -12, { v1: 'ja', v2: 'voormiddag' }),
+    inzending(formulieren[2], 'assistent.u12a@racone.test', -11, { v1: 'nee', v3: 'Familiefeest (fictief).' }),
+  ]
+
   return {
+    formulieren,
+    inzendingen,
     mededelingen,
     gelezen,
     video,
