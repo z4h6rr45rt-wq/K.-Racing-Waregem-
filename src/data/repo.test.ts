@@ -12,7 +12,7 @@ describe('Repo', () => {
     const repo = new Repo(store, 'eerste@club.be')
     await repo.inrichten({ voornaam: 'Eerste', achternaam: 'Beheerder', email: 'eerste@club.be' }, () => {})
     expect(await store.ontbrekend()).toEqual([])
-    expect((await store.alle('rollen')).length).toBe(17)
+    expect((await store.alle('rollen')).length).toBe(18)
     expect((await store.alle('seizoenen'))[0].Status).toBe('actief')
     const [p] = (await store.alle('personen')).map(map.persoon)
     const [t] = (await store.alle('gebruikerRollen')).map(map.gebruikerRol)

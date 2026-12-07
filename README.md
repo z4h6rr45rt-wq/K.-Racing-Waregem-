@@ -11,7 +11,7 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 | Onderdeel | Stand |
 | --- | --- |
 | Aanmelden met Microsoft 365 (enkel eigen club-tenant), MFA via Microsoft | klaar; nog niet getest met de echte tenant |
-| Rollen met scope team/leeftijd/seizoen, 17 standaardrollen, rechtenmatrix aanpasbaar | klaar, getest |
+| Rollen met scope team/leeftijd/seizoen, 18 standaardrollen, rechtenmatrix aanpasbaar | klaar, getest |
 | Administration Center: gebruikers, rollen en rechten, seizoenen en teams, modules, import, auditlog | klaar, getest (demo) |
 | Spelersbeheer: lijst per team, dossier, teamhistoriek, beschikbaarheid | klaar, getest (demo) |
 | **Medische opvolging** in een aparte, afgeschermde map: revalidatie in fasen (terugkeer naar spel), beperking voor de trainer zonder diagnose, verloop, documentlinks en cijfers voor preventie; trainers zien enkel beschikbaarheid en beperking | klaar, getest (demo) |
@@ -434,6 +434,37 @@ De opvolging van de trainers: hun diploma's, hun bijscholing en trainingsbezoeke
 - **Opslag**: de lijsten `RO_TrainerKeuzes`, `RO_TrainerDiplomas`, `RO_TrainerBijscholingen` en `RO_Trainingsbezoeken` staan op de sportieve site.
 - **Bewaartermijn**: voorstel is tot 2 jaar nadat de trainer de club verlaat. Dit moet nog bevestigd worden in de DPIA.
 - Feedback gaat over de training en de trainer, niet over spelers. Gezondheidsgegevens horen er niet in.
+
+## Infrastructuur en materiaal (fase 6)
+
+Vier onderdelen, elk met een eigen tabblad.
+
+- **Materiaal**: de lijst van het clubmateriaal met categorie, waar het ligt, het aantal en een minimum.
+  - Je ziet per stuk hoeveel er uitgeleend is en hoeveel er nog beschikbaar is. Als er minder dan het minimum beschikbaar is, krijg je een signaal.
+  - De materiaalverantwoordelijke leent materiaal uit aan een team of aan iemand anders (bv. een kamp) en registreert de teruggave.
+  - Wat niet terugkomt, telt als stuk of verloren en gaat van het totaal af.
+  - Trainers zien de lijst en wat hun team in bruikleen heeft.
+- **Defecten**: iedereen met recht A meldt wat stuk is aan een terrein, een kleedkamer, de verlichting, het gebouw of het materiaal.
+  - Een melding kan *dringend* zijn: gevaarlijk, of de training kan niet doorgaan.
+  - De melder past de eigen melding aan of trekt ze in zolang ze open is.
+  - De beheerder zet de melding op *in behandeling* of *opgelost*. Bij *opgelost* schrijf je verplicht wat er gedaan is.
+  - Iedereen ziet de meldingen, zo wordt hetzelfde niet twee keer gemeld.
+- **Aanvragen**: een trainer vraagt materiaal uit de lijst of iets nieuws aan, met aantal, team, reden en de datum waartegen het nodig is.
+  - De beheerder keurt de aanvraag goed, weigert ze met een reden, of zet ze op *geleverd*.
+  - Gaat het om bestaand materiaal voor een team en is er genoeg, dan wordt het bij levering meteen als uitlening aan dat team geregistreerd.
+  - Een trainer ziet enkel de eigen aanvragen en kan ze intrekken zolang ze niet behandeld zijn.
+- **Onderhoud en controles**: terugkerende taken (om de zoveel dagen, weken of maanden) met een verantwoordelijke.
+  - De status is *te laat*, *binnenkort* (binnen 14 dagen) of *gepland*.
+  - Na *Uitgevoerd* schuift de volgende datum op en komt de uitvoering in de historiek.
+  - De verantwoordelijke en de beheerder registreren de uitvoering.
+- **Rollen en rechten**:
+  - Een nieuwe standaardrol **Materiaalverantwoordelijke** beheert alles. De clubadministratie heeft dezelfde rechten.
+  - Trainers, coördinatoren, TVJO, bestuur, medisch team, teamafgevaardigden en vrijwilligers mogen melden en aanvragen.
+  - Bij een bestaande installatie wordt de rol aangemaakt wanneer je de module inschakelt in Administration Center → Modules.
+- **Startscherm**: de beheerder ziet er dringende en open defecten, aanvragen, controles die te laat zijn en materiaal onder het minimum.
+- **Opslag**: de lijsten `RO_Materiaal`, `RO_MateriaalUitleningen`, `RO_Defecten`, `RO_MateriaalAanvragen` en `RO_Onderhoud` staan op de hoofdsite.
+- **Privacy**: er staan geen gegevens van spelers in. Bij een defect waarbij iemand gewond raakte, verwijst de app naar het medisch team.
+- In de demo meld je aan als *Mo Materiaal*.
 
 ## Aanpassen en verwijderen
 

@@ -1,5 +1,5 @@
 import { useSessie } from '../../sessie'
-import { ROLLEN, VASTE_MODULES } from '../../data/startgegevens'
+import { ROLLEN, VASTE_MODULES, rechtenNaarTekst } from '../../data/startgegevens'
 import { Badge, Kaart, Knop, Melding, Vereist, useActie } from '../../ui'
 
 export function Modules() {
@@ -22,8 +22,20 @@ export function Modules() {
           await s.repo.wijzig('rollen', rol.id, { Rechten: rechten })
           aangevuld++
         }
+      // Standaardrollen die bij deze module horen en nog niet bestaan (bv. Materiaalverantwoordelijke) aanmaken
+      const nieuweRollen: string[] = []
+      if (!actief && code)
+        for (const r of ROLLEN) {
+          if (!r.rechten[code] || s.rollen.some((x) => x.code === r.code)) continue
+          await s.repo.maak('rollen', { Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: false, Systeem: true })
+          nieuweRollen.push(r.naam)
+        }
       s.herlaad()
-      return `${naam} ${actief ? 'uitgeschakeld' : 'ingeschakeld'}.` + (aangevuld ? ` Standaardrechten gezet voor ${aangevuld} rol(len); aanpasbaar in Rollen en rechten.` : '')
+      return (
+        `${naam} ${actief ? 'uitgeschakeld' : 'ingeschakeld'}.` +
+        (aangevuld ? ` Standaardrechten gezet voor ${aangevuld} rol(len); aanpasbaar in Rollen en rechten.` : '') +
+        (nieuweRollen.length ? ` Nieuwe rol: ${nieuweRollen.join(', ')}.` : '')
+      )
     })
   }
 

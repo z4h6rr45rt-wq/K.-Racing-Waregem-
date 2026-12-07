@@ -18,6 +18,7 @@ export const DEMO_GEBRUIKERS = [
   { email: 'medisch@racone.test', voornaam: 'Ann', achternaam: 'Kine', rol: 'medisch', team: null },
   { email: 'afgevaardigde.u12a@racone.test', voornaam: 'Piet', achternaam: 'Afgevaardigde', rol: 'teamafgevaardigde', team: 'U12 A' },
   { email: 'scout@racone.test', voornaam: 'Bart', achternaam: 'Scout', rol: 'scout', team: null },
+  { email: 'materiaal@racone.test', voornaam: 'Mo', achternaam: 'Materiaal', rol: 'materiaalverantwoordelijke', team: null },
 ] as const
 
 const VOORNAMEN = ['Arne', 'Bram', 'Cas', 'Daan', 'Elias', 'Finn', 'Gust', 'Hugo', 'Ibe', 'Jules', 'Kobe', 'Lars', 'Mats', 'Noah', 'Otis', 'Pim', 'Rune', 'Siebe', 'Thibo', 'Vic', 'Warre', 'Xander', 'Yorben', 'Zeno']
@@ -29,7 +30,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -645,6 +646,41 @@ export function demoStartgegevens(): Record<string, Item[]> {
     inzending(formulieren[2], 'assistent.u12a@racone.test', -11, { v1: 'nee', v3: 'Familiefeest (fictief).' }),
   ]
 
+  // Infrastructuur en materiaal (fictief)
+  const MO = 'materiaal@racone.test'
+  const mat = (naam: string, categorie: string, aantal: number, minimum: number, locatie: string) => nieuw({ Title: naam, Categorie: categorie, Aantal: aantal, Minimum: minimum, Locatie: locatie, Notitie: '' })
+  const materiaal = [
+    mat('Ballen maat 4', 'ballen', 40, 15, 'Materiaalkot 1'),
+    mat('Ballen maat 5', 'ballen', 30, 10, 'Materiaalkot 1'),
+    mat('Hesjes geel', 'hesjes', 24, 0, 'Materiaalkot 2'),
+    mat('Kleine doeltjes', 'doelen', 8, 4, 'Terrein 3'),
+    mat('Kegels (set van 20)', 'kegels en markeerders', 6, 2, 'Materiaalkot 2'),
+    mat('EHBO-koffer', 'EHBO', 4, 3, 'Kantine'),
+  ]
+  const u12b = teams.find((t) => t.Title === 'U12 B')!.id
+  const materiaalUitleningen = [
+    nieuw({ Title: 'Ballen maat 4', MateriaalId: materiaal[0].id, TeamId: u12a, Aan: '', Aantal: 15, Van: plusDagen(vandaagIso, -90), TerugOp: '', Terug: 0, Notitie: 'seizoensmateriaal', Door: MO }),
+    nieuw({ Title: 'Ballen maat 4', MateriaalId: materiaal[0].id, TeamId: u12b, Aan: '', Aantal: 12, Van: plusDagen(vandaagIso, -90), TerugOp: '', Terug: 0, Notitie: 'seizoensmateriaal', Door: MO }),
+    nieuw({ Title: 'EHBO-koffer', MateriaalId: materiaal[5].id, TeamId: u12a, Aan: '', Aantal: 1, Van: plusDagen(vandaagIso, -90), TerugOp: '', Terug: 0, Notitie: '', Door: MO }),
+    nieuw({ Title: 'Hesjes geel', MateriaalId: materiaal[2].id, TeamId: '', Aan: 'Herfstkamp (fictief)', Aantal: 12, Van: plusDagen(vandaagIso, -40), TerugOp: plusDagen(vandaagIso, -35), Terug: 12, Notitie: '', Door: MO }),
+  ]
+  const defecten = [
+    nieuw({ Title: 'Lamp van mast 3 brandt niet', Plaats: 'verlichting', Locatie: 'Terrein 1', Omschrijving: 'Een kwart van het veld blijft donker (fictief).', Dringend: true, Status: 'open', Melder: 'trainer.u12a@racone.test', Gemeld: plusDagen(vandaagIso, -2), Opgelost: '', Oplossing: '' }),
+    nieuw({ Title: 'Douchekop lekt', Plaats: 'kleedkamer', Locatie: 'Kleedkamer 4', Omschrijving: '', Dringend: false, Status: 'in behandeling', Melder: 'afgevaardigde.u12a@racone.test', Gemeld: plusDagen(vandaagIso, -9), Opgelost: '', Oplossing: '' }),
+    nieuw({ Title: 'Net klein doeltje gescheurd', Plaats: 'materiaal', Locatie: 'Kleine doeltjes', Omschrijving: '', Dringend: false, Status: 'opgelost', Melder: 'assistent.u12a@racone.test', Gemeld: plusDagen(vandaagIso, -30), Opgelost: plusDagen(vandaagIso, -25), Oplossing: 'Nieuw net gespannen (fictief).' }),
+  ]
+  const materiaalAanvragen = [
+    nieuw({ Title: 'Kegels (set van 20)', MateriaalId: materiaal[4].id, Aantal: 1, TeamId: u12a, Reden: 'Extra set voor de afwerkingsoefeningen (fictief).', Tegen: plusDagen(vandaagIso, 10), Status: 'aangevraagd', Aanvrager: 'trainer.u12a@racone.test', Datum: plusDagen(vandaagIso, -1), Antwoord: '' }),
+    nieuw({ Title: 'Agility-ladders', MateriaalId: '', Aantal: 2, TeamId: u12a, Reden: '', Tegen: '', Status: 'goedgekeurd', Aanvrager: 'assistent.u12a@racone.test', Datum: plusDagen(vandaagIso, -14), Antwoord: 'Besteld (fictief).' }),
+  ]
+  const ond = (titel: string, locatie: string, om: number, eenheid: string, volgende: string, notitie = '') =>
+    nieuw({ Title: titel, Locatie: locatie, Om: om, Eenheid: eenheid, Volgende: volgende, Verantwoordelijke: MO, Notitie: notitie, Historiek: JSON.stringify([{ datum: plusDagen(volgende, -30), door: MO, opmerking: '' }]) })
+  const onderhoud = [
+    ond('AED controleren', 'Kantine', 1, 'maanden', plusDagen(vandaagIso, -3), 'Lampje groen, elektroden niet vervallen'),
+    ond('Doelen en verankering nakijken', 'Alle terreinen', 3, 'maanden', plusDagen(vandaagIso, 9)),
+    ond('Brandblussers keuren', 'Gebouw', 12, 'maanden', plusDagen(vandaagIso, 120), 'Door een erkende firma'),
+  ]
+
   // Trainersontwikkeling (fictief): voorbeeldlijsten, diploma's, bijscholing en twee bezoeken
   const KRIS = 'trainer.u12a@racone.test'
   const JOKE = 'assistent.u12a@racone.test'
@@ -758,6 +794,11 @@ export function demoStartgegevens(): Record<string, Item[]> {
   ]
 
   return {
+    materiaal,
+    materiaalUitleningen,
+    defecten,
+    materiaalAanvragen,
+    onderhoud,
     trainerKeuzes,
     trainerDiplomas,
     trainerBijscholingen,

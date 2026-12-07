@@ -120,3 +120,8 @@ E118;Trainersontwikkeling: diploma's per trainer met geldigheid uit een lijst di
 E119;Bijscholing per trainer met uren per seizoen, ook door de trainer zelf in te vullen;gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
 E120;Trainingsbezoeken met feedback per aandachtspunt, concept tot het gedeeld wordt, reactie van de trainer en melding op het startscherm;gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
 E121;Dossier en feedback enkel zichtbaar voor de trainer zelf en voor TVJO en coordinatoren (recht W);gebruiker;Trainersontwikkeling;6;getest;trainers.test.ts, e2e trainersontwikkeling
+E122;Materiaalbeheer met aantallen, plaats, minimum, uitleningen aan teams en teruggave waarbij wat ontbreekt van het totaal gaat;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
+E123;Defecten melden aan terrein, kleedkamer, verlichting, gebouw of materiaal met opvolging open, in behandeling, opgelost;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
+E124;Materiaal aanvragen met goedkeuren, weigeren met reden en levering als uitlening aan het team;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
+E125;Terugkerend onderhoud en controles met verantwoordelijke, status te laat of binnenkort en historiek;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
+E126;Nieuwe standaardrol Materiaalverantwoordelijke, ook aangemaakt bij het inschakelen van de module in een bestaande installatie;gebruiker;Infrastructuur en materiaal;6;getest;repo.test.ts, e2e infrastructuur
