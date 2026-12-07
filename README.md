@@ -466,6 +466,29 @@ Vier onderdelen, elk met een eigen tabblad.
 - **Privacy**: er staan geen gegevens van spelers in. Bij een defect waarbij iemand gewond raakte, verwijst de app naar het medisch team.
 - In de demo meld je aan als *Mo Materiaal*.
 
+## Rapportage (fase 6)
+
+Cijfers uit wat al in de app staat: de planning, de aanwezigheden, de wedstrijdfiches, de teamsamenstelling en de evaluaties. Er komen geen nieuwe gegevens bij.
+
+- **Periode**: dit seizoen, de laatste 4 of 8 weken, of zelf te kiezen. Er telt enkel mee wat al voorbij is. De gekozen periode staat in de link, zodat het teamrapport dezelfde periode toont.
+- **Clubdashboard**:
+  - Bovenaan staan tegels met het aantal spelers, trainingen (en hoeveel daarvan met aanwezigheden), de gemiddelde aanwezigheid, de wedstrijden (gewonnen, gelijk, verloren en zonder fiche) en de evaluaties die nog open staan.
+  - Daaronder staat een tabel per team met dezelfde cijfers, plus het doelsaldo en de spreiding van de speeltijd: de laagste en de hoogste speeltijd van een geselecteerde speler.
+  - Er staan geen namen van spelers in het clubdashboard.
+- **Aanwezigheid en speelminuten per speler**:
+  - Per speler van een team: aanwezig, afwezig, verontschuldigd en geblesseerd, het percentage aanwezigheid, de wedstrijden, het aantal keer in de basis, de minuten, de speeltijd in % van de mogelijke minuten, doelpunten en assists.
+  - Je kan sorteren op naam, aanwezigheid, speeltijd of minuten.
+- **Rekenregels**:
+  - **Aanwezigheid** = aanwezig gedeeld door (aanwezig + afwezig + verontschuldigd). Een blessure telt niet mee, zoals in trainingsmanagement.
+  - **Speeltijd** = gespeelde minuten gedeeld door de minuten van de wedstrijden waarvoor de speler geselecteerd was.
+  - Enkel trainingen met ingevulde aanwezigheden en wedstrijden met een ingevulde fiche tellen mee. Hoeveel er ontbreken, staat erbij.
+- **Wie ziet wat**:
+  - De TVJO, de coördinatoren, de clubadministratie en het bestuur zien alle teams.
+  - Een trainer ziet enkel de eigen teams.
+  - Cijfers per speler zie je enkel voor een team waarvoor je ook de spelers mag zien.
+  - Exporteren naar CSV (Excel, puntkomma) kan met recht E, zowel per team als per speler.
+- **Demo**: 2 tot 6 weken terug staan fictieve trainingen met aanwezigheden en gespeelde wedstrijden met een fiche. Bij U17 A ontbreken er een paar, om dat signaal te tonen.
+
 ## Aanpassen en verwijderen
 
 Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen vraagt altijd een bevestiging en komt in het auditlog.

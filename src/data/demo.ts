@@ -6,6 +6,7 @@ import { plusDagen, weekStart } from './planning'
 import { standaardFormulieren } from './evaluaties'
 import { standaardTests } from './performance'
 import { standaardStappen } from './rekrutering'
+import { spelersOpVeld, standaardDuur } from './wedstrijden'
 
 // FICTIEVE gegevens voor de demomodus (bewaard in de browser).
 
@@ -30,7 +31,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur', 'rapportage'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -350,6 +351,56 @@ export function demoStartgegevens(): Record<string, Item[]> {
       Statussen: JSON.stringify(Object.fromEntries(u12aSpelers.map((p, i) => [p, i === 1 ? 'geblesseerd' : i === 5 ? 'verontschuldigd' : i === 8 ? 'afwezig' : 'aanwezig']))),
     }),
   ]
+
+  // Historiek voor de rapportage (fictief): 2 tot 6 weken geleden trainingen met aanwezigheden en gespeelde wedstrijden met fiche
+  const toeval = (n: number) => {
+    const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453
+    return x - Math.floor(x)
+  }
+  let zaad = 1
+  teamDefs.forEach(([cat, team], ti) => {
+    const tId = teamId(team)
+    const spelers = spelerTeams.filter((st) => st.TeamId === tId).map((st) => String(st.PersoonId))
+    const dagen = trainingen.find((t) => t[0] === team)!
+    for (let w = 2; w <= 6; w++) {
+      for (const d of dagen[1]) {
+        const tr = nieuw({ Title: `Training ${team}`, Soort: 'training', Datum: plusDagen(maandag, -7 * w + d), Start: dagen[2], Einde: dagen[3], TeamIds: tId, Locatie: dagen[4], Status: 'gepland', ReeksId: '', Door: door })
+        activiteiten.push(tr)
+        // een team vult niet elke keer de aanwezigheden in
+        if (ti === 6 && w % 2 === 0) continue
+        aanwezigheden.push(nieuw({
+          Title: 'Aanwezigheden', ActiviteitId: tr.id,
+          Statussen: JSON.stringify(Object.fromEntries(spelers.map((p, i) => {
+            const r = toeval(zaad++ + i * 7)
+            const kans = 0.06 + (i % 4) * 0.04 + ti * 0.01
+            return [p, r < kans ? 'afwezig' : r < kans + 0.05 ? 'verontschuldigd' : r < kans + 0.08 ? 'geblesseerd' : 'aanwezig']
+          }))),
+        }))
+      }
+      const thuis = (ti + w) % 2 === 0
+      const tegen = tegenstanders[(ti + w) % 4]
+      const wed = nieuw({
+        Title: thuis ? `${team} - ${tegen}` : `${tegen} - ${team}`, Soort: 'wedstrijd', Datum: plusDagen(maandag, -7 * w + 5), Start: `${String(9 + ti).padStart(2, '0')}:00`,
+        Einde: `${String(10 + ti).padStart(2, '0')}:30`, TeamIds: tId, Locatie: thuis ? 'Terrein 1 (kunstgras)' : `Bij ${tegen}`, Tegenstander: tegen, ThuisUit: thuis ? 'thuis' : 'uit', Status: 'gepland', Door: door,
+      })
+      activiteiten.push(wed)
+      if (team === 'U12 A' || (ti === 6 && w === 3)) continue // U12 A: enkel de fiche van vorige week; U17 A: een fiche niet ingevuld
+      const opVeld = spelersOpVeld(cat)
+      const duur = standaardDuur(cat)
+      const selectie = spelers.filter((_, i) => (i + w) % 12 !== 0).slice(0, opVeld + 4)
+      const basis = selectie.slice((w * 3) % 4, ((w * 3) % 4) + opVeld)
+      const bank = selectie.filter((p) => !basis.includes(p))
+      const wissels = bank.map((inId, i) => ({ minuut: Math.round(duur / 2) + i * 5, soort: 'wissel', persoonId: basis[basis.length - 1 - i], inId }))
+      const voor = Math.floor(toeval(zaad++) * 4)
+      const tegenScore = Math.floor(toeval(zaad++ * 31) * 4)
+      wedstrijdfiches.push(nieuw({
+        Title: wed.Title, ActiviteitId: wed.id, Selectie: JSON.stringify(selectie), Afwezig: '{}', Formatie: '',
+        Opstelling: JSON.stringify(Object.fromEntries(basis.map((p, i) => [String(i + 1), p]))),
+        Gebeurtenissen: JSON.stringify([...wissels, ...Array.from({ length: voor }, (_, i) => ({ minuut: 10 + i * 15, soort: 'doelpunt', persoonId: selectie[(i + w) % selectie.length] }))]),
+        ScoreVoor: voor, ScoreTegen: tegenScore, Duur: duur,
+      }))
+    }
+  })
 
   // Fictieve leerlijnen: "U8a U10i U13b" = aanleren vanaf U8, inoefenen vanaf U10, beheersen vanaf U13 (tot U19)
   const CODES = STANDAARD_LEEFTIJDEN.map((l) => l.code).filter((c) => Number(c.slice(1)) <= 19)

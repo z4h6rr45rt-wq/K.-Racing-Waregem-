@@ -141,10 +141,10 @@ try {
   ok('rechtenmatrix opgeslagen')
 
   await page.getByRole('link', { name: 'Modules' }).click()
-  await page.getByRole('row', { name: /Rapportage en BI/ }).getByRole('button', { name: 'Inschakelen' }).click()
-  await page.getByText('Rapportage en BI ingeschakeld').waitFor()
-  await page.getByRole('row', { name: /Rapportage en BI/ }).getByRole('button', { name: 'Uitschakelen' }).click()
-  await page.getByText('Rapportage en BI uitgeschakeld').waitFor()
+  await page.getByRole('row', { name: /Financieel/ }).getByRole('button', { name: 'Inschakelen' }).click()
+  await page.getByText('Financieel ingeschakeld').waitFor()
+  await page.getByRole('row', { name: /Financieel/ }).getByRole('button', { name: 'Uitschakelen' }).click()
+  await page.getByText('Financieel uitgeschakeld').waitFor()
   ok('module in- en uitgeschakeld')
   // Rol zonder rechten voor een module krijgt de standaardrechten bij het inschakelen
   await page.getByRole('link', { name: 'Rollen en rechten' }).click()
@@ -1417,6 +1417,54 @@ try {
 
   await alsDemo('Bart Scout')
   check(!(await nav('Infrastructuur en materiaal').count()), 'scout ziet infrastructuur niet')
+
+  console.log('Rapportage')
+  await alsDemo('Tom Opleiding')
+  await nav('Rapportage en BI').click()
+  const teamsTabel = page.getByRole('table', { name: 'Teams' })
+  await teamsTabel.getByRole('link', { name: 'U14 A' }).waitFor()
+  check((await teamsTabel.locator('tbody tr').count()) === 7, 'TVJO ziet de cijfers van alle 7 teams')
+  {
+    const u17 = teamsTabel.getByRole('row', { name: /U17 A/ })
+    check((await u17.getByText(/zonder aanwezigheden/).count()) === 1 && (await u17.getByText(/zonder fiche/).count()) === 1, 'ontbrekende aanwezigheden en fiches zichtbaar per team')
+  }
+  check(/\d+%/.test(await page.getByRole('region', { name: 'Aanwezigheid' }).innerText()), 'gemiddelde aanwezigheid van de club')
+  {
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exporteren (CSV)' }).click()])
+    check(dl.suggestedFilename().startsWith('rapportage-teams-'), 'cijfers per team exporteren')
+  }
+  await page.getByRole('radiogroup', { name: 'Periode' }).getByRole('radio', { name: 'Laatste 4 weken' }).click()
+  await page.waitForURL(/periode=4w/)
+  await teamsTabel.getByRole('link', { name: 'U14 A' }).click()
+  await page.getByRole('heading', { name: 'Aanwezigheid en speelminuten U14 A' }).waitFor()
+  check(page.url().includes('periode=4w') && (await page.getByRole('radiogroup', { name: 'Periode' }).getByRole('radio', { name: 'Laatste 4 weken' }).getAttribute('aria-checked')) === 'true', 'teamrapport neemt de gekozen periode over')
+  const spelersTabel = page.getByRole('table', { name: 'Spelers' })
+  check((await spelersTabel.locator('tbody tr').count()) === 12, 'cijfers voor de 12 spelers van het team')
+  await page.getByLabel('Sorteren op').selectOption('minuten')
+  {
+    const min = await spelersTabel.locator('tbody tr').evaluateAll((r) => r.map((x) => Number(x.children[5].textContent)))
+    check(min.length === 12 && min.every((m, i) => i === 0 || min[i - 1] >= m) && min[0] > 0, 'sorteren op speelminuten')
+  }
+  const u14Link = page.url().split('#')[1].split('?')[0]
+  await page.getByRole('radiogroup', { name: 'Periode' }).getByRole('radio', { name: 'Zelf kiezen' }).click()
+  await page.getByLabel('Van', { exact: true }).fill('2020-01-01')
+  await page.getByLabel('Tot', { exact: true }).fill('2020-01-31')
+  await page.getByRole('region', { name: 'Trainingen' }).getByText('0 met aanwezigheden').waitFor()
+  check(/\n0\n/.test(await page.getByRole('region', { name: 'Trainingen' }).innerText()), 'zelf een periode kiezen')
+
+  await alsDemo('Kris Trainer')
+  await nav('Rapportage en BI').click()
+  await teamsTabel.getByRole('link', { name: 'U12 A' }).waitFor()
+  check((await teamsTabel.locator('tbody tr').count()) === 1, 'trainer ziet enkel de cijfers van zijn eigen team')
+  await teamsTabel.getByRole('link', { name: 'U12 A' }).click()
+  await spelersTabel.locator('tbody tr').first().waitFor()
+  check((await spelersTabel.locator('tbody tr').count()) >= 11, 'trainer ziet aanwezigheid en speelminuten per speler van zijn team')
+  await page.goto(URL + '#' + u14Link)
+  await page.getByText(/u mag de cijfers per speler van dit team niet zien/).waitFor()
+  ok('trainer ziet geen spelerscijfers van een ander team')
+
+  await alsDemo('Bart Scout')
+  check(!(await nav('Rapportage en BI').count()), 'scout ziet de rapportage niet')
 
   console.log('Beveiliging')
   const beleid = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')

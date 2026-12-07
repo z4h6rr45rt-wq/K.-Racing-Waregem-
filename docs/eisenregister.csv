@@ -125,3 +125,6 @@ E123;Defecten melden aan terrein, kleedkamer, verlichting, gebouw of materiaal m
 E124;Materiaal aanvragen met goedkeuren, weigeren met reden en levering als uitlening aan het team;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
 E125;Terugkerend onderhoud en controles met verantwoordelijke, status te laat of binnenkort en historiek;gebruiker;Infrastructuur en materiaal;6;getest;infrastructuur.test.ts, e2e infrastructuur
 E126;Nieuwe standaardrol Materiaalverantwoordelijke, ook aangemaakt bij het inschakelen van de module in een bestaande installatie;gebruiker;Infrastructuur en materiaal;6;getest;repo.test.ts, e2e infrastructuur
+E127;Clubdashboard met per team spelers, trainingen, gemiddelde aanwezigheid, wedstrijden en uitslagen, spreiding speeltijd en open evaluaties over een te kiezen periode;gebruiker;Rapportage en BI;6;getest;rapportage.test.ts, e2e rapportage
+E128;Aanwezigheid en speelminuten per speler van een team met sorteren en export naar CSV;gebruiker;Rapportage en BI;6;getest;rapportage.test.ts, e2e rapportage
+E129;Cijfers per speler enkel voor teams waarvoor de gebruiker de spelers mag zien, clubbreed enkel cijfers per team;gebruiker;Rapportage en BI;6;getest;e2e rapportage

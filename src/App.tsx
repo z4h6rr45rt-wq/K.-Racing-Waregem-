@@ -20,6 +20,7 @@ import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekruteri
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
 import { EvenementDetail, Evenementen, NieuwEvenement } from './paginas/evenementen/Evenementen'
+import { Rapportage, TeamRapport } from './paginas/rapportage/Rapportage'
 import { AanvragenPagina, DefectenPagina, MateriaalPagina, OnderhoudPagina } from './paginas/infrastructuur/Infrastructuur'
 import { BezoekPagina, TrainerDossierPagina, TrainerKeuzes, Trainersontwikkeling } from './paginas/trainers/Trainers'
 import { TekeningDetail, Tekentool } from './paginas/tekentool/Tekentool'
@@ -57,6 +58,7 @@ export function App() {
     evenementen: { naar: '/evenementen', ok: s.heeftErgens('evenementen') },
     trainersontwikkeling: { naar: '/trainers', ok: s.heeftErgens('trainersontwikkeling') },
     infrastructuur: { naar: '/infrastructuur', ok: s.heeftErgens('infrastructuur') },
+    rapportage: { naar: '/rapportage', ok: s.heeftErgens('rapportage') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -212,6 +214,8 @@ export function App() {
             <Route path="/evenementen" element={<Evenementen />} />
             <Route path="/evenementen/nieuw" element={<NieuwEvenement />} />
             <Route path="/evenementen/:id" element={<EvenementDetail />} />
+            <Route path="/rapportage" element={<Rapportage />} />
+            <Route path="/rapportage/team/:id" element={<TeamRapport />} />
             <Route path="/infrastructuur" element={<MateriaalPagina />} />
             <Route path="/infrastructuur/defecten" element={<DefectenPagina />} />
             <Route path="/infrastructuur/aanvragen" element={<AanvragenPagina />} />
