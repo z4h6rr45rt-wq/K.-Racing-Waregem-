@@ -28,7 +28,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -644,7 +644,54 @@ export function demoStartgegevens(): Record<string, Item[]> {
     inzending(formulieren[2], 'assistent.u12a@racone.test', -11, { v1: 'nee', v3: 'Familiefeest (fictief).' }),
   ]
 
+  // Tekentool (fictief): twee gedeelde tekeningen van de TVJO en een persoonlijke van de trainer van U12 A
+  const tekening = (v: Record<string, unknown>) => nieuw({ Omschrijving: '', Gedeeld: true, Door: TVJO, ...v })
+  const tekeningen = [
+    tekening({
+      Title: 'Hoekschop verdedigen zonaal (fictief)', Soort: 'standaardsituatie', Gewijzigd: `${plusDagen(vandaagIso, -6)}T18:00:00.000Z`,
+      Omschrijving: 'Vier spelers in zone op de lijn van de doelgebiedlijn, één speler aan de eerste paal.\nDe keeper roept wanneer hij komt.',
+      Schets: A('half', [
+        { id: 'z', t: 'zone', x: 36, y: 6, x2: 64, y2: 13, k: 'blauw', l: 'zone' },
+        { id: 'k', t: 'keeper', x: 50, y: 3, l: '1', r: 180 },
+        { id: 'd1', t: 'speler', x: 40, y: 10, k: 'blauw', l: '4' }, { id: 'd2', t: 'speler', x: 46, y: 10, k: 'blauw', l: '5' },
+        { id: 'd3', t: 'speler', x: 52, y: 10, k: 'blauw', l: '3' }, { id: 'd4', t: 'speler', x: 58, y: 10, k: 'blauw', l: '6' },
+        { id: 'd5', t: 'speler', x: 44, y: 4, k: 'blauw', l: '2' },
+        { id: 'a1', t: 'speler', x: 45, y: 17, l: '9' }, { id: 'a2', t: 'speler', x: 55, y: 18, l: '5' }, { id: 'a3', t: 'speler', x: 50, y: 22, l: '8' },
+        { id: 'bal', t: 'bal', x: 14, y: 4 },
+        { id: 'p', t: 'pass', x: 15, y: 5, x2: 49, y2: 9, bx: 2, by: 5 },
+      ]),
+    }),
+    tekening({
+      Title: 'Opbouw van achteruit (fictief)', Soort: 'tactiek', Gewijzigd: `${plusDagen(vandaagIso, -2)}T20:15:00.000Z`,
+      Omschrijving: 'De keeper speelt in op de centrale verdediger die openzakt; de flankverdediger schuift door.',
+      Schets: A('heel', [
+        { id: 'k', t: 'keeper', x: 6, y: 32, l: '1', r: 90 },
+        { id: 'c1', t: 'speler', x: 18, y: 22, l: '4', r: 90 }, { id: 'c2', t: 'speler', x: 18, y: 42, l: '3', r: 90 },
+        { id: 'f1', t: 'speler', x: 28, y: 8, l: '2', r: 90 }, { id: 'f2', t: 'speler', x: 28, y: 56, l: '5', r: 90 },
+        { id: 'm', t: 'speler', x: 32, y: 32, l: '6', r: 90 },
+        { id: 't1', t: 'speler', x: 36, y: 22, k: 'blauw', l: '9', r: 270 }, { id: 't2', t: 'speler', x: 40, y: 44, k: 'blauw', l: '10', r: 270 },
+        { id: 'bal', t: 'bal', x: 8.5, y: 33 },
+        { id: 'p1', t: 'pass', x: 9, y: 32, x2: 15, y2: 15 },
+        { id: 'p2', t: 'pass', x: 16, y: 13, x2: 34, y2: 7, bx: 0, by: -2 },
+      ], [
+        { z: { p1: false, p2: false } },
+        { p: { c1: { x: 14, y: 14 }, f1: { x: 36, y: 6 }, bal: { x: 15, y: 15 } }, z: { p1: true } },
+        { p: { bal: { x: 34, y: 7 }, t1: { x: 30, y: 16 } }, z: { p1: false, p2: true } },
+      ]),
+    }),
+    tekening({
+      Title: 'Idee: drukzetten na balverlies (fictief)', Soort: 'oefening', Gedeeld: false, Door: 'trainer.u12a@racone.test', Gewijzigd: `${plusDagen(vandaagIso, -1)}T21:00:00.000Z`,
+      Schets: A('zone', [
+        { id: 'z', t: 'zone', x: 25, y: 10, x2: 75, y2: 54, k: 'geel', l: '30 x 25 m' },
+        { id: 'a', t: 'speler', x: 40, y: 28, l: '1' }, { id: 'b', t: 'speler', x: 50, y: 36, l: '2' }, { id: 'c', t: 'speler', x: 60, y: 26, l: '3' },
+        { id: 'v1', t: 'speler', x: 45, y: 32, k: 'blauw', l: 'A' }, { id: 'v2', t: 'speler', x: 56, y: 32, k: 'blauw', l: 'B' },
+        { id: 'bal', t: 'bal', x: 48, y: 33 },
+      ]),
+    }),
+  ]
+
   return {
+    tekeningen,
     formulieren,
     inzendingen,
     mededelingen,

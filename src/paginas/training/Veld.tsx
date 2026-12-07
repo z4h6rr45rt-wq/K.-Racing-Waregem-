@@ -7,7 +7,7 @@ import { ONDERDELEN, isOnderdeel } from '../../data/opleiding'
 import { heeftInhoud } from '../../data/schets'
 import { Laden, cn, useLaden } from '../../ui'
 import { Icoon } from '../../iconen'
-import { SchetsSpeler } from './schets/Speler'
+import { SchetsSpeler } from '../tekentool/schets/Speler'
 import { useTrainingRecht } from './Training'
 
 /** Veldmodus: de training blok per blok, groot en donker, voor op de gsm aan de zijlijn */

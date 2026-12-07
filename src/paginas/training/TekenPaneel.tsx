@@ -4,7 +4,7 @@ import { CATEGORIEEN, type Categorie, type Oefening } from '../../data/training'
 import { leegSchets, schetsNaarTekst, type Schets } from '../../data/schets'
 import { ONDERDELEN, type Onderdeel } from '../../data/opleiding'
 import { Kaart, Knop, Melding, useActie } from '../../ui'
-import { SchetsEditor } from './schets/Editor'
+import { SchetsEditor } from '../tekentool/schets/Editor'
 
 export type Getekend = { oefening: Pick<Oefening, 'id' | 'titel' | 'duur'>; nieuw: boolean }
 

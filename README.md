@@ -384,6 +384,21 @@ Enkel voor de **staf** die de app gebruikt.
 - **Let op**: `Gegevens/RO_Formulieren.json` en `Gegevens/RO_Inzendingen.json` zijn leesbaar voor iedereen met toegang tot de map *Gegevens*. Vraag dus geen gezondheids- of andere gevoelige gegevens.
 - **Bewaartermijn** (voorstel, te bevestigen in de DPIA): antwoorden op een gesloten formulier ouder dan 24 maanden worden gesignaleerd en kunnen in één keer verwijderd worden.
 
+## Tekentool (eigen module)
+
+De tekentool is een aparte module, los van trainingsmanagement. Aanzetten in Administration Center → Modules.
+
+- **Tekeningen** voor tactiek, standaardsituaties, opstellingen, oefeningen of andere, met animaties. Elke tekening heeft een titel, soort, omschrijving en coachingspunten.
+- **Persoonlijk of gedeeld:** een persoonlijke tekening ziet enkel de maker; een gedeelde ziet de hele staf met toegang tot de module.
+- **Bibliotheek:** filter op alle, mijn of gedeelde tekeningen, op soort, en zoek op titel of omschrijving.
+- **Verder:** dupliceren, exporteren als afbeelding of video, en *Als oefening in de bibliotheek* (zet de tekening als nieuwe oefening klaar in trainingsmanagement). Omgekeerd kan je bij een oefening een tekening *overnemen uit de tekentool*.
+- **Rechten (standaard):**
+  - TVJO en coördinatoren beheren alle gedeelde tekeningen (BAWVE).
+  - Trainers maken eigen tekeningen, bekijken de gedeelde en maken er een kopie van om aan te passen (BAE).
+  - Clubadministratie, medisch en ouders zien de module niet.
+- **Gegevens:** lijst RO_Tekeningen in de map Gegevens; die wordt aangemaakt bij de eerste tekening.
+- **In trainingsmanagement:** het tekenen vanuit de trainingsfiche en bij een oefening blijft werken met dezelfde editor.
+
 ## Aanpassen en verwijderen
 
 Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen vraagt altijd een bevestiging en komt in het auditlog.

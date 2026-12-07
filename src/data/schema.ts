@@ -310,6 +310,13 @@ export const LIJSTEN = {
     kolommen: { ActiviteitId: 'tekst', TeamId: 'tekst', Datum: 'tekst', Url: 'tekst', Aftrap: 'getal', TweedeHelft: 'getal', Momenten: 'lang', Door: 'tekst' },
     later: true,
   },
+  tekeningen: {
+    naam: 'RO_Tekeningen',
+    site: 'hoofd',
+    omschrijving: 'Tekentool: tekeningen en animaties (Title = titel; Schets = JSON; Soort tactiek|standaardsituatie|opstelling|oefening|andere; Gedeeld = zichtbaar voor de staf)',
+    kolommen: { Soort: 'tekst', Omschrijving: 'lang', Schets: 'lang', Gedeeld: 'janee', Door: 'tekst', Gewijzigd: 'tekst' },
+    later: true,
+  },
   formulieren: {
     naam: 'RO_Formulieren',
     site: 'hoofd',

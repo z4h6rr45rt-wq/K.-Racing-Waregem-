@@ -5,6 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
+import { leesSoort as leesTekenSoort, type Tekening } from './tekentool'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
@@ -194,6 +195,16 @@ export const map = {
     schets: leesSchets(i.Schets),
     status: s(i.Status) === 'goedgekeurd' ? 'goedgekeurd' : 'concept',
     door: s(i.Door),
+  }),
+  tekening: (i: Item): Tekening => ({
+    id: i.id,
+    titel: s(i.Title),
+    soort: leesTekenSoort(i.Soort),
+    omschrijving: s(i.Omschrijving),
+    schets: leesSchets(i.Schets),
+    gedeeld: b(i.Gedeeld),
+    door: s(i.Door),
+    gewijzigd: s(i.Gewijzigd),
   }),
   trainingsplan: (i: Item): Trainingsplan => ({
     id: i.id,

@@ -3,11 +3,38 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
 import { map } from '../../data/repo'
 import { CATEGORIEEN, filterOefeningen, oefeningZichtbaar, type Oefening } from '../../data/training'
-import { heeftInhoud, isAnimatie, leegSchets, schetsNaarTekst } from '../../data/schets'
+import { heeftInhoud, isAnimatie, leegSchets, schetsNaarTekst, type Schets } from '../../data/schets'
+import { magZien, type TekenRecht } from '../../data/tekentool'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLaden } from '../../ui'
-import { SchetsEditor } from './schets/Editor'
-import { SchetsSpeler } from './schets/Speler'
-import { SchetsSvg } from './schets/Teken'
+import { SchetsEditor } from '../tekentool/schets/Editor'
+import { SchetsSpeler } from '../tekentool/schets/Speler'
+import { SchetsSvg } from '../tekentool/schets/Teken'
+
+/** Een tekening uit de module Tekentool overnemen als schets van de oefening */
+function UitTekentool({ kies }: { kies: (s: Schets) => void }) {
+  const s = useSessie()
+  const aan = s.heeftErgens('tekentool')
+  const { data } = useLaden(async () => (aan ? s.repo.lijst('tekeningen', map.tekening) : []), [s, aan])
+  const r: TekenRecht = { email: s.email, heeft: (h) => s.heeftErgens('tekentool', h) }
+  const lijst = (data ?? []).filter((t) => magZien(t, r)).sort((a, b) => a.titel.localeCompare(b.titel))
+  if (!aan || !lijst.length) return null
+  return (
+    <label className="flex items-center gap-2 text-xs">
+      <span className="text-gedempt">Overnemen uit de tekentool</span>
+      <select
+        className="veld w-auto! py-1 text-xs"
+        value=""
+        onChange={(e) => {
+          const t = lijst.find((x) => x.id === e.target.value)
+          if (t && window.confirm(`De schets vervangen door de tekening ${t.titel}?`)) kies(t.schets)
+        }}
+      >
+        <option value="">kies een tekening...</option>
+        {lijst.map((t) => <option key={t.id} value={t.id}>{t.titel}</option>)}
+      </select>
+    </label>
+  )
+}
 
 /** Rechten in de bibliotheek. Goedkeuren: standaard coordinatoren en TVJO. */
 export function bibliotheekRechten(s: Sessie) {
@@ -313,7 +340,10 @@ export function OefeningDetail() {
             </div>
           </Kaart>
           <Kaart>
-            <h2 className="mb-2 font-semibold">Schets</h2>
+            <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+              <h2 className="font-semibold">Schets</h2>
+              <UitTekentool kies={(schets) => zet({ schets })} />
+            </div>
             <SchetsEditor waarde={bewerken.schets} onChange={(v) => zet({ schets: v })} />
           </Kaart>
         </form>

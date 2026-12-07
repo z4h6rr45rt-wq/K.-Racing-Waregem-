@@ -17,7 +17,7 @@ import {
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { bibliotheekRechten } from './Oefeningen'
 import { heeftInhoud } from '../../data/schets'
-import { SchetsSpeler } from './schets/Speler'
+import { SchetsSpeler } from '../tekentool/schets/Speler'
 import {
   ONDERDELEN,
   ONDERDEEL_CODES,
@@ -31,7 +31,7 @@ import {
   type Onderdeel,
 } from '../../data/opleiding'
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
-import { download } from './schets/export'
+import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
 import { Icoon } from '../../iconen'
 

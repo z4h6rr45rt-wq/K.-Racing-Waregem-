@@ -3,7 +3,7 @@ import type { jsPDF as JsPDF } from 'jspdf'
 import { ONDERDELEN, isOnderdeel, type Onderdeel } from '../../data/opleiding'
 import { heeftInhoud } from '../../data/schets'
 import type { Blok, Oefening } from '../../data/training'
-import { veldAfbeelding } from './schets/export'
+import { veldAfbeelding } from '../tekentool/schets/export'
 
 export type Fiche = {
   titel: string
