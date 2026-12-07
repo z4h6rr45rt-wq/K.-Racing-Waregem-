@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEven
 import {
   ELEMENTEN,
   ELEMENT_TYPES,
+  MAAT,
   KLEUREN,
   KLEURNAMEN,
   MAX_STAPPEN,
@@ -48,21 +49,16 @@ import {
 import { Knop, cn } from '../../../ui'
 import { useAnimatie } from './Speler'
 import { Deel, Icoon, SchetsSvg, opLaag } from './Teken'
+import { Icoon as LijnIcoon } from '../../../iconen'
 
 type Tool = ElementType | 'kies'
 type Sleep =
-  | { soort: 'verplaats'; id: string; start: Punt; orig: Pos; bewogen: boolean }
+  | { soort: 'verplaats'; id: string; start: Punt; orig: Pos; bewogen: boolean; geschiedenis: boolean; bijKlik?: Element }
   | { soort: 'greep'; id: string; greep: 'p1' | 'p2' | 'p3' | 'p4' | 'bocht' | 'schaal'; bewogen: boolean }
 
 const klem = (v: number, max: number) => Math.min(max, Math.max(0, v))
 const klein = 'px-2 py-1 text-xs'
 
-// Halve breedte en hoogte om een element te raken (in eigen assen)
-const RAAK: Partial<Record<ElementType, [number, number]>> = {
-  speler: [3.2, 2.7], keeper: [3.2, 2.7], trainer: [2.2, 2.2], bal: [1.5, 1.5], kegel: [1.9, 2.3], hoedje: [1.5, 1.2],
-  hoepel: [2.9, 2.9], paal: [1.2, 3.4], pion: [2.6, 1.9], scheids: [3.2, 2.7], stok: [3.5, 1], boog: [2.3, 1.8], hesje: [1.7, 2.2],
-  doelfront: [6.4, 2.5], popup: [3.3, 2], ladder: [7.2, 1.9], horde: [2.6, 1.3], pop: [1.7, 3.3], doel: [1.5, 6.2], minidoel: [1, 2.8],
-}
 function raakt(e: Getekend, p: Punt): boolean {
   const v = vorm(e.t)
   if (v === 'lijn') return afstandTotLijn(e, p) < 1.3
@@ -80,7 +76,7 @@ function raakt(e: Getekend, p: Punt): boolean {
 
 /** Halve breedte en hoogte van een punt-element, met zijn grootte */
 function halveMaat(e: Getekend): [number, number] {
-  const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (RAAK[e.t] ?? [1.5, 1.5])
+  const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (MAAT[e.t] ?? [1.5, 1.5])
   const s = e.s ?? 1
   return [hx * s, hy * s]
 }
@@ -99,10 +95,17 @@ const bochtGreep = (e: Pos): Punt => {
 }
 
 const GROEPEN = [...new Set(ELEMENT_TYPES.map((t) => ELEMENTEN[t].groep))]
+const GROEP_KORT: Record<string, string> = { 'Zones en tekst': 'Zones' }
+const SLEEP_TYPE = 'application/x-racone-onderdeel'
+/** Korte namen onder de iconen; de volledige naam staat in de tooltip */
+const KORT: Partial<Record<ElementType, string>> = {
+  pion: 'Speler (boven)', scheids: 'Scheids', hesje: 'Hesje', stok: 'Stok op hoedjes', doel: 'Doel (boven)', doelfront: 'Doel (voor)', pop: 'Pop', paal: 'Slalompaal',
+}
 
 export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (s: Schets) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const [tool, setTool] = useState<Tool>('speler')
+  const [groep, setGroep] = useState<string>(GROEPEN[0])
   const [sel, setSel] = useState<string | null>(null)
   const [k, setK] = useState(0)
   const [terug, setTerug] = useState<Schets[]>([])
@@ -138,64 +141,79 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     setVooruit((v) => v.slice(1))
   }
 
-  function punt(e: RPointerEvent): Punt {
+  function punt(e: { clientX: number; clientY: number }): Punt {
     const m = svg.current!.getScreenCTM()!.inverse()
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m)
     return { x: klem(p.x, SCHETS_B), y: klem(p.y, SCHETS_H) }
   }
 
   // Bovenste element op een punt; zichtbare gaan voor verborgen
-  function zoek(p: Punt): Getekend | null {
-    const lijst = opLaag(stand).reverse()
+  function zoek(p: Punt, enkelPunten = false): Getekend | null {
+    const lijst = opLaag(stand).reverse().filter((e) => !enkelPunten || vorm(e.t) === 'punt')
     return lijst.find((e) => e.zicht > 0 && raakt(e, p)) ?? lijst.find((e) => raakt(e, p)) ?? null
   }
+
+  /** Greep van het gekozen element onder het punt (grootte, hoeken, uiteinden, bocht) */
+  function greepOp(p: Punt): (Sleep & { soort: 'greep' }) | null {
+    if (!gekozen) return null
+    if (vorm(gekozen.t) === 'punt') {
+      const g = schaalGreep(gekozen)
+      return Math.hypot(g.x - p.x, g.y - p.y) < 1.6 ? { soort: 'greep', id: gekozen.id, greep: 'schaal', bewogen: false } : null
+    }
+    const grepen: [Sleep & { soort: 'greep' }, Punt][] = [
+      [{ soort: 'greep', id: gekozen.id, greep: 'p1', bewogen: false }, { x: gekozen.x, y: gekozen.y }],
+      [{ soort: 'greep', id: gekozen.id, greep: 'p2', bewogen: false }, { x: gekozen.x2!, y: gekozen.y2! }],
+    ]
+    if (vorm(gekozen.t) === 'lijn') grepen.push([{ soort: 'greep', id: gekozen.id, greep: 'bocht', bewogen: false }, bochtGreep(gekozen)])
+    else
+      grepen.push(
+        [{ soort: 'greep', id: gekozen.id, greep: 'p3', bewogen: false }, { x: gekozen.x2!, y: gekozen.y }],
+        [{ soort: 'greep', id: gekozen.id, greep: 'p4', bewogen: false }, { x: gekozen.x, y: gekozen.y2! }],
+      )
+    return grepen.find(([, q]) => Math.hypot(q.x - p.x, q.y - p.y) < 1.8)?.[0] ?? null
+  }
+
+  function pakVast(e: RPointerEvent<SVGSVGElement>, el: Getekend, p: Punt, bijKlik?: Element) {
+    setTerug((h) => [...h.slice(-60), waarde])
+    const { x, y, x2, y2 } = el
+    setSleep({ soort: 'verplaats', id: el.id, start: p, orig: { x, y, x2, y2 }, bewogen: false, geschiedenis: true, bijKlik })
+    svg.current?.setPointerCapture(e.pointerId)
+  }
+
+  const nieuwElement = (t: ElementType, p: Punt): Element => ({ id: nieuweId(), t, x: p.x, y: p.y, ...voorkeur[t], ...(t === 'tekst' ? { l: 'Tekst' } : {}) })
 
   function neer(e: RPointerEvent<SVGSVGElement>) {
     if (voorbeeld.speelt) return
     e.preventDefault()
     svg.current?.focus()
     const p = punt(e)
-    if (tool === 'kies') {
-      if (gekozen && vorm(gekozen.t) === 'punt' && Math.hypot(schaalGreep(gekozen).x - p.x, schaalGreep(gekozen).y - p.y) < 1.6) {
-        setTerug((h) => [...h.slice(-60), waarde])
-        setSleep({ soort: 'greep', id: gekozen.id, greep: 'schaal', bewogen: false })
-        svg.current?.setPointerCapture(e.pointerId)
-        return
-      }
-      if (gekozen && vorm(gekozen.t) !== 'punt') {
-        const grepen: [Sleep & { soort: 'greep' }, Punt][] = [
-          [{ soort: 'greep', id: gekozen.id, greep: 'p1', bewogen: false }, { x: gekozen.x, y: gekozen.y }],
-          [{ soort: 'greep', id: gekozen.id, greep: 'p2', bewogen: false }, { x: gekozen.x2!, y: gekozen.y2! }],
-        ]
-        if (vorm(gekozen.t) === 'lijn') grepen.push([{ soort: 'greep', id: gekozen.id, greep: 'bocht', bewogen: false }, bochtGreep(gekozen)])
-        else
-          grepen.push(
-            [{ soort: 'greep', id: gekozen.id, greep: 'p3', bewogen: false }, { x: gekozen.x2!, y: gekozen.y }],
-            [{ soort: 'greep', id: gekozen.id, greep: 'p4', bewogen: false }, { x: gekozen.x, y: gekozen.y2! }],
-          )
-        const g = grepen.find(([, q]) => Math.hypot(q.x - p.x, q.y - p.y) < 1.8)
-        if (g) {
-          setTerug((h) => [...h.slice(-60), waarde])
-          setSleep(g[0])
-          svg.current?.setPointerCapture(e.pointerId)
-          return
-        }
-      }
-      const raak = zoek(p)
-      setSel(raak?.id ?? null)
-      if (raak) {
-        setTerug((h) => [...h.slice(-60), waarde])
-        const { x, y, x2, y2 } = raak
-        setSleep({ soort: 'verplaats', id: raak.id, start: p, orig: { x, y, x2, y2 }, bewogen: false })
-        svg.current?.setPointerCapture(e.pointerId)
-      }
+    // grepen van het gekozen element werken met elk gereedschap
+    const g = greepOp(p)
+    if (g) {
+      setTerug((h) => [...h.slice(-60), waarde])
+      setSleep(g)
+      svg.current?.setPointerCapture(e.pointerId)
       return
     }
-    const el: Element = { id: nieuweId(), t: tool, x: p.x, y: p.y, ...voorkeur[tool] }
-    if (tool === 'tekst') el.l = 'Tekst'
+    if (tool === 'kies') {
+      const raak = zoek(p)
+      setSel(raak?.id ?? null)
+      if (raak) pakVast(e, raak, p)
+      return
+    }
+    const el = nieuwElement(tool, p)
     if (vorm(tool) === 'punt') {
+      // slepen aan iets wat er al staat verplaatst het; een klik plaatst een nieuw onderdeel
+      const raak = zoek(p, true)
+      if (raak) {
+        setSel(raak.id)
+        pakVast(e, raak, p, el)
+        return
+      }
       zet(voegToe(waarde, stap, el))
       setSel(el.id)
+      setSleep({ soort: 'verplaats', id: el.id, start: p, orig: { x: p.x, y: p.y }, bewogen: false, geschiedenis: false })
+      svg.current?.setPointerCapture(e.pointerId)
     } else {
       setNieuw({ ...el, x2: p.x, y2: p.y })
       svg.current?.setPointerCapture(e.pointerId)
@@ -215,7 +233,7 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     if (!sleep) return
     if (sleep.soort === 'verplaats') {
       const [dx, dy] = [p.x - sleep.start.x, p.y - sleep.start.y]
-      if (!sleep.bewogen && Math.hypot(dx, dy) < 0.3) return
+      if (!sleep.bewogen && Math.hypot(dx, dy) < (sleep.bijKlik ? 0.8 : 0.3)) return
       const o = sleep.orig
       const nieuwePos: Partial<Pos> = { x: klem(o.x + dx, SCHETS_B), y: klem(o.y + dy, SCHETS_H) }
       if (o.x2 !== undefined) Object.assign(nieuwePos, { x2: klem(o.x2 + dx, SCHETS_B), y2: klem(o.y2! + dy, SCHETS_H) })
@@ -250,11 +268,30 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
       if (groot) {
         zet(voegToe(waarde, stap, nieuw))
         setSel(nieuw.id)
+      } else {
+        // een klik zonder te slepen kiest wat er ligt
+        setSel(zoek(nieuw)?.id ?? null)
       }
       setNieuw(null)
     }
-    if (sleep && !sleep.bewogen) setTerug((h) => h.slice(0, -1))
+    if (sleep && !sleep.bewogen) {
+      if (sleep.soort === 'greep' || sleep.geschiedenis) setTerug((h) => h.slice(0, -1))
+      if (sleep.soort === 'verplaats' && sleep.bijKlik) {
+        zet(voegToe(waarde, stap, sleep.bijKlik))
+        setSel(sleep.bijKlik.id)
+      }
+    }
     setSleep(null)
+  }
+
+  /** Onderdeel uit het palet op het veld laten vallen */
+  function laatVallen(t: ElementType, p: Punt) {
+    const el = nieuwElement(t, p)
+    if (vorm(t) === 'lijn') Object.assign(el, { x: klem(p.x - 5, SCHETS_B), y: klem(p.y + 3, SCHETS_H), x2: klem(p.x + 5, SCHETS_B), y2: klem(p.y - 3, SCHETS_H) })
+    if (vorm(t) === 'vlak') Object.assign(el, { x: klem(p.x - 6, SCHETS_B), y: klem(p.y - 4, SCHETS_H), x2: klem(p.x + 6, SCHETS_B), y2: klem(p.y + 4, SCHETS_H) })
+    zet(voegToe(waarde, stap, el))
+    setSel(el.id)
+    svg.current?.focus()
   }
 
   function toets(e: KeyboardEvent) {
@@ -274,8 +311,8 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && gekozen) {
       e.preventDefault()
       weg()
-    } else if (e.key === 'Escape') {
-      setSel(null)
+    } else if (e.key === 'Escape' || (!ctrl && e.key.toLowerCase() === 'v')) {
+      if (e.key === 'Escape') setSel(null)
       setTool('kies')
     } else if (gekozen && e.key.startsWith('Arrow')) {
       e.preventDefault()
@@ -335,21 +372,281 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
       : undefined
   const def = gekozen ? ELEMENTEN[gekozen.t] : null
 
+  const tegel = (t: ElementType) => (
+    <button
+      key={t}
+      type="button"
+      title={`${ELEMENTEN[t].naam}: klik en klik dan op het veld, of sleep naar het veld`}
+      aria-label={ELEMENTEN[t].naam}
+      aria-pressed={tool === t}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(SLEEP_TYPE, t)
+        e.dataTransfer.effectAllowed = 'copy'
+      }}
+      onClick={() => {
+        setTool(t)
+        setSel(null)
+      }}
+      className={cn(
+        'flex cursor-grab flex-col items-center gap-1 rounded-lg border px-1 pt-1.5 pb-1 text-[11px] leading-tight transition-colors active:cursor-grabbing',
+        tool === t ? 'border-rood bg-rood/5 text-rood ring-1 ring-rood' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50',
+      )}
+    >
+      <span className="flex h-11 w-full items-center justify-center rounded-md bg-zinc-100">
+        <Icoon t={t} k={voorkeur[t]?.k} className="h-9 w-9" />
+      </span>
+      <span className="line-clamp-2 min-h-[2lh] text-center">{KORT[t] ?? ELEMENTEN[t].naam}</span>
+    </button>
+  )
+  const icoonKnop = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 disabled:hover:bg-transparent'
+
   return (
-    <div onKeyDown={toets} className="grid gap-3 xl:grid-cols-[14rem_1fr]">
-      {/* Gereedschap */}
-      <div className="space-y-3">
-        <div role="toolbar" aria-label="Tekentool" className="space-y-2">
+    <div onKeyDown={toets} className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem]">
+      {/* Palet */}
+      <div className="space-y-2 lg:self-start">
+        <div role="tablist" aria-label="Onderdelen" className="grid grid-cols-3 gap-1 rounded-xl bg-zinc-100 p-1 sm:grid-cols-6 lg:grid-cols-3">
+          {[...GROEPEN, 'Opstelling'].map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={groep === g}
+              onClick={() => setGroep(g)}
+              className={cn('rounded-lg px-2 py-1 text-xs font-medium', groep === g ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900')}
+            >
+              {GROEP_KORT[g] ?? g}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" aria-label={groep}>
+          {groep === 'Opstelling' ? (
+        <div className="space-y-1.5">
+          <p className="text-xs text-gedempt">Plaats een volledig team in een systeem. De volgende keer komt de tegenstander aan de andere kant.</p>
+          <select aria-label="Systeem" value={systeem} onChange={(e) => setSysteem(e.target.value)} className="veld py-1 text-xs">
+            {Object.keys(OPSTELLINGEN).map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <div className="flex gap-1">
+            <select aria-label="Ploegkleur" value={ploegKleur} onChange={(e) => setPloegKleur(e.target.value as Kleur)} className="veld py-1 text-xs">
+              {KLEURNAMEN.map((x) => <option key={x}>{x}</option>)}
+            </select>
+            <select aria-label="Kant" value={kant} onChange={(e) => setKant(e.target.value as 'a' | 'b')} className="veld py-1 text-xs">
+              <option value="a">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'onder' : 'links'}</option>
+              <option value="b">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'boven' : 'rechts'}</option>
+            </select>
+          </div>
+          <Knop
+            type="button"
+            variant="secundair"
+            className={cn(klein, 'w-full')}
+            onClick={() => {
+              let s = waarde
+              for (const el of opstelling(waarde.veld, systeem, kant, ploegKleur)) s = voegToe(s, stap, el)
+              zet(s)
+              setSel(null)
+              setKant(kant === 'a' ? 'b' : 'a')
+              setPloegKleur(ploegKleur === 'rood' ? 'blauw' : 'rood')
+            }}
+          >
+            Opstelling plaatsen
+          </Knop>
+        </div>
+
+          ) : (
+            <div role="toolbar" aria-label="Tekentool" className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-3">
+              {ELEMENT_TYPES.filter((t) => ELEMENTEN[t].groep === groep).map(tegel)}
+            </div>
+          )}
+        </div>
+        <p className="hidden text-[11px] leading-snug text-gedempt lg:block">
+          Klik een onderdeel aan en klik op het veld, of sleep het naar het veld. Wat er al staat, versleep je meteen.
+        </p>
+      </div>
+
+      {/* Tekenveld */}
+      <div className="min-w-0 lg:row-span-2 xl:sticky xl:top-4 xl:self-start">
+        <div className="mb-2 flex flex-wrap items-center gap-1 rounded-xl border border-rand bg-white p-1">
           <button
             type="button"
+            aria-label="Selecteren en verplaatsen"
+            title="Selecteren en verplaatsen (V of Esc)"
             aria-pressed={tool === 'kies'}
             onClick={() => setTool('kies')}
-            className={cn('flex w-full items-center gap-2 rounded-md border px-2 py-1 text-xs font-medium', tool === 'kies' ? 'border-rood bg-rood text-white' : 'border-rand hover:border-rood')}
+            className={cn(icoonKnop, tool === 'kies' && 'bg-zinc-900 text-white hover:bg-zinc-900')}
           >
-            <span className="flex h-6 w-6 items-center justify-center text-base" aria-hidden="true">⬉</span> Selecteren en verplaatsen
+            <LijnIcoon naam="cursor" grootte={16} /> Selecteren
           </button>
-          {/* kleur en eigenschappen staan bovenaan, dicht bij het veld */}
-          <div className="space-y-3">
+          <span className="mx-1 h-5 w-px bg-zinc-200" aria-hidden="true" />
+          <label className="flex items-center gap-1.5 text-xs">
+            <span className="text-gedempt">Veld</span>
+            <select
+              aria-label="Veld"
+              value={waarde.veld}
+              onChange={(e) => zet({ ...waarde, veld: e.target.value as Veld })}
+              className="veld w-auto! py-1 text-xs"
+            >
+              {Object.entries(VELDEN).map(([v, naam]) => <option key={v} value={v}>{naam}</option>)}
+            </select>
+          </label>
+          <span className="ml-auto flex items-center gap-0.5">
+            <button type="button" className={icoonKnop} disabled={!terug.length} onClick={ongedaan} aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)">
+              <LijnIcoon naam="ongedaan" grootte={16} />
+            </button>
+            <button type="button" className={icoonKnop} disabled={!vooruit.length} onClick={opnieuw} aria-label="Opnieuw" title="Opnieuw (Ctrl+Y)">
+              <LijnIcoon naam="opnieuw" grootte={16} />
+            </button>
+            <button
+              type="button"
+              className={icoonKnop}
+              disabled={!waarde.items.length && n === 1}
+              aria-label="Alles wissen"
+              title="Alles wissen"
+              onClick={() => {
+                if (window.confirm('De hele schets wissen, met alle stappen?')) {
+                  zet({ ...waarde, items: [], stappen: [{}] })
+                  setSel(null)
+                  setK(0)
+                }
+              }}
+            >
+              <LijnIcoon naam="prullenbak" grootte={16} />
+            </button>
+          </span>
+        </div>
+
+        <SchetsSvg
+          ref={svg}
+          schets={waarde}
+          stap={voorbeeld.speelt ? voorbeeld.k : stap}
+          t={voorbeeld.speelt ? voorbeeld.t : 0}
+          tabIndex={0}
+          role="application"
+          label="Tekenveld"
+          className={cn(
+            'block w-full touch-none rounded-xl shadow-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-geel',
+            voorbeeld.speelt ? 'cursor-default' : tool === 'kies' ? 'cursor-default' : 'cursor-crosshair',
+          )}
+          onPointerDown={neer}
+          onPointerMove={beweeg}
+          onPointerUp={los}
+          onPointerCancel={los}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(SLEEP_TYPE)) e.preventDefault()
+          }}
+          onDrop={(e) => {
+            const t = e.dataTransfer.getData(SLEEP_TYPE) as ElementType
+            if (!ELEMENTEN[t] || voorbeeld.speelt) return
+            e.preventDefault()
+            laatVallen(t, punt(e))
+          }}
+        >
+          {!voorbeeld.speelt && (
+            <>
+              {/* verborgen elementen, vaag */}
+              {stand.filter((e) => e.zicht === 0).map((e) => (
+                <g key={`v${e.id}`} opacity={0.25}>
+                  <Deel e={{ ...e, zicht: 1 }} />
+                </g>
+              ))}
+              {/* waar ze in de vorige stap stonden */}
+              {verschoven.map((v) => {
+                const h = stand.find((x) => x.id === v.id)!
+                return (
+                  <g key={`g${v.id}`} pointerEvents="none">
+                    <g opacity={0.3}><Deel e={v} /></g>
+                    <line x1={v.x} y1={v.y} x2={h.x} y2={h.y} stroke="#fff" strokeWidth={0.25} strokeDasharray="0.6 0.6" opacity={0.8} />
+                  </g>
+                )
+              })}
+              {nieuw && <Deel e={{ ...nieuw, zicht: 1 }} />}
+              {gekozen && <Selectie e={gekozen} />}
+            </>
+          )}
+        </SchetsSvg>
+
+        {/* Stappen */}
+        <div className="mt-2 rounded-xl border border-rand bg-zinc-50 p-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs font-semibold">Animatie</span>
+            {waarde.stappen.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Stap ${i + 1}`}
+                aria-pressed={i === stap && !voorbeeld.speelt}
+                onClick={() => {
+                  voorbeeld.pauze()
+                  setK(i)
+                }}
+                className={cn('h-7 min-w-7 rounded-md border px-1 text-xs font-semibold', i === stap ? 'border-rood bg-rood text-white' : 'border-rand hover:border-rood')}
+              >
+                {i + 1}
+              </button>
+            ))}
+            <Knop
+              type="button"
+              variant="secundair"
+              className={klein}
+              disabled={n >= MAX_STAPPEN}
+              onClick={() => {
+                zet(stapToevoegen(waarde, stap))
+                setK(stap + 1)
+              }}
+            >
+              + Stap
+            </Knop>
+            {stap > 0 && (
+              <>
+                <label className="flex items-center gap-1 text-xs">
+                  <span className="text-gedempt">overgang</span>
+                  <select
+                    aria-label="Duur van de overgang"
+                    value={waarde.stappen[stap].d ?? STAP_DUUR}
+                    onChange={(e) => zet(metStapDuur(waarde, stap, Number(e.target.value)))}
+                    className="veld w-auto! py-1 text-xs"
+                  >
+                    {[0.5, 1, 1.5, 2, 3, 4, 6].map((d) => <option key={d} value={d}>{String(d).replace('.', ',')} s</option>)}
+                  </select>
+                </label>
+                <Knop
+                  type="button"
+                  variant="stil"
+                  className={klein}
+                  onClick={() => {
+                    zet(stapVerwijderen(waarde, stap))
+                    setK(stap - 1)
+                  }}
+                >
+                  Stap verwijderen
+                </Knop>
+              </>
+            )}
+            {n > 1 && (
+              <Knop type="button" className={cn(klein, 'ml-auto')} onClick={voorbeeld.speelt ? voorbeeld.pauze : voorbeeld.opnieuw}>
+                {voorbeeld.speelt ? '■ Stop' : '▶ Afspelen'}
+              </Knop>
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-gedempt">
+            {n === 1
+              ? 'Teken de beginopstelling. Met + Stap maak je een animatie: verplaats in de nieuwe stap spelers en bal naar hun volgende plaats.'
+              : stap === 0
+                ? 'Stap 1 is de beginopstelling. Kies een volgende stap om bewegingen te tekenen.'
+                : `Stap ${stap + 1}: sleep wat beweegt naar de nieuwe plaats (de stippellijn toont waar het vandaan komt). Wat je hier toevoegt, verschijnt pas vanaf deze stap.`}
+          </p>
+        </div>
+        <p className="mt-1 text-xs text-gedempt">
+          Lijnen en zones teken je door te slepen; een lijn buig je met de middelste greep. Toetsen: V of Esc selecteert, Delete verwijdert,
+          pijltjes verschuiven, Ctrl+D dupliceert, Ctrl+Z maakt ongedaan.
+        </p>
+      </div>
+
+      {/* Eigenschappen */}
+      <div className="space-y-3 rounded-xl border border-rand bg-white p-2.5 lg:self-start">
+        <p className="text-[11px] font-semibold tracking-wide text-gedempt uppercase">
+          {gekozen && def ? def.naam : tool !== 'kies' ? `Nieuw: ${ELEMENTEN[tool].naam}` : 'Eigenschappen'}
+        </p>
+        {!toonKleur && !gekozen && <p className="text-xs text-gedempt">Klik op iets in het veld om het aan te passen.</p>}
         {toonKleur && (
             <div>
               <p className="mb-1 text-[11px] font-semibold tracking-wide text-gedempt uppercase">
@@ -389,8 +686,8 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
           )}
 
         {gekozen && def && (
-            <div className="space-y-2 rounded-md border border-rand p-2 text-xs" aria-label="Eigenschappen">
-              <p className="font-semibold">{def.naam}{gekozen.zicht === 0 ? ' (verborgen in deze stap)' : ''}</p>
+            <div className="space-y-2 border-t border-rand pt-2 text-xs" aria-label="Eigenschappen">
+              {gekozen.zicht === 0 && <p className="font-semibold">Verborgen in deze stap</p>}
               {def.label && (
                 <div>
                   <label className="label" htmlFor="s-label">
@@ -507,220 +804,6 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
               </div>
             </div>
           )}
-          </div>
-          {GROEPEN.map((g) => (
-            <div key={g}>
-              <p className="mb-1 text-[11px] font-semibold tracking-wide text-gedempt uppercase">{g}</p>
-              <div className="grid grid-cols-3 gap-1 sm:grid-cols-6 xl:grid-cols-3">
-                {ELEMENT_TYPES.filter((t) => ELEMENTEN[t].groep === g).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    title={ELEMENTEN[t].naam}
-                    aria-label={ELEMENTEN[t].naam}
-                    aria-pressed={tool === t}
-                    onClick={() => {
-                      setTool(t)
-                      setSel(null)
-                    }}
-                    className={cn(
-                      'flex flex-col items-center gap-0.5 rounded-md border p-1 text-[10px] leading-tight',
-                      tool === t ? 'border-rood bg-rood/10 text-rood' : 'border-rand hover:border-rood',
-                    )}
-                  >
-                    <Icoon t={t} k={voorkeur[t]?.k} />
-                    <span className="w-full truncate text-center">{ELEMENTEN[t].naam}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-1.5 rounded-md border border-rand p-2">
-          <p className="text-[11px] font-semibold tracking-wide text-gedempt uppercase">Opstelling</p>
-          <select aria-label="Systeem" value={systeem} onChange={(e) => setSysteem(e.target.value)} className="veld py-1 text-xs">
-            {Object.keys(OPSTELLINGEN).map((x) => <option key={x}>{x}</option>)}
-          </select>
-          <div className="flex gap-1">
-            <select aria-label="Ploegkleur" value={ploegKleur} onChange={(e) => setPloegKleur(e.target.value as Kleur)} className="veld py-1 text-xs">
-              {KLEURNAMEN.map((x) => <option key={x}>{x}</option>)}
-            </select>
-            <select aria-label="Kant" value={kant} onChange={(e) => setKant(e.target.value as 'a' | 'b')} className="veld py-1 text-xs">
-              <option value="a">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'onder' : 'links'}</option>
-              <option value="b">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'boven' : 'rechts'}</option>
-            </select>
-          </div>
-          <Knop
-            type="button"
-            variant="secundair"
-            className={cn(klein, 'w-full')}
-            onClick={() => {
-              let s = waarde
-              for (const el of opstelling(waarde.veld, systeem, kant, ploegKleur)) s = voegToe(s, stap, el)
-              zet(s)
-              setSel(null)
-              setKant(kant === 'a' ? 'b' : 'a')
-              setPloegKleur(ploegKleur === 'rood' ? 'blauw' : 'rood')
-            }}
-          >
-            Opstelling plaatsen
-          </Knop>
-        </div>
-
-      </div>
-
-      {/* Tekenveld */}
-      <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-xs">
-            <span className="text-gedempt">Veld</span>
-            <select
-              aria-label="Veld"
-              value={waarde.veld}
-              onChange={(e) => zet({ ...waarde, veld: e.target.value as Veld })}
-              className="veld w-auto! py-1 text-xs"
-            >
-              {Object.entries(VELDEN).map(([v, naam]) => <option key={v} value={v}>{naam}</option>)}
-            </select>
-          </label>
-          <span className="ml-auto flex gap-1">
-            <Knop type="button" variant="stil" className={klein} disabled={!terug.length} onClick={ongedaan} title="Ctrl+Z">Ongedaan maken</Knop>
-            <Knop type="button" variant="stil" className={klein} disabled={!vooruit.length} onClick={opnieuw} title="Ctrl+Y">Opnieuw</Knop>
-            <Knop
-              type="button"
-              variant="stil"
-              className={klein}
-              disabled={!waarde.items.length && n === 1}
-              onClick={() => {
-                if (window.confirm('De hele schets wissen, met alle stappen?')) {
-                  zet({ ...waarde, items: [], stappen: [{}] })
-                  setSel(null)
-                  setK(0)
-                }
-              }}
-            >
-              Alles wissen
-            </Knop>
-          </span>
-        </div>
-
-        <SchetsSvg
-          ref={svg}
-          schets={waarde}
-          stap={voorbeeld.speelt ? voorbeeld.k : stap}
-          t={voorbeeld.speelt ? voorbeeld.t : 0}
-          tabIndex={0}
-          role="application"
-          label="Tekenveld"
-          className={cn(
-            'block w-full touch-none rounded outline-none select-none focus-visible:ring-2 focus-visible:ring-geel',
-            voorbeeld.speelt ? 'cursor-default' : tool === 'kies' ? 'cursor-default' : 'cursor-crosshair',
-          )}
-          onPointerDown={neer}
-          onPointerMove={beweeg}
-          onPointerUp={los}
-          onPointerCancel={los}
-        >
-          {!voorbeeld.speelt && (
-            <>
-              {/* verborgen elementen, vaag */}
-              {stand.filter((e) => e.zicht === 0).map((e) => (
-                <g key={`v${e.id}`} opacity={0.25}>
-                  <Deel e={{ ...e, zicht: 1 }} />
-                </g>
-              ))}
-              {/* waar ze in de vorige stap stonden */}
-              {verschoven.map((v) => {
-                const h = stand.find((x) => x.id === v.id)!
-                return (
-                  <g key={`g${v.id}`} pointerEvents="none">
-                    <g opacity={0.3}><Deel e={v} /></g>
-                    <line x1={v.x} y1={v.y} x2={h.x} y2={h.y} stroke="#fff" strokeWidth={0.25} strokeDasharray="0.6 0.6" opacity={0.8} />
-                  </g>
-                )
-              })}
-              {nieuw && <Deel e={{ ...nieuw, zicht: 1 }} />}
-              {gekozen && <Selectie e={gekozen} />}
-            </>
-          )}
-        </SchetsSvg>
-
-        {/* Stappen */}
-        <div className="mt-2 rounded-md border border-rand p-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-semibold">Animatie</span>
-            {waarde.stappen.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Stap ${i + 1}`}
-                aria-pressed={i === stap && !voorbeeld.speelt}
-                onClick={() => {
-                  voorbeeld.pauze()
-                  setK(i)
-                }}
-                className={cn('h-7 min-w-7 rounded-md border px-1 text-xs font-semibold', i === stap ? 'border-rood bg-rood text-white' : 'border-rand hover:border-rood')}
-              >
-                {i + 1}
-              </button>
-            ))}
-            <Knop
-              type="button"
-              variant="secundair"
-              className={klein}
-              disabled={n >= MAX_STAPPEN}
-              onClick={() => {
-                zet(stapToevoegen(waarde, stap))
-                setK(stap + 1)
-              }}
-            >
-              + Stap
-            </Knop>
-            {stap > 0 && (
-              <>
-                <label className="flex items-center gap-1 text-xs">
-                  <span className="text-gedempt">overgang</span>
-                  <select
-                    aria-label="Duur van de overgang"
-                    value={waarde.stappen[stap].d ?? STAP_DUUR}
-                    onChange={(e) => zet(metStapDuur(waarde, stap, Number(e.target.value)))}
-                    className="veld w-auto! py-1 text-xs"
-                  >
-                    {[0.5, 1, 1.5, 2, 3, 4, 6].map((d) => <option key={d} value={d}>{String(d).replace('.', ',')} s</option>)}
-                  </select>
-                </label>
-                <Knop
-                  type="button"
-                  variant="stil"
-                  className={klein}
-                  onClick={() => {
-                    zet(stapVerwijderen(waarde, stap))
-                    setK(stap - 1)
-                  }}
-                >
-                  Stap verwijderen
-                </Knop>
-              </>
-            )}
-            {n > 1 && (
-              <Knop type="button" className={cn(klein, 'ml-auto')} onClick={voorbeeld.speelt ? voorbeeld.pauze : voorbeeld.opnieuw}>
-                {voorbeeld.speelt ? '■ Stop' : '▶ Afspelen'}
-              </Knop>
-            )}
-          </div>
-          <p className="mt-1.5 text-xs text-gedempt">
-            {n === 1
-              ? 'Teken de beginopstelling. Met + Stap maak je een animatie: verplaats in de nieuwe stap spelers en bal naar hun volgende plaats.'
-              : stap === 0
-                ? 'Stap 1 is de beginopstelling. Kies een volgende stap om bewegingen te tekenen.'
-                : `Stap ${stap + 1}: sleep wat beweegt naar de nieuwe plaats (de stippellijn toont waar het vandaan komt). Wat je hier toevoegt, verschijnt pas vanaf deze stap.`}
-          </p>
-        </div>
-        <p className="mt-1 text-xs text-gedempt">
-          Kies een onderdeel en klik op het veld; lijnen en zones teken je door te slepen. Een lijn buig je met de middelste greep.
-          Toetsen: Delete verwijdert, pijltjes verschuiven, Ctrl+D dupliceert, Ctrl+Z maakt ongedaan.
-        </p>
       </div>
     </div>
   )

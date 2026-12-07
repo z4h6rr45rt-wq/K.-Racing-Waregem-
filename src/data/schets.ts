@@ -593,3 +593,10 @@ export function arceerLijnen(poly: Punt[], hoek: number, afstand: number): [Punt
   }
   return uit
 }
+
+// Halve breedte en hoogte van punt-elementen (in eigen assen), om te raken en voor de iconen
+export const MAAT: Partial<Record<ElementType, [number, number]>> = {
+  speler: [3.2, 2.7], keeper: [3.2, 2.7], trainer: [2.2, 2.2], bal: [1.5, 1.5], kegel: [1.9, 2.3], hoedje: [1.5, 1.2],
+  hoepel: [2.9, 2.9], paal: [1.2, 3.4], pion: [2.6, 1.9], scheids: [3.2, 2.7], stok: [3.5, 1], boog: [2.3, 1.8], hesje: [1.7, 2.2],
+  doelfront: [6.4, 2.5], popup: [3.3, 2], ladder: [7.2, 1.9], horde: [2.6, 1.3], pop: [1.7, 3.3], doel: [1.5, 6.2], minidoel: [1, 2.8],
+}

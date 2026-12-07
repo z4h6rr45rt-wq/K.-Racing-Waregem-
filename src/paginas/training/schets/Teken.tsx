@@ -1,6 +1,7 @@
 import type { ReactNode, SVGProps } from 'react'
 import {
   ELEMENTEN,
+  MAAT,
   arceerLijnen,
   kleurHex,
   vlakPunten,
@@ -587,18 +588,24 @@ export function SchetsSvg({ schets, stap = 0, t = 0, metSporen, breedte, label =
   )
 }
 
-/** Klein icoon van een element (knoppen van de tekentool) */
-export function Icoon({ t, k }: { t: Element['t']; k?: Element['k'] }) {
+/**
+ * Icoon van een element (knoppen van de tekentool): zo groot mogelijk in het vakje,
+ * met een dun donker randje zodat ook witte onderdelen op een lichte achtergrond opvallen.
+ */
+export function Icoon({ t, k, className = 'h-6 w-6' }: { t: Element['t']; k?: Element['k']; className?: string }) {
   const v = vorm(t)
+  // witte lijnen en zones tonen we donker in het icoon
+  const kl = k ?? ((v !== 'punt' || t === 'tekst') && ELEMENTEN[t].kleur === 'wit' ? 'zwart' : undefined)
   const e: Getekend =
     v === 'lijn'
-      ? { id: 'i', t, k, x: -3.3, y: 2.2, x2: 3.3, y2: -2.2, zicht: 1 }
+      ? { id: 'i', t, k: kl, x: -3.2, y: 2.6, x2: 3.2, y2: -2.6, zicht: 1, s: 1.3 }
       : v === 'vlak'
-        ? { id: 'i', t, k, x: -3.3, y: -2.6, x2: 3.3, y2: 2.6, zicht: 1 }
-        : { id: 'i', t, k, x: 0, y: 0, zicht: 1, l: t === 'tekst' ? 'Aa' : undefined }
-  const schaal = t === 'ladder' ? 0.45 : t === 'doel' ? 0.55 : t === 'doelfront' ? 0.55 : t === 'stok' ? 0.7 : t === 'tekst' ? 1.1 : 1
+        ? { id: 'i', t, k: kl, x: -3.4, y: -2.8, x2: 3.4, y2: 2.8, zicht: 1, o: 0.35 }
+        : { id: 'i', t, k: kl, x: 0, y: 0, zicht: 1, l: t === 'tekst' ? 'Aa' : undefined }
+  const [hx, hy] = t === 'tekst' ? [1.6, 1.6] : (MAAT[t] ?? [1.5, 1.5])
+  const schaal = v === 'punt' ? Math.min(3.6 / Math.max(hx, hy), 2.3) : 1
   return (
-    <svg viewBox="-4.2 -4.2 8.4 8.4" className="h-6 w-6 shrink-0 rounded bg-[#3c9a4a]" aria-hidden="true">
+    <svg viewBox="-4.2 -4.2 8.4 8.4" className={`${className} shrink-0 overflow-visible`} style={{ filter: 'drop-shadow(0 0 0.5px rgba(0,0,0,.75)) drop-shadow(0 1px 1px rgba(0,0,0,.18))' }} aria-hidden="true">
       <g transform={`scale(${schaal})`}>
         <Deel e={e} />
       </g>
