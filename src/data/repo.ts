@@ -5,6 +5,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
+import { leesFase as leesEvFase, leesSoort as leesEvSoort, leesStatus as leesEvStatus, leesTaakStatus, type Evenement, type Taak as EvTaak } from './evenementen'
 import { leesSoort as leesTekenSoort, type Tekening } from './tekentool'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
@@ -195,6 +196,31 @@ export const map = {
     schets: leesSchets(i.Schets),
     status: s(i.Status) === 'goedgekeurd' ? 'goedgekeurd' : 'concept',
     door: s(i.Door),
+  }),
+  evenement: (i: Item): Evenement => ({
+    id: i.id,
+    titel: s(i.Title),
+    soort: leesEvSoort(i.Soort),
+    datum: s(i.Datum),
+    einddatum: s(i.Einddatum),
+    start: s(i.Start),
+    einde: s(i.Einde),
+    locatie: s(i.Locatie),
+    omschrijving: s(i.Omschrijving),
+    status: leesEvStatus(i.Status),
+    organisator: s(i.Organisator),
+    activiteitId: s(i.ActiviteitId),
+    door: s(i.Door),
+  }),
+  evenementTaak: (i: Item): EvTaak => ({
+    id: i.id,
+    evenementId: s(i.EvenementId),
+    titel: s(i.Title),
+    fase: leesEvFase(i.Fase),
+    deadline: s(i.Deadline),
+    verantwoordelijke: s(i.Verantwoordelijke),
+    status: leesTaakStatus(i.Status),
+    notitie: s(i.Notitie),
   }),
   tekening: (i: Item): Tekening => ({
     id: i.id,

@@ -1,5 +1,6 @@
 import type { Item } from './schema'
 import { vanSjabloon, SJABLONEN } from './formulieren'
+import { takenVanSjabloon } from './evenementen'
 import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './startgegevens'
 import { plusDagen, weekStart } from './planning'
 import { standaardFormulieren } from './evaluaties'
@@ -28,7 +29,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -644,6 +645,37 @@ export function demoStartgegevens(): Record<string, Item[]> {
     inzending(formulieren[2], 'assistent.u12a@racone.test', -11, { v1: 'nee', v3: 'Familiefeest (fictief).' }),
   ]
 
+  // Evenementen (fictief): een komend jeugdtornooi met draaiboek, een kerstreceptie in concept en een afgelopen eetfestijn
+  const LIEN = 'clubadmin@racone.test'
+  const evenement = (v: Record<string, unknown>) => nieuw({ Einddatum: '', Start: '', Einde: '', Locatie: '', Omschrijving: '', ActiviteitId: '', Door: v.Organisator, ...v })
+  const tornooiDatum = plusDagen(vandaagIso, 26)
+  const evenementen = [
+    evenement({ Title: 'Jeugdtornooi U10-U13 (fictief)', Soort: 'tornooi', Datum: tornooiDatum, Start: '09:00', Einde: '18:00', Locatie: 'Terrein 1 en 2', Status: 'gepland', Organisator: LIEN,
+      Omschrijving: 'Jaarlijks tornooi met 16 ploegen (fictief voorbeeld).' }),
+    evenement({ Title: 'Kerstreceptie staf (fictief)', Soort: 'feest', Datum: plusDagen(vandaagIso, 12), Start: '19:30', Einde: '22:30', Locatie: 'Kantine', Status: 'concept', Organisator: TVJO }),
+    evenement({ Title: 'Eetfestijn najaar (fictief)', Soort: 'eetfestijn', Datum: plusDagen(vandaagIso, -40), Einddatum: plusDagen(vandaagIso, -39), Locatie: 'Kantine', Status: 'afgelopen', Organisator: LIEN }),
+  ]
+  const toewijzing: Record<string, [string, string]> = {
+    'Datum en terreinen vastleggen': [LIEN, 'klaar'],
+    'Ploegen uitnodigen': [LIEN, 'bezig'],
+    'Speelschema opmaken': ['trainer.u12a@racone.test', 'bezig'],
+    'Onthaal van de ploegen': ['afgevaardigde.u12a@racone.test', 'open'],
+  }
+  const evenementTaken = [
+    ...takenVanSjabloon('tornooi', tornooiDatum, plusDagen(vandaagIso, -70)).map((t) => {
+      const [wie, status] = toewijzing[t.titel] ?? ['', 'open']
+      // de uitnodiging liep al een week te laat
+      const deadline = t.titel === 'Ploegen uitnodigen' ? plusDagen(vandaagIso, -7) : t.titel === 'Datum en terreinen vastleggen' ? plusDagen(vandaagIso, -60) : t.deadline
+      return nieuw({ Title: t.titel, EvenementId: evenementen[0].id, Fase: t.fase, Deadline: deadline, Verantwoordelijke: wie, Status: status, Notitie: '' })
+    }),
+    ...takenVanSjabloon('feest', plusDagen(vandaagIso, 12), plusDagen(vandaagIso, -50)).map((t, i) =>
+      nieuw({ Title: t.titel, EvenementId: evenementen[1].id, Fase: t.fase, Deadline: t.deadline, Verantwoordelijke: i === 0 ? TVJO : '', Status: i === 0 ? 'klaar' : 'open', Notitie: '' }),
+    ),
+    ...takenVanSjabloon('eetfestijn', plusDagen(vandaagIso, -40), plusDagen(vandaagIso, -140)).map((t) =>
+      nieuw({ Title: t.titel, EvenementId: evenementen[2].id, Fase: t.fase, Deadline: t.deadline, Verantwoordelijke: LIEN, Status: 'klaar', Notitie: '' }),
+    ),
+  ]
+
   // Tekentool (fictief): twee gedeelde tekeningen van de TVJO en een persoonlijke van de trainer van U12 A
   const tekening = (v: Record<string, unknown>) => nieuw({ Omschrijving: '', Gedeeld: true, Door: TVJO, ...v })
   const tekeningen = [
@@ -691,6 +723,8 @@ export function demoStartgegevens(): Record<string, Item[]> {
   ]
 
   return {
+    evenementen,
+    evenementTaken,
     tekeningen,
     formulieren,
     inzendingen,

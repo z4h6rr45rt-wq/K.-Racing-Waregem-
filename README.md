@@ -399,6 +399,18 @@ De tekentool is een aparte module, los van trainingsmanagement. Aanzetten in Adm
 - **Gegevens:** lijst RO_Tekeningen in de map Gegevens; die wordt aangemaakt bij de eerste tekening.
 - **In trainingsmanagement:** het tekenen vanuit de trainingsfiche en bij een oefening blijft werken met dezelfde editor.
 
+## Evenementen en clubactiviteiten (fase 6)
+
+Tornooien, eetfestijnen, kampen, feesten en andere clubactiviteiten, elk met een **draaiboek** van taken in drie fasen: voorbereiding, op de dag en na afloop.
+
+- **Aanmaken** (recht A: clubadministratie, bestuur, TVJO, coördinatoren): titel, soort, datum (ook meerdaags), uren, locatie, organisator en status (concept, gepland, afgelopen, geannuleerd). Je kan starten met een **standaarddraaiboek** per soort. De deadlines worden berekend vanaf de datum en liggen nooit in het verleden. Wie in de planning mag toevoegen, kan het evenement meteen **in de clubkalender** zetten.
+- **Zelf opnemen**: iedereen met toegang tot de module (staf en vrijwilligers) ziet de taken die nog niemand heeft en klikt **Ik neem dit op**. De taak staat dan op je naam en op *bezig*. Je eigen taken zie je in de module en op het startscherm, met de te late in het rood.
+- **Opvolgen**: de organisator (of wie recht W heeft) voegt taken toe, past ze aan, wijst ze toe en verwijdert ze. Een voortgangsbalk toont hoeveel taken klaar zijn. Er is een herinnering via Outlook voor wie nog een open taak heeft, en je kan het draaiboek afdrukken.
+- **Concept**: een evenement in concept ziet enkel wie het beheert.
+- **Verwijderen**: met recht V, of door wie het evenement zelf aanmaakte. Het draaiboek gaat mee; een activiteit in de kalender blijft staan.
+- Lijsten `RO_Evenementen` en `RO_EvenementTaken` op de hoofdsite. Er staan geen persoonsgegevens van spelers of ouders in. De bewaartermijn (voorstel: 2 jaar na het evenement) bevestigen we in de DPIA.
+- Shiften en vrijwilligersroosters met externe inschrijvingen zitten er bewust niet in, want spelers en ouders hebben geen toegang tot de app.
+
 ## Aanpassen en verwijderen
 
 Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen vraagt altijd een bevestiging en komt in het auditlog.

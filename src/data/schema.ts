@@ -310,6 +310,20 @@ export const LIJSTEN = {
     kolommen: { ActiviteitId: 'tekst', TeamId: 'tekst', Datum: 'tekst', Url: 'tekst', Aftrap: 'getal', TweedeHelft: 'getal', Momenten: 'lang', Door: 'tekst' },
     later: true,
   },
+  evenementen: {
+    naam: 'RO_Evenementen',
+    site: 'hoofd',
+    omschrijving: 'Evenementen en clubactiviteiten (Title = titel; Soort tornooi|eetfestijn|kamp|feest|andere; Status concept|gepland|afgelopen|geannuleerd; Organisator = e-mail)',
+    kolommen: { Soort: 'tekst', Datum: 'tekst', Einddatum: 'tekst', Start: 'tekst', Einde: 'tekst', Locatie: 'tekst', Omschrijving: 'lang', Status: 'tekst', Organisator: 'tekst', ActiviteitId: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  evenementTaken: {
+    naam: 'RO_EvenementTaken',
+    site: 'hoofd',
+    omschrijving: 'Draaiboek: taken per evenement (Title = taak; Fase Voorbereiding|Op de dag|Na afloop; Verantwoordelijke = e-mail, leeg = nog op te nemen; Status open|bezig|klaar)',
+    kolommen: { EvenementId: 'tekst', Fase: 'tekst', Deadline: 'tekst', Verantwoordelijke: 'tekst', Status: 'tekst', Notitie: 'lang' },
+    later: true,
+  },
   tekeningen: {
     naam: 'RO_Tekeningen',
     site: 'hoofd',

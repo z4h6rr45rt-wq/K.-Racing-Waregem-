@@ -19,6 +19,7 @@ import { ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
+import { EvenementDetail, Evenementen, NieuwEvenement } from './paginas/evenementen/Evenementen'
 import { TekeningDetail, Tekentool } from './paginas/tekentool/Tekentool'
 import { FormulierBewerken, FormulierInvullen, FormulierResultaten, Formulieren, NieuwFormulier } from './paginas/formulieren/Formulieren'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
@@ -51,6 +52,7 @@ export function App() {
     communicatie: { naar: '/communicatie', ok: s.heeftErgens('communicatie') },
     formulieren: { naar: '/formulieren', ok: s.heeftErgens('formulieren') },
     tekentool: { naar: '/tekentool', ok: s.heeftErgens('tekentool') },
+    evenementen: { naar: '/evenementen', ok: s.heeftErgens('evenementen') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
   }
@@ -203,6 +205,9 @@ export function App() {
             <Route path="/communicatie" element={<Communicatie />} />
             <Route path="/communicatie/nieuw" element={<NieuweMededeling />} />
             <Route path="/communicatie/:id" element={<MededelingDetail />} />
+            <Route path="/evenementen" element={<Evenementen />} />
+            <Route path="/evenementen/nieuw" element={<NieuwEvenement />} />
+            <Route path="/evenementen/:id" element={<EvenementDetail />} />
             <Route path="/tekentool" element={<Tekentool />} />
             <Route path="/tekentool/:id" element={<TekeningDetail />} />
             <Route path="/formulieren" element={<Formulieren />} />

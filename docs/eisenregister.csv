@@ -112,3 +112,6 @@ E110;Bewaartermijn antwoorden (24 maanden na sluiten) bevestigen in de DPIA;GDPR
 E111;Tekentool: duidelijke iconen in tabbladen, slepen uit het palet en verslepen zonder eerst Selecteren te kiezen;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement
 E112;Ingevoerde gegevens aanpassen en verwijderen in elke module (belasting, testmomenten, tests, blessures, scoutingopdrachten en -verslagen, terreinen, wedstrijdfiche, voorbereiding, evaluatieformulieren);gebruiker;Alle;2-5;getest;e2e performance, scouting, planning
 E113;Tekentool als aparte module met eigen bibliotheek van tekeningen (persoonlijk of gedeeld) los van trainingsmanagement;gebruiker;Tekentool;2;getest;tekentool.test.ts, e2e tekentool
+E114;Evenementen en clubactiviteiten met een draaiboek van taken per fase (voorbereiding, op de dag, na afloop) en standaarddraaiboeken per soort;gebruiker;Evenementen;6;getest;evenementen.test.ts, e2e evenementen
+E115;Staf en vrijwilligers nemen zelf een open taak op, eigen taken op het startscherm met te late in het rood;gebruiker;Evenementen;6;getest;e2e evenementen
+E116;Organisator past evenement en taken aan en verwijdert ze, concept enkel zichtbaar voor wie beheert, optioneel in de clubkalender;gebruiker;Evenementen;6;getest;evenementen.test.ts, e2e evenementen
