@@ -498,7 +498,14 @@ export function FormulierDetail() {
   const s = useSessie()
   const nav = useNavigate()
   const actie = useActie()
-  const { data, fout } = useLaden(() => s.repo.lijst('evaluatieformulieren', map.evaluatieformulier), [s, id])
+  const { data: geladen, fout } = useLaden(
+    async () => {
+      const [formulieren, evaluaties] = await Promise.all([s.repo.lijst('evaluatieformulieren', map.evaluatieformulier), s.repo.lijst('evaluaties', map.evaluatie).catch(() => [])])
+      return { formulieren, gebruikt: new Set(evaluaties.map((e) => e.formulierId)) }
+    },
+    [s, id],
+  )
+  const data = geladen?.formulieren
   const [concept, setConcept] = useState<Omit<Formulier, 'id' | 'door'> | null>(null)
   const magBeheren = s.heeft('evaluaties', 'W') && s.heeftErgens('evaluaties', 'G')
   if (fout) return <p className="text-sm text-rood">{fout}</p>
@@ -600,6 +607,26 @@ export function FormulierDetail() {
             <input type="checkbox" checked={f.actief} onChange={(x) => zet({ actief: x.target.checked })} /> Actief (kan gekozen worden)
           </label>
           <Knop onClick={opslaan} disabled={actie.bezig || !concept}>Formulier opslaan</Knop>
+          {bestaand && s.heeft('evaluaties', 'V') && (
+            geladen?.gebruikt.has(bestaand.id) ? (
+              <p className="text-xs text-gedempt">Dit formulier is al gebruikt voor evaluaties en kan niet verwijderd worden. Zet het op niet actief.</p>
+            ) : (
+              <Knop
+                variant="gevaar"
+                disabled={actie.bezig}
+                onClick={() => {
+                  if (!window.confirm(`Het formulier ${bestaand.naam} verwijderen?`)) return
+                  void actie.voer(async () => {
+                    await s.repo.verwijder('evaluatieformulieren', bestaand.id)
+                    nav('/evaluaties')
+                    return 'Formulier verwijderd.'
+                  })
+                }}
+              >
+                Formulier verwijderen
+              </Knop>
+            )
+          )}
         </Kaart>
       </div>
     </Vereist>

@@ -453,27 +453,79 @@ function Lijst({
 function Terreinen({ terreinen, klaar }: { terreinen: { id: string; naam: string; actief: boolean }[]; klaar: () => void }) {
   const s = useSessie()
   const actie = useActie()
+  const [hernoem, setHernoem] = useState<{ id: string; naam: string } | null>(null)
+  const magWeg = s.heeft('planning', 'V')
   return (
     <Kaart className="mt-6">
       <h2 className="mb-2 font-semibold">Terreinen en zalen</h2>
       <Melding ok={actie.ok} fout={actie.fout} />
-      <div className="mb-3 flex flex-wrap gap-2">
+      <p className="mb-2 text-xs text-gedempt">Een verborgen terrein kan je niet meer kiezen bij nieuwe activiteiten. Activiteiten die al gepland zijn, behouden hun locatie.</p>
+      <ul className="mb-3 divide-y divide-rand rounded-xl border border-rand" aria-label="Terreinen">
         {terreinen.map((t) => (
-          <button
-            key={t.id}
-            title={t.actief ? 'Klik om te verbergen' : 'Klik om terug te tonen'}
-            onClick={() =>
-              void actie.voer(async () => {
-                await s.repo.wijzig('terreinen', t.id, { Actief: !t.actief })
-                klaar()
-                return `${t.naam} ${t.actief ? 'verborgen' : 'terug getoond'}.`
-              })
-            }
-          >
-            <Badge kleur={t.actief ? 'groen' : 'grijs'}>{t.naam}</Badge>
-          </button>
+          <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+            {hernoem?.id === t.id ? (
+              <form
+                className="flex flex-1 flex-wrap items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const naam = hernoem.naam.trim()
+                  void actie.voer(async () => {
+                    if (!naam) throw new Error('Geef een naam.')
+                    if (terreinen.some((x) => x.id !== t.id && x.naam.toLowerCase() === naam.toLowerCase())) throw new Error('Dit terrein bestaat al.')
+                    await s.repo.wijzig('terreinen', t.id, { Title: naam })
+                    setHernoem(null)
+                    klaar()
+                    return `${t.naam} heet nu ${naam}.`
+                  })
+                }}
+              >
+                <input aria-label={`Nieuwe naam voor ${t.naam}`} className="veld max-w-60" value={hernoem.naam} onChange={(e) => setHernoem({ ...hernoem, naam: e.target.value })} autoFocus />
+                <Knop type="submit" className="px-3 py-1.5 text-xs" disabled={actie.bezig}>Opslaan</Knop>
+                <Knop type="button" variant="stil" className="px-2 py-1.5 text-xs" onClick={() => setHernoem(null)}>Annuleren</Knop>
+              </form>
+            ) : (
+              <>
+                <span className="font-semibold">{t.naam}</span>
+                <Badge kleur={t.actief ? 'groen' : 'grijs'}>{t.actief ? 'in gebruik' : 'verborgen'}</Badge>
+                <span className="ml-auto flex flex-wrap gap-1">
+                  <Knop variant="stil" className="px-2 py-1 text-xs" aria-label={`${t.naam} hernoemen`} onClick={() => setHernoem({ id: t.id, naam: t.naam })}>Hernoemen</Knop>
+                  <Knop
+                    variant="stil"
+                    className="px-2 py-1 text-xs"
+                    aria-label={`${t.naam} ${t.actief ? 'verbergen' : 'terug tonen'}`}
+                    onClick={() =>
+                      void actie.voer(async () => {
+                        await s.repo.wijzig('terreinen', t.id, { Actief: !t.actief })
+                        klaar()
+                        return `${t.naam} ${t.actief ? 'verborgen' : 'terug getoond'}.`
+                      })
+                    }
+                  >
+                    {t.actief ? 'Verbergen' : 'Tonen'}
+                  </Knop>
+                  {magWeg && (
+                    <Knop
+                      variant="stil"
+                      className="px-2 py-1 text-xs text-rood"
+                      aria-label={`${t.naam} verwijderen`}
+                      onClick={() => {
+                        if (!window.confirm(`${t.naam} verwijderen? Geplande activiteiten behouden hun locatie.`)) return
+                        void actie.voer(async () => {
+                          await s.repo.verwijder('terreinen', t.id)
+                          klaar()
+                          return `${t.naam} verwijderd.`
+                        })
+                      }}
+                    >
+                      Verwijderen
+                    </Knop>
+                  )}
+                </span>
+              </>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {

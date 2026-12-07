@@ -654,6 +654,25 @@ export function TrainingDetail() {
               <div className="niet-afdrukken flex gap-2">
                 <Knop type="submit" disabled={actie.bezig || (!concept && !!plan)}>Voorbereiding opslaan</Knop>
                 {concept && <Knop type="button" variant="secundair" onClick={() => setConcept(null)}>Wijzigingen annuleren</Knop>}
+                {plan && (
+                  <Knop
+                    type="button"
+                    variant="stil"
+                    className="ml-auto text-rood"
+                    disabled={actie.bezig}
+                    onClick={() => {
+                      if (!window.confirm('De voorbereiding van deze training wissen? De oefeningen blijven in de bibliotheek.')) return
+                      void actie.voer(async () => {
+                        await s.repo.verwijder('trainingsplannen', plan.id)
+                        setConcept(null)
+                        herlaad()
+                        return 'Voorbereiding gewist.'
+                      })
+                    }}
+                  >
+                    Voorbereiding wissen
+                  </Knop>
+                )}
               </div>
             </form>
           ) : !plan ? (

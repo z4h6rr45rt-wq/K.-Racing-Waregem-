@@ -146,7 +146,7 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
   const actie = useActie()
   const [toon, setToon] = useState<'open' | 'alle'>('open')
   const leeg = { titel: '', datum: vandaag(), plaats: '', leeftijd: '', scout: '', spelerIds: [] as string[], uitleg: '' }
-  const [nieuw, setNieuw] = useState<typeof leeg | null>(null)
+  const [nieuw, setNieuw] = useState<(typeof leeg & { id?: string }) | null>(null)
   const lijst = data.opdrachten
     .filter((o) => toon === 'alle' || o.status === 'open')
     .sort((a, b) => (toon === 'open' ? a.datum.localeCompare(b.datum) : b.datum.localeCompare(a.datum)))
@@ -155,10 +155,22 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
     void actie.voer(async () => {
       if (!nieuw?.titel.trim()) throw new Error('Geef de opdracht een titel (bv. de wedstrijd).')
       if (!nieuw.scout) throw new Error('Kies een scout.')
-      await s.repo.maak('scoutopdrachten', { Title: nieuw.titel.trim(), Datum: nieuw.datum, Plaats: nieuw.plaats, Leeftijd: nieuw.leeftijd, Scout: nieuw.scout, SpelerIds: nieuw.spelerIds.join(','), Uitleg: nieuw.uitleg, Status: 'open', Door: s.email })
+      const velden = { Title: nieuw.titel.trim(), Datum: nieuw.datum, Plaats: nieuw.plaats, Leeftijd: nieuw.leeftijd, Scout: nieuw.scout, SpelerIds: nieuw.spelerIds.join(','), Uitleg: nieuw.uitleg }
+      if (nieuw.id) await s.repo.wijzig('scoutopdrachten', nieuw.id, velden)
+      else await s.repo.maak('scoutopdrachten', { ...velden, Status: 'open', Door: s.email })
+      const melding = nieuw.id ? 'Opdracht aangepast.' : 'Opdracht toegewezen.'
       setNieuw(null)
       herlaad()
-      return 'Opdracht toegewezen.'
+      return melding
+    })
+  }
+  function weg(o: Opdracht) {
+    const n = data.verslagen.filter((v) => v.opdrachtId === o.id).length
+    if (!window.confirm(`De opdracht ${o.titel} verwijderen?${n ? ` De ${n} verslag(en) blijven bewaard in de dossiers.` : ''}`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('scoutopdrachten', o.id)
+      herlaad()
+      return 'Opdracht verwijderd.'
     })
   }
   function zetStatus(o: Opdracht, status: Opdracht['status']) {
@@ -177,7 +189,7 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
         {coord && !nieuw && <Knop className="ml-auto" onClick={() => setNieuw(leeg)}>Nieuwe opdracht</Knop>}
       </div>
       {nieuw && (
-        <Kaart className="mb-4 space-y-3" aria-label="Nieuwe opdracht">
+        <Kaart className="mb-4 space-y-3" aria-label={nieuw.id ? 'Opdracht aanpassen' : 'Nieuwe opdracht'}>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="label" htmlFor="o-titel">Wedstrijd of tornooi</label><input id="o-titel" className="veld" value={nieuw.titel} onChange={(e) => setNieuw({ ...nieuw, titel: e.target.value })} /></div>
             <div><label className="label" htmlFor="o-scout">Scout</label>
@@ -214,7 +226,7 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
               </div>
             </fieldset>
           )}
-          <div className="flex gap-2"><Knop onClick={bewaar} disabled={actie.bezig}>Opdracht toewijzen</Knop><Knop variant="secundair" onClick={() => setNieuw(null)}>Annuleren</Knop></div>
+          <div className="flex gap-2"><Knop onClick={bewaar} disabled={actie.bezig}>{nieuw.id ? 'Opdracht opslaan' : 'Opdracht toewijzen'}</Knop><Knop variant="secundair" onClick={() => setNieuw(null)}>Annuleren</Knop></div>
         </Kaart>
       )}
       {lijst.length === 0 ? (
@@ -247,6 +259,12 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
                     )}
                     {coord && o.status === 'open' && <Knop variant="secundair" onClick={() => zetStatus(o, 'geannuleerd')}>Annuleren</Knop>}
                     {coord && o.status !== 'open' && <Knop variant="stil" onClick={() => zetStatus(o, 'open')}>Heropenen</Knop>}
+                    {coord && r.heeft('W') && (
+                      <Knop variant="stil" aria-label={`Aanpassen: ${o.titel}`} onClick={() => setNieuw({ id: o.id, titel: o.titel, datum: o.datum, plaats: o.plaats, leeftijd: o.leeftijd, scout: o.scout, spelerIds: [...o.spelerIds], uitleg: o.uitleg })}>
+                        Aanpassen
+                      </Knop>
+                    )}
+                    {coord && r.heeft('V') && <Knop variant="stil" className="text-rood" aria-label={`Verwijderen: ${o.titel}`} onClick={() => weg(o)}>Verwijderen</Knop>}
                   </div>
                 </Kaart>
               </li>
@@ -512,6 +530,7 @@ export function ScoutDossier() {
   const actie = useActie()
   const melding = (useLocation().state as { melding?: string } | null)?.melding
   const [concept, setConcept] = useState<ExterneSpeler | null>(null)
+  const [verslag, setVerslag] = useState<Verslag | null>(null)
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
   const origineel = data.spelers.find((x) => x.id === id)
@@ -532,6 +551,16 @@ export function ScoutDossier() {
       setConcept(null)
       herlaad()
       return 'Dossier opgeslagen.'
+    })
+  }
+  function bewaarVerslag() {
+    void actie.voer(async () => {
+      const v = verslag!
+      if (!Object.keys(v.scores).length) throw new Error('Geef minstens één rubriek een score.')
+      await s.repo.wijzig('scoutverslagen', v.id, { Title: v.context || 'Scoutingverslag', Datum: v.datum, Context: v.context, Scores: JSON.stringify(v.scores), Sterktes: v.sterktes, Werkpunten: v.werkpunten, Advies: v.advies })
+      setVerslag(null)
+      herlaad()
+      return 'Verslag aangepast.'
     })
   }
   function verwijderVerslag(v: Verslag) {
@@ -621,7 +650,31 @@ export function ScoutDossier() {
                   </p>
                   {v.sterktes && <p className="mt-2 text-sm"><span className="text-gedempt">Sterk: </span>{v.sterktes}</p>}
                   {v.werkpunten && <p className="text-sm"><span className="text-gedempt">Werkpunt: </span>{v.werkpunten}</p>}
-                  {magVerslagWijzigen(v, r) && <Knop variant="stil" className="mt-1 px-0!" onClick={() => verwijderVerslag(v)}>Verslag verwijderen</Knop>}
+                  {verslag?.id === v.id ? (
+                    <div className="mt-3 space-y-3 rounded-xl border border-rand p-3" aria-label="Verslag aanpassen">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div><label className="label" htmlFor="vb-datum">Datum</label><input id="vb-datum" type="date" className="veld" value={verslag.datum} onChange={(e) => setVerslag({ ...verslag, datum: e.target.value })} /></div>
+                        <div><label className="label" htmlFor="vb-context">Wedstrijd of tornooi</label><input id="vb-context" className="veld" value={verslag.context} onChange={(e) => setVerslag({ ...verslag, context: e.target.value })} /></div>
+                      </div>
+                      {RUBRIEKEN.map((rb) => (
+                        <div key={rb} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-semibold">{RUBRIEK_NAAM[rb]}</span>
+                          <Keuze label={RUBRIEK_NAAM[rb]} opties={[1, 2, 3, 4] as const} waarde={verslag.scores[rb] as 1} kies={(x) => setVerslag({ ...verslag, scores: { ...verslag.scores, [rb]: x } })} />
+                        </div>
+                      ))}
+                      <div><span className="label">Advies</span><Keuze label="Advies" opties={ADVIEZEN} waarde={verslag.advies} kies={(x) => setVerslag({ ...verslag, advies: x })} /></div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div><label className="label" htmlFor="vb-sterk">Sterktes</label><textarea id="vb-sterk" rows={2} className="veld" value={verslag.sterktes} onChange={(e) => setVerslag({ ...verslag, sterktes: e.target.value })} /></div>
+                        <div><label className="label" htmlFor="vb-werk">Werkpunten</label><textarea id="vb-werk" rows={2} className="veld" value={verslag.werkpunten} onChange={(e) => setVerslag({ ...verslag, werkpunten: e.target.value })} /></div>
+                      </div>
+                      <div className="flex gap-2"><Knop onClick={bewaarVerslag} disabled={actie.bezig}>Verslag opslaan</Knop><Knop variant="secundair" onClick={() => setVerslag(null)}>Annuleren</Knop></div>
+                    </div>
+                  ) : magVerslagWijzigen(v, r) && (
+                    <div className="mt-1 flex gap-4">
+                      <Knop variant="stil" className="px-0!" onClick={() => setVerslag({ ...v, scores: { ...v.scores } })}>Verslag aanpassen</Knop>
+                      <Knop variant="stil" className="px-0!" onClick={() => verwijderVerslag(v)}>Verslag verwijderen</Knop>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

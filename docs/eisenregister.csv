@@ -109,3 +109,5 @@ E107;Enquêtes voor een doelgroep met einddatum, respons en herinnering via Outl
 E108;Doorlopende formulieren met opvolging van inzendingen (nieuw, in behandeling, afgehandeld);voorstel;Formulieren;3;getest;e2e formulieren
 E109;Resultaten per vraag en export naar CSV (beveiligd tegen formules);voorstel;Formulieren;3;getest;formulieren.test.ts, e2e formulieren
 E110;Bewaartermijn antwoorden (24 maanden na sluiten) bevestigen in de DPIA;GDPR;Formulieren;3;gepland;
+E111;Tekentool: duidelijke iconen in tabbladen, slepen uit het palet en verslepen zonder eerst Selecteren te kiezen;gebruiker;Trainingsmanagement;2;getest;e2e trainingsmanagement
+E112;Ingevoerde gegevens aanpassen en verwijderen in elke module (belasting, testmomenten, tests, blessures, scoutingopdrachten en -verslagen, terreinen, wedstrijdfiche, voorbereiding, evaluatieformulieren);gebruiker;Alle;2-5;getest;e2e performance, scouting, planning

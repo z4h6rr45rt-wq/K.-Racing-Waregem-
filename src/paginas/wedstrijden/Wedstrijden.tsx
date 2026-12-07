@@ -276,6 +276,7 @@ export function WedstrijdDetail() {
   if (!a || a.soort !== 'wedstrijd' || !recht.zien(a)) return <p className="text-sm text-rood">Wedstrijd niet gevonden of geen toegang.</p>
 
   const mag = recht.invullen(a)
+  const magWissen = a.teamIds.every((t) => s.heeft('wedstrijden', 'V', t))
   const team = s.teams.find((t) => a.teamIds.includes(t.id))
   const code = s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? ''
   const opVeldStandaard = spelersOpVeld(code)
@@ -327,6 +328,15 @@ export function WedstrijdDetail() {
       return 'Wedstrijdfiche bewaard.'
     })
   }
+  function wis() {
+    if (!fiche || !window.confirm('De hele wedstrijdfiche wissen (selectie, opstelling, uitslag en verloop)? De wedstrijd zelf blijft in de planning staan.')) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('wedstrijdfiches', fiche.id)
+      setConcept(null)
+      herlaad()
+      return 'Wedstrijdfiche gewist.'
+    })
+  }
 
   const thuisNaam = a.thuisUit === 'uit' ? a.tegenstander || 'Tegenstander' : team?.naam ?? 'Wij'
   const uitNaam = a.thuisUit === 'uit' ? team?.naam ?? 'Wij' : a.tegenstander || 'Tegenstander'
@@ -349,6 +359,7 @@ export function WedstrijdDetail() {
           <div className="flex items-center gap-3">
             {gewijzigd && <span className="text-sm text-gedempt">Niet bewaarde wijzigingen</span>}
             <Knop onClick={bewaar} disabled={actie.bezig || !gewijzigd}>Wedstrijdfiche bewaren</Knop>
+            {fiche && magWissen && <Knop variant="stil" className="text-rood" onClick={wis} disabled={actie.bezig}>Fiche wissen</Knop>}
           </div>
         )}
       </PaginaKop>

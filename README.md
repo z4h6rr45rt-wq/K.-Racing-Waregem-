@@ -64,7 +64,8 @@ Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.
   - Zones: rechthoek, cirkel, driehoek en ruit, met naam. Vulling: vlak, arcering, kruisarcering of geen; rand: stippellijn, volle lijn of geen; dekking instelbaar. Afmetingen wijzig je met de vier hoekgrepen; Shift tijdens het tekenen of de knop *Gelijke zijden* / *Echte cirkel* maakt een vierkant of cirkel.
   - Tekst.
   - Elk onderdeel: kleur (12 vaste kleuren of een eigen kleur), grootte (40 tot 300%, ook met de ruitgreep rechtsonder) of lijndikte. De app onthoudt de laatst gekozen stijl voor nieuwe onderdelen van hetzelfde soort.
-  - Selecteren, verslepen, dupliceren (Ctrl+D), verwijderen (Delete), verschuiven met de pijltjes, ongedaan maken en opnieuw (Ctrl+Z, Ctrl+Y).
+  - Werken: de onderdelen staan in tabbladen (Spelers, Materiaal, Doelen, Lijnen, Zones, Opstelling) met grote iconen op een neutrale achtergrond. Kies een onderdeel en klik op het veld, of sleep het uit het palet naar het veld. Wat al op het veld staat, versleep je meteen, ook als er een ander onderdeel gekozen is: slepen verplaatst, klikken plaatst een nieuw onderdeel. Lijnen en zones teken je door te slepen; een klik zonder slepen kiest wat er ligt. Kleur en eigenschappen staan in een eigen paneel naast het veld.
+  - Selecteren (knop of V/Esc), verslepen, dupliceren (Ctrl+D), verwijderen (Delete), verschuiven met de pijltjes, ongedaan maken en opnieuw (Ctrl+Z, Ctrl+Y).
 - **Animaties:** een schets heeft één of meer stappen. Met *+ Stap* maak je een volgende stap en sleep je spelers en bal naar hun nieuwe plaats; de app toont met een stippellijn waar ze vandaan komen. Wat je in een latere stap toevoegt (bv. een pass), verschijnt pas vanaf die stap en tekent zich tijdens het afspelen. Per stap kies je de duur van de overgang. Stappen kan je toevoegen, wijzigen en verwijderen; alles wordt bewaard met de oefening.
 - **Afspelen en delen:** afspelen (ook trager of sneller, herhalen), per stap bladeren, 3D-weergave, volledig scherm (voor tablet of tv in de kleedkamer). *Afbeelding* geeft een PNG, *Video* een MP4 (of WebM in Firefox) met het clublogo en de titel. *Delen* opent op gsm of tablet het deelmenu (WhatsApp, mail, Teams...); op een computer wordt het bestand gedownload. In de bibliotheek en op de trainingsfiche tonen animaties de looplijnen; op de fiche speel je ze af met ▶.
 - Oude schetsen worden automatisch omgezet.
@@ -382,6 +383,22 @@ Enkel voor de **staf** die de app gebruikt.
 - **Niet anoniem.** Zonder server kan de app geen echte anonimiteit garanderen. Voor een anonieme bevraging gebruik je Microsoft Forms.
 - **Let op**: `Gegevens/RO_Formulieren.json` en `Gegevens/RO_Inzendingen.json` zijn leesbaar voor iedereen met toegang tot de map *Gegevens*. Vraag dus geen gezondheids- of andere gevoelige gegevens.
 - **Bewaartermijn** (voorstel, te bevestigen in de DPIA): antwoorden op een gesloten formulier ouder dan 24 maanden worden gesignaleerd en kunnen in één keer verwijderd worden.
+
+## Aanpassen en verwijderen
+
+Wat je invoert, kan je in elke module ook aanpassen en verwijderen. Verwijderen vraagt altijd een bevestiging en komt in het auditlog.
+
+| Module | Aanpassen | Verwijderen |
+|---|---|---|
+| Performance | testmoment (titel, datum, tests), ingevoerde belasting (RPE) | testmoment, belasting: met recht V of wat je zelf invoerde. Een test uit de catalogus enkel als hij nog niet gebruikt is (anders zet je hem op uit). |
+| Medisch | registratie, ook de startdatum | registratie (recht V, enkel bij een vergissing), notities en documentlinks |
+| Scouting | opdracht (coördinator), eigen verslag | opdracht (recht V); de verslagen blijven in de dossiers |
+| Planning | terrein hernoemen, verbergen | terrein (recht V); geplande activiteiten behouden hun locatie |
+| Wedstrijden | fiche | fiche wissen (recht V); de wedstrijd blijft in de planning |
+| Training | voorbereiding | voorbereiding wissen (wie de training mag invullen) |
+| Evaluaties | formulier | formulier (recht V), enkel als het nog niet gebruikt is |
+
+De andere modules (spelers, planning, oefeningen, evaluaties, POP/PAP, rekrutering, video, communicatie, formulieren, Administration Center) hadden dat al. Bestaande installaties: het recht V geef je per rol in Administration Center → Rollen.
 
 ## Huisstijl en gsm
 

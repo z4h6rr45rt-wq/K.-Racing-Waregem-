@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Blessure } from '../data/repo'
 import { nieuwId } from '../data/iop'
@@ -280,19 +280,21 @@ export function MedischDetail() {
   const [concept, setConcept] = useState<Blessure | null>(null)
   const [notitie, setNotitie] = useState('')
   const [doc, setDoc] = useState({ titel: '', url: '' })
+  const nav = useNavigate()
   if (fout) return <p className="text-sm text-rood">Geen toegang tot de medische map: {fout}</p>
   if (!data) return <Laden />
   const origineel = data.blessures.find((x) => x.id === id)
   if (!origineel) return <p className="text-sm text-rood">Registratie niet gevonden.</p>
   const b = concept ?? origineel
   const mag = s.heeft('medisch', 'W')
+  const magWeg = s.heeft('medisch', 'V')
   const zet = (x: Partial<Blessure>) => setConcept({ ...b, ...x })
   const trainer = afgeleid([b])
 
   const bewaar = (x: Blessure, melding: string) =>
     actie.voer(async () => {
       await s.repo.wijzig('blessures', x.id, {
-        Title: x.omschrijving.trim(), VerwachtHerstel: x.verwachtHerstel, Status: x.status, Fase: x.fase, Fasen: JSON.stringify(x.fasen),
+        Title: x.omschrijving.trim(), Start: x.start, VerwachtHerstel: x.verwachtHerstel, Status: x.status, Fase: x.fase, Fasen: JSON.stringify(x.fasen),
         Soort: x.soort, Context: x.context, Lichaamsdeel: x.lichaamsdeel, Beperking: x.beperking, Hersteld: x.hersteld,
         Notities: JSON.stringify(x.notities), Documenten: JSON.stringify(x.documenten),
       })
@@ -305,6 +307,15 @@ export function MedischDetail() {
   function naarFase(f: number) {
     const status = statusVanFase(f)
     void bewaar({ ...b, fase: f, status, fasen: [...b.fasen, { fase: f, datum: vandaag(), door: s.email }], hersteld: status === 'hersteld' ? vandaag() : '', beperking: status === 'hersteld' ? '' : b.beperking }, `Fase: ${FASEN[f].naam}. Beschikbaarheid bijgewerkt.`)
+  }
+  function wegRegistratie() {
+    if (!window.confirm('Deze registratie met alle notities en documentlinks verwijderen? Doe dit enkel bij een vergissing; een herstelde blessure zet je op hersteld.')) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('blessures', origineel!.id)
+      await zetBeschikbaarheid(s, origineel!.persoonId)
+      nav('/medisch')
+      return 'Registratie verwijderd.'
+    })
   }
   function voegNotitieToe() {
     if (!notitie.trim()) return actie.setFout('Schrijf eerst een notitie.')
@@ -348,6 +359,7 @@ export function MedischDetail() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Kaart className="space-y-3" aria-label="Registratie">
           <h2 className="font-semibold">Registratie</h2>
+          <div><label className="label" htmlFor="m-start">Sinds</label><input id="m-start" type="date" className="veld" disabled={!mag} value={b.start} onChange={(e) => zet({ start: e.target.value })} /></div>
           <div><label className="label" htmlFor="m-omschrijving">Omschrijving (blijft medisch)</label><input id="m-omschrijving" className="veld" disabled={!mag} value={b.omschrijving} onChange={(e) => zet({ omschrijving: e.target.value })} /></div>
           <div className="grid gap-3 sm:grid-cols-3">
             {([['soort', 'Soort', SOORTEN], ['context', 'Ontstaan', CONTEXTEN], ['lichaamsdeel', 'Lichaamsdeel', LICHAAMSDELEN]] as const).map(([k, label, opties]) => (
@@ -363,7 +375,10 @@ export function MedischDetail() {
             <div><label className="label" htmlFor="m-beperking">Beperking voor de trainer</label><input id="m-beperking" className="veld" disabled={!mag || b.status === 'hersteld'} placeholder="bv. geen duels" value={b.beperking} onChange={(e) => zet({ beperking: e.target.value })} /></div>
           </div>
           <p className="text-xs text-gedempt">Schrijf in de beperking wat de speler wel of niet mag (geen diagnose): de trainer ziet die tekst.</p>
-          {mag && <Knop onClick={() => void bewaar(b, 'Registratie opgeslagen; beschikbaarheid bijgewerkt.')} disabled={actie.bezig || !concept}>Registratie opslaan</Knop>}
+          <div className="flex flex-wrap gap-2">
+            {mag && <Knop onClick={() => void bewaar(b, 'Registratie opgeslagen; beschikbaarheid bijgewerkt.')} disabled={actie.bezig || !concept}>Registratie opslaan</Knop>}
+            {magWeg && <Knop variant="gevaar" className="ml-auto" onClick={wegRegistratie} disabled={actie.bezig}>Registratie verwijderen</Knop>}
+          </div>
         </Kaart>
         <div className="space-y-4">
           <Kaart className="space-y-3" aria-label="Verloop">
@@ -376,7 +391,20 @@ export function MedischDetail() {
             )}
             {b.notities.length === 0 ? <p className="text-sm text-gedempt">Nog geen notities.</p> : (
               <ol className="space-y-2 border-l-2 border-rand pl-4" aria-label="Notities">
-                {b.notities.map((n) => <li key={n.id}><p className="text-xs text-gedempt">{datumNl(n.datum)} · {n.door}</p><p className="text-sm">{n.tekst}</p></li>)}
+                {b.notities.map((n) => (
+                  <li key={n.id}>
+                    <p className="flex items-center gap-2 text-xs text-gedempt">
+                      {datumNl(n.datum)} · {n.door}
+                      {mag && (
+                        <button type="button" className="ml-auto text-rood hover:underline" aria-label={`Notitie van ${datumNl(n.datum)} verwijderen`}
+                          onClick={() => window.confirm('Deze notitie verwijderen?') && void bewaar({ ...b, notities: b.notities.filter((x) => x.id !== n.id) }, 'Notitie verwijderd.')}>
+                          verwijderen
+                        </button>
+                      )}
+                    </p>
+                    <p className="text-sm">{n.tekst}</p>
+                  </li>
+                ))}
               </ol>
             )}
           </Kaart>
@@ -388,7 +416,15 @@ export function MedischDetail() {
                 {b.documenten.map((d) => (
                   <li key={d.id} className="flex items-center justify-between gap-2">
                     <a href={d.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-rood hover:underline">{d.titel}</a>
-                    <span className="text-xs text-gedempt">{datumNl(d.datum)}</span>
+                    <span className="flex items-center gap-2 text-xs text-gedempt">
+                      {datumNl(d.datum)}
+                      {mag && (
+                        <button type="button" className="text-rood hover:underline" aria-label={`Link ${d.titel} verwijderen`}
+                          onClick={() => window.confirm(`De link ${d.titel} verwijderen? Het document zelf blijft in SharePoint staan.`) && void bewaar({ ...b, documenten: b.documenten.filter((x) => x.id !== d.id) }, 'Link verwijderd.')}>
+                          verwijderen
+                        </button>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

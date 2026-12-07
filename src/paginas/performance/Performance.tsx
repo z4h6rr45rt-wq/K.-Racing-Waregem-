@@ -29,6 +29,9 @@ export function usePerfRecht() {
   return (teamId: string) => ({
     zien: s.heeft('performance', 'B', teamId),
     invoeren: s.heeft('performance', 'A', teamId) || s.heeft('performance', 'W', teamId),
+    /** Verwijderen: met het recht V, of wat je zelf invoerde */
+    verwijderen: (door: string) =>
+      s.heeft('performance', 'V', teamId) || (door.toLowerCase() === s.email.toLowerCase() && (s.heeft('performance', 'A', teamId) || s.heeft('performance', 'W', teamId))),
   })
 }
 
@@ -117,7 +120,7 @@ export function Performance() {
       ) : !data ? (
         <Laden />
       ) : tab === 'catalogus' ? (
-        <Catalogus tests={data.tests} herlaad={herlaad} />
+        <Catalogus tests={data.tests} gebruikt={new Set(data.momenten.flatMap((m) => m.testIds))} herlaad={herlaad} />
       ) : !teamId ? (
         <p className="text-sm text-gedempt">Geen team.</p>
       ) : tab === 'testen' ? (
@@ -125,7 +128,7 @@ export function Performance() {
       ) : tab === 'spelers' ? (
         <SpelersTabel data={data} teamId={teamId} />
       ) : (
-        <BelastingOverzicht data={data} teamId={teamId} magInvoeren={r.invoeren} herlaad={herlaad} />
+        <BelastingOverzicht data={data} teamId={teamId} magInvoeren={r.invoeren} magWeg={r.verwijderen} herlaad={herlaad} />
       )}
     </Vereist>
   )
@@ -231,7 +234,7 @@ function SpelersTabel({ data, teamId }: { data: Data; teamId: string }) {
   )
 }
 
-function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data; teamId: string; magInvoeren: boolean; herlaad: () => void }) {
+function BelastingOverzicht({ data, teamId, magInvoeren, magWeg, herlaad }: { data: Data; teamId: string; magInvoeren: boolean; magWeg: (door: string) => boolean; herlaad: () => void }) {
   const s = useSessie()
   const actie = useActie()
   const spelers = spelersVan(data, [teamId])
@@ -242,7 +245,7 @@ function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data
   const recent = data.activiteiten
     .filter((a) => a.teamIds.includes(teamId) && (a.soort === 'training' || a.soort === 'wedstrijd') && a.status !== 'afgelast' && a.datum <= vandaag() && a.datum >= plusDagen(vandaag(), -14) && !lijst.some((b) => b.activiteitId === a.id))
     .sort((a, b) => b.datum.localeCompare(a.datum))
-  const [invoer, setInvoer] = useState<{ activiteitId: string; titel: string; datum: string; duur: number; waarden: Record<string, number> } | null>(null)
+  const [invoer, setInvoer] = useState<{ id?: string; activiteitId: string; titel: string; datum: string; duur: number; waarden: Record<string, number> } | null>(null)
 
   function start(activiteitId: string) {
     const a = recent.find((x) => x.id === activiteitId)
@@ -253,10 +256,21 @@ function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data
   function bewaar() {
     void actie.voer(async () => {
       if (!invoer || !Object.keys(invoer.waarden).length) throw new Error('Vul minstens één RPE in.')
-      await s.repo.maak('belasting', { Title: invoer.titel, TeamId: teamId, Datum: invoer.datum, Duur: invoer.duur, ActiviteitId: invoer.activiteitId, Waarden: JSON.stringify(invoer.waarden), Door: s.email })
+      const velden = { Title: invoer.titel.trim() || 'Sessie', Datum: invoer.datum, Duur: invoer.duur, Waarden: JSON.stringify(invoer.waarden) }
+      if (invoer.id) await s.repo.wijzig('belasting', invoer.id, velden)
+      else await s.repo.maak('belasting', { ...velden, TeamId: teamId, ActiviteitId: invoer.activiteitId, Door: s.email })
       setInvoer(null)
       herlaad()
       return 'Belasting opgeslagen.'
+    })
+  }
+  function weg(b: Belasting) {
+    if (!window.confirm(`De belasting van ${b.titel} (${datumNl(b.datum)}) verwijderen?`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('belasting', b.id)
+      if (invoer?.id === b.id) setInvoer(null)
+      herlaad()
+      return 'Belasting verwijderd.'
     })
   }
 
@@ -265,7 +279,7 @@ function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data
       <Melding ok={actie.ok} fout={actie.fout} />
       {magInvoeren && (
         invoer ? (
-          <Kaart aria-label="RPE invoeren">
+          <Kaart aria-label={invoer.id ? 'RPE aanpassen' : 'RPE invoeren'}>
             <div className="mb-3 grid gap-3 sm:grid-cols-3">
               <div><label className="label" htmlFor="b-titel">Sessie</label><input id="b-titel" className="veld" value={invoer.titel} onChange={(e) => setInvoer({ ...invoer, titel: e.target.value })} /></div>
               <div><label className="label" htmlFor="b-datum">Datum</label><input id="b-datum" type="date" className="veld" value={invoer.datum} onChange={(e) => setInvoer({ ...invoer, datum: e.target.value })} /></div>
@@ -329,9 +343,21 @@ function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data
           {[...lijst].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8).map((b: Belasting) => {
             const w = Object.values(b.waarden)
             return (
-              <li key={b.id} className="flex justify-between gap-2 py-2">
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>{datumNl(b.datum)} · {b.titel} · {b.duur} min</span>
-                <span className="text-gedempt">gem. RPE {w.length ? (w.reduce((x, y) => x + y, 0) / w.length).toFixed(1).replace('.', ',') : '–'} ({w.length} spelers)</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-gedempt">gem. RPE {w.length ? (w.reduce((x, y) => x + y, 0) / w.length).toFixed(1).replace('.', ',') : '–'} ({w.length} spelers)</span>
+                  {magInvoeren && (
+                    <Knop variant="secundair" className="px-2 py-1 text-xs" aria-label={`Aanpassen: ${b.titel} ${datumNl(b.datum)}`} onClick={() => setInvoer({ id: b.id, activiteitId: b.activiteitId, titel: b.titel, datum: b.datum, duur: b.duur, waarden: { ...b.waarden } })}>
+                      Aanpassen
+                    </Knop>
+                  )}
+                  {magWeg(b.door) && (
+                    <Knop variant="gevaar" className="px-2 py-1 text-xs" aria-label={`Verwijderen: ${b.titel} ${datumNl(b.datum)}`} onClick={() => weg(b)}>
+                      Verwijderen
+                    </Knop>
+                  )}
+                </span>
               </li>
             )
           })}
@@ -342,7 +368,7 @@ function BelastingOverzicht({ data, teamId, magInvoeren, herlaad }: { data: Data
   )
 }
 
-function Catalogus({ tests, herlaad }: { tests: Test[]; herlaad: () => void }) {
+function Catalogus({ tests, gebruikt, herlaad }: { tests: Test[]; gebruikt: Set<string>; herlaad: () => void }) {
   const s = useSessie()
   const actie = useActie()
   const leeg: Omit<Test, 'id'> = { naam: '', categorie: 'snelheid', eenheid: 's', hogerBeter: false, pogingen: 2, telt: 'beste', decimalen: 2, uitleg: '', actief: true }
@@ -356,6 +382,15 @@ function Catalogus({ tests, herlaad }: { tests: Test[]; herlaad: () => void }) {
       setBewerk(null)
       herlaad()
       return 'Test opgeslagen.'
+    })
+  }
+  function weg(t: Test) {
+    if (!window.confirm(`De test ${t.naam} verwijderen?`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('tests', t.id)
+      setBewerk(null)
+      herlaad()
+      return 'Test verwijderd.'
     })
   }
   function standaard() {
@@ -384,7 +419,14 @@ function Catalogus({ tests, herlaad }: { tests: Test[]; herlaad: () => void }) {
           <div><label className="label" htmlFor="t-dec">Decimalen</label>
             <select id="t-dec" className="veld" value={bewerk.decimalen} onChange={(e) => setBewerk({ ...bewerk, decimalen: Number(e.target.value) })}>{[0, 1, 2, 3].map((n) => <option key={n}>{n}</option>)}</select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={bewerk.actief} onChange={(e) => setBewerk({ ...bewerk, actief: e.target.checked })} /> Actief</label>
-          <div className="flex gap-2 sm:col-span-2 sm:justify-end"><Knop onClick={opslaan} disabled={actie.bezig}>Test opslaan</Knop><Knop variant="secundair" onClick={() => setBewerk(null)}>Annuleren</Knop></div>
+          <div className="flex flex-wrap gap-2 sm:col-span-2 sm:justify-end">
+            {bewerk.id && (gebruikt.has(bewerk.id) ? (
+              <p className="mr-auto self-center text-xs text-gedempt">Deze test is al gebruikt in een testmoment: zet hem op uit in plaats van te verwijderen.</p>
+            ) : (
+              <Knop variant="gevaar" className="mr-auto" onClick={() => weg(bewerk as Test)} disabled={actie.bezig}>Test verwijderen</Knop>
+            ))}
+            <Knop onClick={opslaan} disabled={actie.bezig}>Test opslaan</Knop><Knop variant="secundair" onClick={() => setBewerk(null)}>Annuleren</Knop>
+          </div>
         </Kaart>
       )}
       <Kaart className="overflow-x-auto p-0">
@@ -424,6 +466,8 @@ export function TestmomentDetail() {
   // wat de gebruiker letterlijk typt (zodat "2," niet meteen "2" wordt)
   const [getypt, setGetypt] = useState<Record<string, string>>({})
   const [actieveTest, setActieveTest] = useState('')
+  const [gegevens, setGegevens] = useState<{ titel: string; datum: string; tests: string[] } | null>(null)
+  const nav = useNavigate()
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
   const m = data.momenten.find((x) => x.id === id)
@@ -448,6 +492,23 @@ export function TestmomentDetail() {
     setConcept({ ...res, [pid]: per })
     setGetypt({ ...getypt, [`${pid}|${t.id}|${i}`]: waarde })
   }
+  function gegevensOpslaan() {
+    void actie.voer(async () => {
+      if (!gegevens?.titel.trim() || !gegevens.tests.length) throw new Error('Geef een titel en kies minstens één test.')
+      await s.repo.wijzig('testmomenten', m!.id, { Title: gegevens.titel.trim(), Datum: gegevens.datum, TestIds: gegevens.tests.join(',') })
+      setGegevens(null)
+      herlaad()
+      return 'Testmoment aangepast.'
+    })
+  }
+  function weg() {
+    if (!window.confirm(`Het testmoment ${m!.titel} met alle resultaten verwijderen?`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('testmomenten', m!.id)
+      nav('/performance')
+      return 'Testmoment verwijderd.'
+    })
+  }
   function opslaan() {
     void actie.voer(async () => {
       // lege pogingen (0) niet bewaren
@@ -471,6 +532,34 @@ export function TestmomentDetail() {
       <h1 className="mt-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">{m.titel}</h1>
       <p className="mt-1.5 mb-4 text-sm text-gedempt">{team?.naam} · {datumNl(m.datum)}</p>
       <Melding ok={actie.ok} fout={actie.fout} />
+      {(mag || recht(m.teamId).verwijderen(m.door)) && !gegevens && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {mag && <Knop variant="secundair" onClick={() => setGegevens({ titel: m.titel, datum: m.datum, tests: [...m.testIds] })}>Testmoment aanpassen</Knop>}
+          {recht(m.teamId).verwijderen(m.door) && <Knop variant="gevaar" onClick={weg} disabled={actie.bezig}>Testmoment verwijderen</Knop>}
+        </div>
+      )}
+      {gegevens && (
+        <Kaart className="mb-4 space-y-3" aria-label="Testmoment aanpassen">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="tm-titel">Titel</label><input id="tm-titel" className="veld" value={gegevens.titel} onChange={(e) => setGegevens({ ...gegevens, titel: e.target.value })} /></div>
+            <div><label className="label" htmlFor="tm-datum">Datum</label><input id="tm-datum" type="date" className="veld" value={gegevens.datum} onChange={(e) => setGegevens({ ...gegevens, datum: e.target.value })} /></div>
+          </div>
+          <fieldset>
+            <legend className="label">Tests</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {data.tests.filter((x) => x.actief || m.testIds.includes(x.id)).map((x) => {
+                const aan = gegevens.tests.includes(x.id)
+                return (
+                  <button key={x.id} type="button" aria-pressed={aan} onClick={() => setGegevens({ ...gegevens, tests: aan ? gegevens.tests.filter((y) => y !== x.id) : [...gegevens.tests, x.id] })}
+                    className={cn('rounded-full border px-3 py-1 text-xs', aan ? 'border-inkt bg-inkt text-white' : 'border-rand')}>{x.naam}</button>
+                )
+              })}
+            </div>
+            <p className="mt-1 text-xs text-gedempt">Haal je een test weg, dan blijven de ingevoerde resultaten bewaard maar worden ze niet meer getoond.</p>
+          </fieldset>
+          <div className="flex gap-2"><Knop onClick={gegevensOpslaan} disabled={actie.bezig}>Opslaan</Knop><Knop variant="secundair" onClick={() => setGegevens(null)}>Annuleren</Knop></div>
+        </Kaart>
+      )}
       {!t ? (
         <Kaart><p className="text-sm text-gedempt">Geen tests in dit testmoment.</p></Kaart>
       ) : (
