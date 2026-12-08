@@ -2,7 +2,7 @@ import { StrictMode, useMemo, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { config, locaties, microsoftIngesteld } from './config'
-import { DemoStore, GraphStore, type Store } from './data/store'
+import { DemoStore, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
 import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
 import { SessieProvider } from './sessie'
 import { App } from './App'
@@ -89,6 +89,69 @@ function Demo() {
   )
 }
 
+// ------------------------------------------------- lege proefomgeving
+
+const BEHEERDER = 'beheerder@racone.test'
+
+/** Demo zonder voorbeelden: start leeg, enkel de basisinrichting. Wie in het Administration Center een rol krijgt, staat in de lijst. */
+function LegeDemo() {
+  const [email, setEmail] = useState(() => sessionStorage.getItem(DEMO_KEUZE))
+  const store = useMemo(() => new DemoStore(() => ({}), globalThis.localStorage ?? null, LEEG_SLEUTEL), [])
+  const uit = useMemo(
+    () => () => {
+      sessionStorage.removeItem(DEMO_KEUZE)
+      setEmail(null)
+    },
+    [],
+  )
+  if (!email) {
+    const metRol = new Set(store.nu('gebruikerRollen').map((t) => String(t.PersoonId)))
+    const mensen = store
+      .nu('personen')
+      .filter((p) => metRol.has(p.id) && typeof p.Email === 'string' && p.Email && !p.Gearchiveerd)
+      .sort((a, b) => (String(a.Email).toLowerCase() === BEHEERDER ? -1 : String(b.Email).toLowerCase() === BEHEERDER ? 1 : String(a.Title).localeCompare(String(b.Title))))
+    const kies = (e: string) => {
+      sessionStorage.setItem(DEMO_KEUZE, e)
+      setEmail(e)
+    }
+    return (
+      <AuthKader titel="Proefomgeving">
+        <p className="mb-4 text-sm text-gedempt">
+          Een lege omgeving om de app uit te proberen, bewaard in deze browser. Gebruik geen echte gegevens van spelers of ouders zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn.
+        </p>
+        <div className="space-y-2">
+          {mensen.length ? (
+            mensen.map((p) => (
+              <Knop key={p.id} variant="secundair" className="w-full justify-between" onClick={() => kies(String(p.Email))}>
+                <span>{String(p.Title)}</span>
+                <span className="text-xs text-gedempt">{String(p.Email)}</span>
+              </Knop>
+            ))
+          ) : (
+            <Knop className="w-full" onClick={() => kies(BEHEERDER)}>Starten als beheerder</Knop>
+          )}
+        </div>
+        <button
+          className="mt-5 text-xs text-gedempt hover:text-rood"
+          onClick={() => {
+            if (!window.confirm('Alles wat in deze proefomgeving staat, wissen en opnieuw beginnen?')) return
+            DemoStore.wissen(LEEG_SLEUTEL)
+            sessionStorage.removeItem(DEMO_KEUZE)
+            location.reload()
+          }}
+        >
+          Alles wissen en opnieuw beginnen
+        </button>
+      </AuthKader>
+    )
+  }
+  return (
+    <Omhulsel store={store} email={email} uit={uit}>
+      <App />
+    </Omhulsel>
+  )
+}
+
 // ----------------------------------------------------- Microsoft 365-modus
 
 function NietIngesteld() {
@@ -139,6 +202,6 @@ async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
 }
 
 const root = createRoot(document.getElementById('root')!)
-if (config.demo) root.render(<StrictMode><Demo /></StrictMode>)
+if (config.demo) root.render(<StrictMode>{config.voorbeelden ? <Demo /> : <LegeDemo />}</StrictMode>)
 else if (!microsoftIngesteld()) root.render(<NietIngesteld />)
 else void startMicrosoftApp(root)

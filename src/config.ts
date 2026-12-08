@@ -10,6 +10,8 @@ export const config = {
   // Map in de standaard documentbibliotheek ("Gedeelde documenten")
   spMap: env.VITE_SP_MAP || 'Algemeen/Soccer app',
   demo: env.VITE_DEMO === 'true',
+  // Demo met fictieve voorbeelden (voor de tests). Anders start de demo leeg: enkel de basisinrichting.
+  voorbeelden: env.VITE_DEMO_VOORBEELDEN === 'true',
   // Optioneel: medische en sportieve gegevens (scouting, rekrutering) in een eigen site,
   // strenger afgeschermd dan de site van de staf. Leeg = submap op dezelfde plaats.
   spSiteMedisch: env.VITE_SP_SITE_MEDISCH || '',

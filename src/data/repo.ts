@@ -815,7 +815,7 @@ export class Repo {
   // ---------------------------------------------------------- inrichten
 
   /** Maakt ontbrekende lijsten en zet de startgegevens. De aanmelder wordt Super Administrator. */
-  async inrichten(beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void) {
+  async inrichten(beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void, opties: { alleModulesAan?: boolean } = {}) {
     const ontbrekend = await this.store.ontbrekend()
     for (const l of ontbrekend) {
       melding(`Bestand ${l} aanmaken...`)
@@ -830,7 +830,7 @@ export class Repo {
     if ((await this.store.alle('modules')).length === 0) {
       melding('Modules zetten...')
       for (const m of MODULES)
-        await this.store.maak('modules', { Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief })
+        await this.store.maak('modules', { Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: opties.alleModulesAan || m.actief })
     }
     let rollen = await this.store.alle('rollen')
     if (rollen.length === 0) {

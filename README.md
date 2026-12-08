@@ -204,7 +204,7 @@ Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M36
    Klopt een standaardwaarde, dan hoef je die variabele niet toe te voegen.
 
 3. Start de workflow **Publiceren op GitHub Pages** opnieuw (tab *Actions*) of push naar `main`.
-   - Zolang `VITE_CLIENT_ID` leeg is, publiceert de workflow de **demomodus** met fictieve gegevens.
+   - Zolang `VITE_CLIENT_ID` leeg is, publiceert de workflow een **lege proefomgeving**: alle modules staan aan, zonder spelers, teams of andere gegevens, en alles blijft in de browser van wie ze gebruikt. Zet de variabele `VITE_DEMO_VOORBEELDEN` op `true` voor de demo met fictieve voorbeelden.
 4. Open `https://z4h6rr45rt-wq.github.io/K.-Racing-Waregem-/` en meld aan.
    - RAC ONE ziet dat de bestanden ontbreken en toont **Inrichten**. Daar vul je je naam in.
    - De app maakt de mappen en bestanden aan (`RO_...json`), zet de 23 modules, de 17 rollen, de leeftijdscategorieën U6-U21 en het huidige seizoen, en maakt jou **Super Administrator**.
@@ -231,7 +231,9 @@ Zet in `.env` `VITE_DEMO=true` om zonder Microsoft 365 te werken, of vul de waar
 npm run dev
 ```
 
-In demomodus kies je een fictieve gebruiker: Super Administrator, clubadmin, TVJO, trainer U12 A, assistent U12 A of medisch. Alles wordt in je browser bewaard. Met **Demogegevens terugzetten** begin je opnieuw.
+Met `VITE_DEMO=true` start de app als **lege proefomgeving**: klik *Starten als beheerder*, vul een naam in en de app richt zich in zoals bij een echte eerste inrichting (modules, rollen, leeftijdscategorieën, seizoen), maar met alle modules aan en zonder enige gegevens. Wie u in het Administration Center een rol geeft, verschijnt daarna in de lijst bij het aanmelden. Alles wordt in uw browser bewaard; met **Alles wissen en opnieuw beginnen** start u opnieuw. Gebruik ook hier geen echte gegevens van spelers of ouders zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn.
+
+Met daarbij `VITE_DEMO_VOORBEELDEN=true` krijgt u de **demo met fictieve voorbeelden** (voor de tests): u kiest een fictieve gebruiker (Super Administrator, clubadmin, TVJO, trainer U12 A, ...). Met **Demogegevens terugzetten** begint u opnieuw.
 
 ## Testen
 
@@ -242,10 +244,16 @@ npm test
 Dit zijn unittests voor de rechtenlogica, de importcontrole, de opslag in SharePoint (met een nagebootste Graph, inclusief gelijktijdige wijzigingen) en het importverloop.
 
 ```bash
-VITE_DEMO=true npm run build && npm run e2e
+VITE_DEMO=true VITE_DEMO_VOORBEELDEN=true npm run build && npm run e2e
 ```
 
-Dit is een browsertest (Playwright) die de demomodus doorloopt met trainer, medisch, Super Administrator en TVJO.
+Dit is een browsertest (Playwright) die de demo met voorbeelden doorloopt met trainer, medisch, Super Administrator, TVJO en de andere rollen.
+
+```bash
+VITE_DEMO=true npm run build && npm run e2e:leeg
+```
+
+Dit test de lege proefomgeving: inrichten, elke module openen zonder voorbeeldgegevens, opnieuw beginnen.
 
 > De koppeling met een echte SharePoint is nog niet getest, want er was geen testomgeving. Test bij de eerste inrichting eerst met fictieve gegevens.
 

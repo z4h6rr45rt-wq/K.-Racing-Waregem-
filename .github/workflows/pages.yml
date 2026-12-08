@@ -40,8 +40,10 @@ jobs:
           VITE_SP_SITE_FINANCIEEL: ${{ vars.VITE_SP_SITE_FINANCIEEL }}
           VITE_SP_MAP_FINANCIEEL: ${{ vars.VITE_SP_MAP_FINANCIEEL }}
           VITE_AFMELDEN_MINUTEN: ${{ vars.VITE_AFMELDEN_MINUTEN }}
-          # Zolang Microsoft 365 niet ingesteld is: demomodus met fictieve gegevens
+          # Zolang Microsoft 365 niet ingesteld is: een lege proefomgeving in de browser
           VITE_DEMO: ${{ vars.VITE_CLIENT_ID == '' && 'true' || vars.VITE_DEMO || 'false' }}
+          # Enkel 'true' voor een demo met fictieve voorbeelden (standaard leeg)
+          VITE_DEMO_VOORBEELDEN: ${{ vars.VITE_DEMO_VOORBEELDEN || 'false' }}
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

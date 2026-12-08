@@ -266,6 +266,8 @@ function zonderLeeg(v: Record<string, unknown>): Record<string, unknown> {
 // ------------------------------------------------------------------- Demo
 
 const DEMO_SLEUTEL = 'racone-demo-v25'
+/** Lege proefomgeving: eigen sleutel, zodat oude voorbeeldgegevens niet terugkomen */
+export const LEEG_SLEUTEL = 'racone-leeg-v1'
 
 type DemoData = Record<string, Item[]>
 
@@ -275,8 +277,8 @@ export class DemoStore implements Store {
   private data: DemoData
   private teller: number
 
-  constructor(startgegevens: () => DemoData, private opslag: Storage | null = globalThis.localStorage ?? null) {
-    const bewaard = this.opslag?.getItem(DEMO_SLEUTEL)
+  constructor(startgegevens: () => DemoData, private opslag: Storage | null = globalThis.localStorage ?? null, private sleutel = DEMO_SLEUTEL) {
+    const bewaard = this.opslag?.getItem(sleutel)
     this.data = bewaard ? (JSON.parse(bewaard) as DemoData) : startgegevens()
     this.teller =
       Math.max(0, ...Object.values(this.data).flatMap((l) => l.map((i) => Number(i.id) || 0))) + 1
@@ -284,11 +286,16 @@ export class DemoStore implements Store {
   }
 
   private bewaar() {
-    this.opslag?.setItem(DEMO_SLEUTEL, JSON.stringify(this.data))
+    this.opslag?.setItem(this.sleutel, JSON.stringify(this.data))
   }
 
-  static wissen() {
-    globalThis.localStorage?.removeItem(DEMO_SLEUTEL)
+  static wissen(sleutel = DEMO_SLEUTEL) {
+    globalThis.localStorage?.removeItem(sleutel)
+  }
+
+  /** Huidige inhoud van een lijst, zonder te wachten (voor het kiesscherm van de demo) */
+  nu(lijst: LijstSleutel): Item[] {
+    return structuredClone(this.data[lijst] ?? [])
   }
 
   async alle(lijst: LijstSleutel) {

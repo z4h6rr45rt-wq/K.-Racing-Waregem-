@@ -24,6 +24,18 @@ describe('Repo', () => {
     expect((await store.alle('gebruikerRollen')).length).toBe(1)
   })
 
+  it('lege proefomgeving: alle modules aan, verder geen gegevens', async () => {
+    const store = leeg()
+    await new Repo(store, 'b@club.be').inrichten({ voornaam: 'B', achternaam: 'Beheer', email: 'b@club.be' }, () => {}, { alleModulesAan: true })
+    expect((await store.alle('modules')).every((m) => m.Actief)).toBe(true)
+    expect((await store.alle('personen')).length).toBe(1)
+    for (const l of ['teams', 'activiteiten', 'scoutspelers', 'oefeningen', 'blessures'] as LijstSleutel[]) expect(await store.alle(l)).toEqual([])
+    // zonder de optie blijven de latere modules uit
+    const gewoon = leeg()
+    await new Repo(gewoon, 'c@club.be').inrichten({ voornaam: 'C', achternaam: 'Beheer', email: 'c@club.be' }, () => {})
+    expect((await gewoon.alle('modules')).some((m) => !m.Actief)).toBe(true)
+  })
+
   it('medische en sportieve details komen nooit in de gewone auditlog', async () => {
     const store = leeg()
     for (const k of Object.keys(LIJSTEN) as LijstSleutel[]) await store.inrichten(k)

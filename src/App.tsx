@@ -113,7 +113,7 @@ export function App() {
     <div className="shrink-0 border-t border-rand px-5 py-4 text-xs">
       <div className="font-semibold">{s.persoon.voornaam} {s.persoon.achternaam}</div>
       <div className="truncate text-gedempt">{s.email}</div>
-      {config.demo && <div className="mt-1 inline-block rounded-full bg-geel px-2 py-0.5 font-semibold text-inkt">Demomodus</div>}
+      {config.demo && <div className="mt-1 inline-block rounded-full bg-geel px-2 py-0.5 font-semibold text-inkt">{config.voorbeelden ? 'Demomodus' : 'Proefomgeving'}</div>}
       <button onClick={s.afmelden} className="mt-3 flex items-center gap-1.5 rounded-lg border border-rand px-2.5 py-1.5 font-medium hover:border-inkt">
         <Icoon naam="afmelden" grootte={14} /> Afmelden
       </button>

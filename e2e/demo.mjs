@@ -1,5 +1,5 @@
 // End-to-end test van de demomodus met Playwright.
-// Gebruik: VITE_DEMO=true npm run build && npm run e2e
+// Gebruik: VITE_DEMO=true VITE_DEMO_VOORBEELDEN=true npm run build && npm run e2e
 // (start zelf `vite preview` op poort 4173)
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
