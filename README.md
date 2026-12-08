@@ -207,7 +207,7 @@ Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M36
    - Zolang `VITE_CLIENT_ID` leeg is, publiceert de workflow een **lege proefomgeving**: alle modules staan aan, zonder spelers, teams of andere gegevens, en alles blijft in de browser van wie ze gebruikt. Zet de variabele `VITE_DEMO_VOORBEELDEN` op `true` voor de demo met fictieve voorbeelden.
 4. Open `https://z4h6rr45rt-wq.github.io/K.-Racing-Waregem-/` en meld aan.
    - RAC ONE ziet dat de bestanden ontbreken en toont **Inrichten**. Daar vul je je naam in.
-   - De app maakt de mappen en bestanden aan (`RO_...json`), zet de 23 modules, de 17 rollen, de leeftijdscategorieën U6-U21 en het huidige seizoen, en maakt jou **Super Administrator**.
+   - De app maakt de mappen en bestanden aan (`RO_...json`), zet de 25 modules, de 19 rollen, de leeftijdscategorieën U6-U21 en het huidige seizoen, en maakt jou **Super Administrator**.
    - Stel daarna de rechten op de mappen in (stap 1).
 5. Voeg daarna in **Administration Center → Gebruikers** de andere stafleden toe en ken hun rollen toe.
    - Gebruik hun Microsoft 365-e-mailadres.
