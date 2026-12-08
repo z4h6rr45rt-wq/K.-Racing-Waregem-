@@ -202,8 +202,8 @@ export const LIJSTEN = {
   jaarplannen: {
     naam: 'RO_Jaarplannen',
     site: 'hoofd',
-    omschrijving: 'Jaarplan per leeftijdscategorie en seizoen (Periodes = JSON)',
-    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Periodes: 'lang', Door: 'tekst' },
+    omschrijving: 'Jaarplan per leeftijdscategorie en seizoen (Periodes, Weken, Doelen en Rustweken = JSON; Start = maandag van week 1)',
+    kolommen: { SeizoenId: 'tekst', LeeftijdId: 'tekst', Periodes: 'lang', Door: 'tekst', Weken: 'lang', Start: 'tekst', Rustweken: 'lang', Doelen: 'lang' },
     later: true,
   },
   wedstrijdfiches: {

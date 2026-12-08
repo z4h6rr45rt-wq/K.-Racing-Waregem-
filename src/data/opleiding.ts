@@ -5,6 +5,7 @@
 // seizoen een reeks periodes met een thema en de leerdoelen die centraal staan.
 
 import { plusDagen, weekStart } from './planning'
+import type { PlanDoelen, PlanWeek } from './jaarplanWeken'
 
 export const THEMAS = {
   balbezit: { naam: 'Balbezit', kort: 'B+', kleur: '#16a34a' },
@@ -79,7 +80,20 @@ export type Periode = {
   inhoud: Partial<Record<Onderdeel, string>>
 }
 
-export type Jaarplan = { id: string; seizoenId: string; leeftijdId: string; periodes: Periode[]; door: string }
+export type Jaarplan = {
+  id: string
+  seizoenId: string
+  leeftijdId: string
+  periodes: Periode[]
+  door: string
+  /** Sportief jaarplan per week (uit de Excel-import of handmatig) */
+  weken: PlanWeek[]
+  /** Maandag van week 1 */
+  start: string
+  /** Maandagen die niet meetellen (vakantie, rust) */
+  rustweken: string[]
+  doelen: PlanDoelen | null
+}
 
 // ----------------------------------------------------------------- lezen
 

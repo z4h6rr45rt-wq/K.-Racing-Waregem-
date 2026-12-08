@@ -72,7 +72,7 @@ describe('jaarplan', () => {
   it('weken, periode op datum, overlap en open weken', () => {
     const weken = seizoensWeken('2026-09-01', '2026-10-04')
     expect(weken).toEqual(['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28'])
-    const plan = { id: 'j', seizoenId: 's', leeftijdId: 'l', door: '', periodes: [per({ id: 'a' }), per({ id: 'b', van: '2026-09-21', tot: '2026-10-04' })] }
+    const plan = { id: 'j', seizoenId: 's', leeftijdId: 'l', door: '', weken: [], start: '', rustweken: [], doelen: null, periodes: [per({ id: 'a' }), per({ id: 'b', van: '2026-09-21', tot: '2026-10-04' })] }
     expect(periodeOp(plan, '2026-09-10')?.id).toBe('a')
     expect(periodeOp(plan, '2026-08-31')).toBeNull()
     expect(overlappingen(plan.periodes).map(([x, y]) => x.id + y.id)).toEqual(['ab'])

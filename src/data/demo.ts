@@ -468,6 +468,26 @@ export function demoStartgegevens(): Record<string, Item[]> {
         P('p8', '2027-01-04', '2027-01-31', 'Afwerken', 'techniek', ['Afwerken: laag en in de hoek', 'Derde man en kaatsen']),
         P('p9', '2027-02-01', '2027-02-28', 'Duels en communicatie', 'balverlies', ['Verdedigend duel 1 tegen 1', 'Communicatie: medespelers coachen']),
       ]),
+      // Fictief weekplan (voorbeeld): het echte sportief jaarplan van de club komt via de Excel-import
+      // week 1 = drie weken geleden, zodat deze week (week 4) in het voorbeeld valt
+      Start: plusDagen(maandag, -21),
+      Rustweken: JSON.stringify([plusDagen(maandag, 14)]),
+      Weken: JSON.stringify([
+        { nr: 1, blok: 1, velden: { teamfase: 'OPBOUW', situatie: 'Keeper heeft de bal na een terugspeelbal', teamtactics: 'Centrale verdedigers gaan breed', basics: 'Pass met binnenkant voet\nOpen aanname', cyclus: 'Voorbeeldcyclus A', mentaal: 'Durven de bal vragen' } },
+        { nr: 2, blok: 1, velden: { teamfase: 'OPBOUW', situatie: 'Middenvelder krijgt de bal tussen de lijnen', teamtactics: 'Indraaien naar de vrije ruimte', basics: 'Aanname met de verste voet\nScannen voor de aanname' } },
+        { nr: 3, blok: 1, velden: { teamfase: 'VERDEDIGEN', situatie: 'Tegenstander dribbelt op ons af', teamtactics: 'Remmend verdedigen', basics: 'Verdedigende houding\nDuel 1 tegen 1' } },
+        { nr: 4, blok: 1, velden: { teamfase: 'OMSCHAKELING', situatie: 'Net na balverlies', teamtactics: 'Onmiddellijk druk op de bal', basics: 'Sprint na balverlies' } },
+        { nr: 5, blok: 2, velden: { teamfase: 'AANVALLEN', situatie: 'Ruimte achter de verdediging', teamtactics: 'Diepteloop op het juiste moment', basics: 'Lange pass\nAfwerken in één tijd', cyclus: 'Voorbeeldcyclus B' } },
+        { nr: 6, blok: 2, velden: { teamfase: 'AANVALLEN', situatie: 'Overtal op de flank', teamtactics: 'Kaatsen en doorlopen', basics: 'Korte combinatie\nVoorzet', notitie: 'Fictieve voorbeeldweek.' } },
+        { nr: 7, blok: 2, velden: { teamfase: 'STILSTAANDE FASES', situatie: 'Hoekschop tegen', teamtactics: 'Zonedekking aan de eerste paal', basics: 'Koppen' } },
+        { nr: 8, blok: 2, velden: { teamfase: 'VERDEDIGEN', situatie: 'Tegenstander bouwt op', teamtactics: 'Samen druk zetten op de flank', basics: 'Speelhoek afsluiten' } },
+      ]),
+      Doelen: JSON.stringify({
+        fase: 'Voorbeeldfase', hoofddoel: 'Fictief hoofddoel voor de demo', accenten: ['Veel balcontacten', 'Samenwerken'],
+        vakken: { technisch: ['Pass en aanname'], tactisch: ['Vrijlopen'], mentaal: ['Durf tonen'], fysiek: ['Coördinatie'] },
+        trainingsopbouw: ['Opwarming', 'Tussenvormen', 'Wedstrijdvormen', 'Cooling down'],
+        begrippen: [{ term: 'TT', uitleg: 'Teamtactics' }],
+      }),
     }),
   ]
 

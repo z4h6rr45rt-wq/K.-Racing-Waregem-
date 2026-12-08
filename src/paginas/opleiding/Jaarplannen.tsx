@@ -22,6 +22,9 @@ import {
 } from '../../data/opleiding'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { NiveauBadge, ThemaLabel, opleidingRechten } from './Leerlijnen'
+import { DoelenKaart, FaseLabel, JaarplanImportKaart, WekenDashboard } from './JaarplanWeken'
+import { weekOp } from '../../data/jaarplanWeken'
+import type { Jaarplan } from '../../data/opleiding'
 
 const MAANDEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 const kortDatum = (d: string) => `${Number(d.slice(8, 10))} ${MAANDEN[Number(d.slice(5, 7)) - 1]}`
@@ -40,16 +43,22 @@ export function Jaarplannen() {
   const s = useSessie()
   const r = opleidingRechten(s)
   const leeftijden = useSeizoenLeeftijden().filter((l) => r.jaarplanZien(l.id))
-  const { data, fout } = useLaden(() => s.repo.lijst('jaarplannen', map.jaarplan), [s])
+  const { data, fout, herlaad } = useLaden(() => s.repo.lijst('jaarplannen', map.jaarplan), [s])
+  const [importeren, setImporteren] = useState(false)
+  const [geimporteerd, setGeimporteerd] = useState<string | null>(null)
   const sz = s.actiefSeizoen
+  const magImporteren = s.leeftijden.some((l) => r.jaarplanWijzigen(l.id))
   const weken = sz ? seizoensWeken(sz.start, sz.einde) : []
   const nu = vandaag()
 
   return (
     <Vereist ok={r.zien}>
-      <PaginaKop titel="Jaarplannen" uitleg={`Per leeftijd: welke focus in welke periode van het seizoen ${sz?.naam ?? ''}.`}>
+      <PaginaKop titel="Jaarplannen" uitleg={`Sportief jaarplan per leeftijd: wat staat er elke week op het programma in seizoen ${sz?.naam ?? ''}.`}>
         <Link to="/opleiding"><Knop variant="secundair">Leerlijnen</Knop></Link>
+        {magImporteren && sz && <Knop variant={importeren ? 'stil' : 'primair'} onClick={() => setImporteren(!importeren)}>{importeren ? 'Import sluiten' : 'Sportief jaarplan importeren'}</Knop>}
       </PaginaKop>
+      <Melding ok={geimporteerd} />
+      {importeren && data && <JaarplanImportKaart plannen={data} klaar={(m) => { setImporteren(false); setGeimporteerd(m); herlaad() }} />}
       {!sz ? (
         <Melding fout="Er is geen actief seizoen." />
       ) : fout ? (
@@ -62,20 +71,31 @@ export function Jaarplannen() {
         <Kaart className="overflow-x-auto p-0">
           <table className="tabel">
             <thead>
-              <tr><th>Leeftijd</th><th>Teams</th><th>Nu</th><th>Ingevuld</th><th /></tr>
+              <tr><th>Leeftijd</th><th>Teams</th><th>Deze week</th><th>Ingevuld</th><th /></tr>
             </thead>
             <tbody>
               {leeftijden.map((l) => {
                 const plan = data.find((p) => p.seizoenId === sz.id && p.leeftijdId === l.id)
                 const huidig = periodeOp(plan, nu)
+                const week = weekOp(plan, nu)
                 const open = plan ? openWeken(plan.periodes, weken).length : weken.length
                 return (
                   <tr key={l.id}>
                     <td><Link to={`/opleiding/jaarplannen/${l.id}`} className="font-medium hover:text-rood">{l.code}</Link></td>
                     <td className="text-sm">{s.teams.filter((t) => t.leeftijdId === l.id && t.seizoenId === sz.id).map((t) => t.naam).join(', ')}</td>
-                    <td>{huidig ? <span className="flex flex-wrap items-center gap-1">{huidig.titel} <ThemaLabel thema={huidig.thema} /></span> : <span className="text-gedempt">-</span>}</td>
                     <td>
-                      {!plan ? <Badge kleur="grijs">geen plan</Badge> : open === 0 ? <Badge kleur="groen">volledig</Badge> : <Badge kleur="geel">{weken.length - open}/{weken.length} weken</Badge>}
+                      {week ? (
+                        <Link to={`/opleiding/jaarplannen/${l.id}?week=${week.nr}`} className="flex flex-wrap items-center gap-1 hover:text-rood">
+                          <span className="font-medium">Week {week.nr}</span> <FaseLabel fase={week.velden.teamfase} />
+                        </Link>
+                      ) : huidig ? (
+                        <span className="flex flex-wrap items-center gap-1">{huidig.titel} <ThemaLabel thema={huidig.thema} /></span>
+                      ) : (
+                        <span className="text-gedempt">-</span>
+                      )}
+                    </td>
+                    <td>
+                      {!plan ? <Badge kleur="grijs">geen plan</Badge> : plan.weken.length ? <Badge kleur="groen">{plan.weken.length} weken</Badge> : open === 0 ? <Badge kleur="groen">volledig</Badge> : <Badge kleur="geel">{weken.length - open}/{weken.length} weken</Badge>}
                     </td>
                     <td className="text-right"><Link to={`/opleiding/jaarplannen/${l.id}`} className="text-sm text-rood hover:underline">Openen</Link></td>
                   </tr>
@@ -103,6 +123,7 @@ export function JaarplanDetail() {
   const [concept, setConcept] = useState<Periode[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [kopie, setKopie] = useState('')
+  const [tab, setTab] = useState<'weken' | 'doelen' | 'periodes'>('weken')
 
   const l = s.leeftijden.find((x) => x.id === leeftijdId)
   const sz = s.actiefSeizoen
@@ -146,6 +167,17 @@ export function JaarplanDetail() {
       return 'Jaarplan opgeslagen.'
     })
   }
+  /** Weekplan, startdatum of doelen bewaren; maakt het jaarplan aan als het nog niet bestaat */
+  function bewaar(velden: Record<string, unknown>, melding: string) {
+    void actie.voer(async () => {
+      if (plan) await s.repo.wijzig('jaarplannen', plan.id, velden)
+      else await s.repo.maak('jaarplannen', { Title: `${l!.code} ${sz!.naam}`, SeizoenId: sz!.id, LeeftijdId: l!.id, Periodes: '[]', Door: s.email, Start: weekStart(sz!.start), Rustweken: '[]', Weken: '[]', ...velden })
+      herlaad()
+      return melding
+    })
+  }
+  const weekplan: Jaarplan = plan ?? { id: '', seizoenId: sz.id, leeftijdId: l.id, periodes: [], door: '', weken: [], start: '', rustweken: [], doelen: null }
+
   function kopieer() {
     const bron = anderePlannen.find((p) => p.id === kopie)
     if (!bron) return
@@ -161,15 +193,45 @@ export function JaarplanDetail() {
           <Link to="/opleiding/jaarplannen" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← Jaarplannen</Link>
           <h1 className="text-2xl font-bold">Jaarplan {l.code} · {sz.naam}</h1>
           <p className="text-sm text-gedempt">
-            {periodes.length} periodes · {vrij.length ? `${vrij.length} weken nog open` : 'alle weken ingevuld'}
+            {plan?.doelen?.fase && `${plan.doelen.fase} · `}
+            {weekplan.weken.length} weken · {periodes.length} periodes
           </p>
         </div>
         <div className="niet-afdrukken flex flex-wrap gap-2">
           <Knop variant="secundair" onClick={() => window.print()}>Afdrukken</Knop>
-          {magWijzigen && <Knop onClick={nieuwePeriode}>Periode toevoegen</Knop>}
+          {magWijzigen && tab === 'periodes' && <Knop onClick={nieuwePeriode}>Periode toevoegen</Knop>}
         </div>
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
+      <div role="tablist" aria-label="Onderdelen van het jaarplan" className="niet-afdrukken mb-4 flex flex-wrap gap-1 border-b border-rand">
+        {([['weken', 'Weken'], ['doelen', 'Ontwikkelingsdoelen'], ['periodes', 'Periodes en leerdoelen']] as const).map(([k, naam]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn('-mb-px border-b-2 px-3 py-2 text-sm font-medium', tab === k ? 'border-rood text-rood' : 'border-transparent text-gedempt hover:text-tekst')}
+          >
+            {naam}
+          </button>
+        ))}
+      </div>
+      {tab === 'weken' &&
+        (weekplan.weken.length === 0 && !magWijzigen ? (
+          <Kaart className="text-sm text-gedempt">Nog geen weekplan voor {l.code}.</Kaart>
+        ) : (
+          <>
+            {weekplan.weken.length === 0 && (
+              <Kaart className="mb-4 text-sm text-gedempt">
+                Nog geen weekplan voor {l.code}. Importeer het sportief jaarplan van de club via <Link to="/opleiding/jaarplannen" className="text-rood hover:underline">Jaarplannen</Link>, of voeg zelf weken toe.
+              </Kaart>
+            )}
+            <WekenDashboard plan={weekplan} magWijzigen={magWijzigen} bewaar={bewaar} nu={nu} />
+          </>
+        ))}
+      {tab === 'doelen' && <DoelenKaart doelen={weekplan.doelen} code={l.code} />}
+      {tab === 'periodes' && (<>
       {botsingen.length > 0 && (
         <Melding fout={`Overlappende periodes: ${botsingen.map(([a, b]) => `"${a.titel || datumNl(a.van)}" en "${b.titel || datumNl(b.van)}"`).join('; ')}.`} />
       )}
@@ -252,6 +314,7 @@ export function JaarplanDetail() {
           </span>
         </div>
       )}
+      </>)}
     </Vereist>
   )
 }

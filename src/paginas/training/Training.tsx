@@ -31,6 +31,8 @@ import {
   type Onderdeel,
 } from '../../data/opleiding'
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
+import { FaseLabel, WeekInhoud } from '../opleiding/JaarplanWeken'
+import { weekOp } from '../../data/jaarplanWeken'
 import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
 import { Icoon } from '../../iconen'
@@ -247,6 +249,7 @@ export function TrainingDetail() {
       ? jaarplannen.find((j) => j.leeftijdId === team.leeftijdId && j.seizoenId === team.seizoenId) ?? null
       : null
     const periode = a ? periodeOp(jaarplan, a.datum) : null
+    const week = a ? weekOp(jaarplan, a.datum) : null
     const personen = new Map(ps.map((p) => [p.id, p]))
     // Spelers die op de dag van de training in het team zaten
     const spelers: Persoon[] = a
@@ -266,6 +269,7 @@ export function TrainingDetail() {
       beperkt: new Map(bs.filter((b) => b.status === 'beperkt beschikbaar').map((b) => [b.persoonId, b.beperking || 'beperkt beschikbaar'])),
       jaarplan,
       periode,
+      week,
       focus: focusPerOnderdeel(periode, leerdoelen),
       leeftijdId: team?.leeftijdId ?? null,
       code: s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? '',
@@ -280,7 +284,7 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, focus, jaarplan, leeftijdId, code, leerdoelen } = data
+  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, week, focus, jaarplan, leeftijdId, code, leerdoelen } = data
   const doelMap = new Map(leerdoelen.map((l) => [l.id, l]))
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
@@ -427,6 +431,18 @@ export function TrainingDetail() {
         </div>
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
+
+      {week && leeftijdId && (
+        <Kaart className="mb-4" aria-label="Jaarplan van deze week">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="flex flex-wrap items-center gap-2 font-semibold">
+              Sportief jaarplan: week {week.nr}{week.blok > 0 && <span className="text-sm font-normal text-gedempt">blok {week.blok}</span>} <FaseLabel fase={week.velden.teamfase} />
+            </h2>
+            <Link to={`/opleiding/jaarplannen/${leeftijdId}?week=${week.nr}`} className="niet-afdrukken text-xs text-gedempt hover:text-rood">Week openen</Link>
+          </div>
+          <WeekInhoud week={{ ...week, velden: { ...week.velden, teamfase: undefined } }} begrippen={jaarplan?.doelen?.begrippen} compact />
+        </Kaart>
+      )}
 
       <Kaart className="mb-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

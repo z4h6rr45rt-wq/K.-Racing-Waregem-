@@ -23,6 +23,7 @@ import { leesKeuzeSoort, leesPunten, type Bezoek, type Bijscholing, type Diploma
 import { leesFase as leesEvFase, leesSoort as leesEvSoort, leesStatus as leesEvStatus, leesTaakStatus, type Evenement, type Taak as EvTaak } from './evenementen'
 import { leesSoort as leesTekenSoort, type Tekening } from './tekentool'
 import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVan, type Jaarplan, type Leerdoel } from './opleiding'
+import { leesDoelen as leesPlanDoelen, leesRustweken, leesWeken } from './jaarplanWeken'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
 import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
@@ -675,6 +676,10 @@ export const map = {
     leeftijdId: s(i.LeeftijdId),
     periodes: leesPeriodes(i.Periodes),
     door: s(i.Door),
+    weken: leesWeken(i.Weken),
+    start: /^\d{4}-\d{2}-\d{2}$/.test(s(i.Start)) ? s(i.Start) : '',
+    rustweken: leesRustweken(i.Rustweken),
+    doelen: leesPlanDoelen(i.Doelen),
   }),
   terrein: (i: Item): Terrein => ({
     id: i.id,
