@@ -2,6 +2,7 @@
 // Eén POP/PAP per speler per seizoen, met doelen, acties en opvolging.
 
 import { isRubriek, type Evaluatie, type Formulier, type Rubriek } from './evaluaties'
+import { DOELVAKKEN, DOELVAK_CODES, type Doelvak, type PlanDoelen } from './jaarplanWeken'
 
 export const DOEL_STATUSSEN = ['open', 'loopt', 'bereikt', 'niet bereikt'] as const
 export type DoelStatus = (typeof DOEL_STATUSSEN)[number]
@@ -95,12 +96,43 @@ export function stand(iop: Pick<Iop, 'doelen' | 'opvolging'>, vandaag: string) {
 export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode'>, f: Pick<Formulier, 'criteria' | 'schaal'>, bestaand: { titel: string; bron?: string }[], max = 3) {
   const grens = Math.ceil(f.schaal.max / 2)
   // Een criterium is al gedekt als een doel dezelfde titel heeft of eruit voortkwam
-  const al = (titel: string) => bestaand.some((d) => d.titel.toLowerCase() === titel.toLowerCase() || (d.bron ?? '').includes(`: ${titel} (`))
+  const al = (titel: string) => bestaand.some((d) => zelfdeTitel(d.titel, titel) || (d.bron ?? '').includes(`: ${titel} (`))
   return f.criteria
     .filter((c) => e.scores[c.id] && e.scores[c.id] <= grens && !al(c.titel))
     .sort((a, b) => e.scores[a.id] - e.scores[b.id] || f.criteria.indexOf(a) - f.criteria.indexOf(b))
     .slice(0, max)
     .map((c) => ({ titel: c.titel, rubriek: c.rubriek, toelichting: c.uitleg, bron: `${e.periode || 'Evaluatie'}: ${c.titel} (${e.scores[c.id]}/${f.schaal.max})` }))
+}
+
+const KLEINE_WOORDEN = new Set(['de', 'het', 'een', 'en', 'bij', 'van', 'met', 'in', 'op', 'aan', 'voor', 'naar', 'tot', 'om', 'te', 'of', 'onder', 'over'])
+const kernwoorden = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !KLEINE_WOORDEN.has(w))
+
+/** Twee doelen zijn hetzelfde als ze, zonder lidwoorden en voorzetsels, dezelfde woorden hebben (bv. "Uitkomen bij hoge ballen" en "Uitkomen en hoge ballen") */
+export function zelfdeTitel(a: string, b: string): boolean {
+  const x = kernwoorden(a)
+  const y = new Set(kernwoorden(b))
+  return x.length > 0 && x.length === y.size && x.every((w) => y.has(w))
+}
+
+/** Rubriek van het POP/PAP voor elk vak van de ontwikkelingsdoelen in het jaarplan */
+export const RUBRIEK_VAN_VAK: Record<Doelvak, Rubriek> = { technisch: 'techniek', tactisch: 'inzicht', mentaal: 'mentaal', fysiek: 'fysiek' }
+
+/** Ontwikkelingsdoelen uit het sportief jaarplan van de leeftijd, per vak, zonder doelen die de speler al heeft */
+export function voorstellenUitJaarplan(doelen: PlanDoelen | null | undefined, code: string, bestaand: { titel: string }[]) {
+  if (!doelen) return []
+  return DOELVAK_CODES.map((vak) => ({
+    vak,
+    naam: DOELVAKKEN[vak],
+    doelen: doelen.vakken[vak]
+      .filter((t) => !bestaand.some((d) => zelfdeTitel(d.titel, t)))
+      .map((titel) => ({ titel, rubriek: RUBRIEK_VAN_VAK[vak], bron: `Jaarplan ${code}: ${DOELVAKKEN[vak].toLowerCase()}` })),
+  })).filter((g) => g.doelen.length)
 }
 
 /** Volgende vrije id met een voorvoegsel */

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM, magZien as magEvalZien, vorigeEvaluatie } from '../../data/evaluaties'
-import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, voorstellenUitEvaluatie, type Doel, type DoelStatus, type Iop } from '../../data/iop'
+import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop } from '../../data/iop'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -140,24 +140,28 @@ export function IopDetail() {
   const actie = useActie()
   const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
   const { data, fout, herlaad } = useLaden(async () => {
-    const [iops, ps, ev, forms] = await Promise.all([
+    const [iops, ps, ev, forms, plannen] = await Promise.all([
       s.repo.lijst('iops', map.iop),
       s.repo.lijst('personen', map.persoon),
       evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
       evalAan ? s.repo.lijst('evaluatieformulieren', map.evaluatieformulier).catch(() => []) : Promise.resolve([]),
+      // Ontwikkelingsdoelen uit het sportief jaarplan (algemene clubinhoud, geen spelersgegevens)
+      s.repo.lijst('jaarplannen', map.jaarplan).catch(() => []),
     ])
     const iop = iops.find((x) => x.id === id) ?? null
+    const leeftijdId = s.teams.find((t) => t.id === iop?.teamId)?.leeftijdId ?? ''
+    const jaarplan = plannen.find((j) => j.leeftijdId === leeftijdId && j.seizoenId === iop?.seizoenId && j.doelen) ?? null
     const evaluaties = iop
       ? ev.filter((e) => e.persoonId === iop.persoonId && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
       : []
-    return { iop, persoon: ps.find((p) => p.id === iop?.persoonId) ?? null, evaluaties, formulieren: forms }
+    return { iop, persoon: ps.find((p) => p.id === iop?.persoonId) ?? null, evaluaties, formulieren: forms, jaarplan, leeftijdId }
   }, [s, id])
   const [concept, setConcept] = useState<Concept | null>(null)
   const [notitie, setNotitie] = useState({ tekst: '', doelId: '', datum: vandaag() })
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { iop, persoon, evaluaties, formulieren } = data
+  const { iop, persoon, evaluaties, formulieren, jaarplan, leeftijdId } = data
   if (!iop || !persoon || !rechtVan(iop.teamId).zien) return <p className="text-sm text-rood">POP/PAP niet gevonden of geen toegang.</p>
   const r = rechtVan(iop.teamId)
   const actief = iop.status === 'actief'
@@ -170,6 +174,8 @@ export function IopDetail() {
   const laatsteEval = vorigeEvaluatie(evaluaties, { id: '', persoonId: iop.persoonId, datum: '9999-12-31' })
   const laatsteForm = laatsteEval && formulieren.find((f) => f.id === laatsteEval.formulierId)
   const voorstellen = laatsteEval && laatsteForm ? voorstellenUitEvaluatie(laatsteEval, laatsteForm, huidig.doelen) : []
+  const code = s.leeftijden.find((l) => l.id === leeftijdId)?.code ?? ''
+  const uitJaarplan = voorstellenUitJaarplan(jaarplan?.doelen, code, huidig.doelen)
   const nieuwDoel = (v: Partial<Doel> = {}): Doel => ({ id: nieuwId('d', huidig.doelen), titel: '', rubriek: 'techniek', toelichting: '', acties: '', deadline: '', status: 'open', bron: '', ...v })
 
   function opslaan() {
@@ -291,6 +297,24 @@ export function IopDetail() {
                   ))}
                 </div>
               )}
+              {uitJaarplan.length > 0 && (
+                <select
+                  aria-label="Doel uit het sportief jaarplan"
+                  className="veld w-auto max-w-full text-sm"
+                  value=""
+                  onChange={(x) => {
+                    const v = uitJaarplan.flatMap((g) => g.doelen).find((d) => d.titel === x.target.value)
+                    if (v) zet({ doelen: [...huidig.doelen, nieuwDoel(v)] })
+                  }}
+                >
+                  <option value="">+ Doel uit het jaarplan {code}...</option>
+                  {uitJaarplan.map((g) => (
+                    <optgroup key={g.vak} label={g.naam}>
+                      {g.doelen.map((d) => <option key={d.titel} value={d.titel}>{d.titel}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
             </div>
           )}
 
@@ -354,6 +378,17 @@ export function IopDetail() {
               </ol>
             )}
           </Kaart>
+          {jaarplan?.doelen && (
+            <Kaart aria-label="Ontwikkelingsdoelen van de leeftijd">
+              <h2 className="text-lg font-bold">Jaarplan {code}</h2>
+              {jaarplan.doelen.fase && <p className="text-xs font-bold tracking-wide text-rood uppercase">{jaarplan.doelen.fase}</p>}
+              {jaarplan.doelen.hoofddoel && <p className="mt-1 text-sm font-semibold">{jaarplan.doelen.hoofddoel}</p>}
+              {jaarplan.doelen.accenten.length > 0 && <ul className="mt-1 list-disc pl-5 text-sm">{jaarplan.doelen.accenten.map((a) => <li key={a}>{a}</li>)}</ul>}
+              {s.heeftErgens('opleidingsplan') && (
+                <Link to={`/opleiding/jaarplannen/${leeftijdId}?tab=doelen`} className="niet-afdrukken mt-2 inline-block text-xs text-gedempt hover:text-rood">Alle ontwikkelingsdoelen bekijken</Link>
+              )}
+            </Kaart>
+          )}
           {evaluaties.length > 0 && (
             <Kaart>
               <h2 className="mb-2 text-lg font-bold">Evaluaties</h2>

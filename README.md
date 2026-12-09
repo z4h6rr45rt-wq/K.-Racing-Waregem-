@@ -312,10 +312,11 @@ Vroeger IOP genoemd. Intern heten de module en het gegevensbestand nog `iop` en 
 
 - **Overzicht per team**: per speler hoeveel doelen bereikt zijn, doelen over de deadline, de laatste opvolging en wanneer het POP/PAP besproken werd. Met *POP/PAP starten* maakt u er een aan.
 - **Doelen**: titel, rubriek, wat we willen zien, hoe we eraan werken, een deadline en de status (open, loopt, bereikt, niet bereikt). Onder de doelen staan **voorstellen uit de laatste goedgekeurde evaluatie**: de criteria met de laagste score (onder het midden van de schaal) die nog geen doel zijn.
+- **Gekoppeld aan het sportief jaarplan**: via *Doel uit het jaarplan* kies je een ontwikkelingsdoel van de leeftijd van het team (technisch → Techniek, tactisch → Spelinzicht, mentaal → Mentaal, fysiek → Fysiek); het doel krijgt als bron *Jaarplan U12: technisch*. Rechts staan de fase, het hoofddoel en de accenten van die leeftijd, met een link naar alle ontwikkelingsdoelen. Doelen die de speler al heeft, worden niet meer voorgesteld; ook bijna gelijke titels (bv. *Uitkomen bij hoge ballen* en *Uitkomen en hoge ballen*) tellen als hetzelfde doel.
 - **Opvolging**: korte notities met datum, eventueel bij een doel, in een tijdlijn.
 - **Afspraken met speler en ouders** en de datum waarop het POP/PAP besproken werd.
 - **Afronden** aan het einde van het seizoen; heropenen kan.
-- **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator en hoofdtrainer bekijken, aanmaken en wijzigen; keepers- en fysieke trainer bekijken en doelen of opvolging toevoegen; assistent-trainer en clubadministrator bekijken. Trainers enkel voor hun eigen team.
+- **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator, hoofdtrainer, assistent-trainer, keeperstrainer en fysieke trainer bekijken, aanmaken en wijzigen (doelen, opvolging, afspraken, afronden); clubadministrator bekijkt. Trainers enkel voor hun eigen team. Bestaande installaties: geef de rollen het recht A en W voor POP/PAP in Administration Center → Rollen.
 - Het POP/PAP staat ook in het **spelersdossier**. Gegevens: `RO_IOP.json` (wordt aangemaakt bij het eerste gebruik).
 
 ## Performance en fysieke testing (fase 4)

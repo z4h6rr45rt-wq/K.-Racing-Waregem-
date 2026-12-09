@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
 import { plusDagen, weekStart } from '../../data/planning'
@@ -123,7 +123,8 @@ export function JaarplanDetail() {
   const [concept, setConcept] = useState<Periode[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [kopie, setKopie] = useState('')
-  const [tab, setTab] = useState<'weken' | 'doelen' | 'periodes'>('weken')
+  const [zoek] = useSearchParams()
+  const [tab, setTab] = useState<'weken' | 'doelen' | 'periodes'>(zoek.get('tab') === 'doelen' ? 'doelen' : zoek.get('tab') === 'periodes' ? 'periodes' : 'weken')
 
   const l = s.leeftijden.find((x) => x.id === leeftijdId)
   const sz = s.actiefSeizoen

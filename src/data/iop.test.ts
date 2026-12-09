@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { achterstallig, leesDoelen, leesOpvolging, nieuwId, stand, voorstellenUitEvaluatie } from './iop'
+import { achterstallig, leesDoelen, leesOpvolging, nieuwId, stand, voorstellenUitEvaluatie, voorstellenUitJaarplan, zelfdeTitel } from './iop'
 import { leesCriteria, leesSchaal } from './evaluaties'
 
 describe('IOP', () => {
@@ -38,5 +38,18 @@ describe('IOP', () => {
   it('geeft een vrije id', () => {
     expect(nieuwId('d', [{ id: 'd1' }, { id: 'd2' }])).toBe('d3')
     expect(nieuwId('d', [{ id: 'd2' }])).toBe('d3')
+  })
+  it('herkent bijna gelijke doelen', () => {
+    expect(zelfdeTitel('Uitkomen bij hoge ballen', 'Uitkomen en hoge ballen')).toBe(true)
+    expect(zelfdeTitel('Coördinatie', 'coordinatie')).toBe(true)
+    expect(zelfdeTitel('Hoge ballen', 'Lage ballen')).toBe(false)
+    expect(zelfdeTitel('Uitkomen', 'Uitkomen bij hoge ballen')).toBe(false)
+  })
+  it('stelt doelen voor uit de ontwikkelingsdoelen van het jaarplan', () => {
+    const doelen = { fase: '', hoofddoel: '', accenten: [], trainingsopbouw: [], begrippen: [], vakken: { technisch: ['Dribbelen', 'Lange passing'], tactisch: ['Vrijlopen'], mentaal: [], fysiek: ['Coördinatie'] } }
+    const v = voorstellenUitJaarplan(doelen, 'U12', [{ titel: 'lange passing' }])
+    expect(v.map((g) => [g.vak, g.doelen.map((d) => d.titel)])).toEqual([['technisch', ['Dribbelen']], ['tactisch', ['Vrijlopen']], ['fysiek', ['Coördinatie']]])
+    expect(v[1].doelen[0]).toEqual({ titel: 'Vrijlopen', rubriek: 'inzicht', bron: 'Jaarplan U12: tactisch' })
+    expect(voorstellenUitJaarplan(null, 'U12', [])).toEqual([])
   })
 })
