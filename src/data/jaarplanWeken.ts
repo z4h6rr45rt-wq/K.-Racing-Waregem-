@@ -216,7 +216,7 @@ export function begrippenIn(tekst: string, begrippen: Begrip[]): Begrip[] {
 
 export type JaarplanImport = { code: string; weken: PlanWeek[]; doelen: PlanDoelen | null }
 
-const kopNaam = (v: unknown) =>
+export const kopNaam = (v: unknown) =>
   String(v ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -234,7 +234,7 @@ export function leeftijdCodes(v: unknown): string[] {
   return [...new Set(t.match(/U\d{1,2}/g) ?? [])]
 }
 
-function kolommen<K extends string>(kop: unknown[], namen: Record<K, readonly string[]>): Partial<Record<K, number>> {
+export function kolommen<K extends string>(kop: unknown[], namen: Record<K, readonly string[]>): Partial<Record<K, number>> {
   const n = kop.map(kopNaam)
   const uit: Partial<Record<K, number>> = {}
   for (const [k, prefixen] of Object.entries(namen) as [K, readonly string[]][]) {
@@ -244,7 +244,7 @@ function kolommen<K extends string>(kop: unknown[], namen: Record<K, readonly st
   return uit
 }
 
-const vindKop = (rijen: unknown[][], verplicht: string[]) =>
+export const vindKop = (rijen: unknown[][], verplicht: string[]) =>
   rijen.slice(0, 10).findIndex((r) => {
     const n = r.map(kopNaam)
     return verplicht.every((v) => n.some((x) => x.startsWith(v)))

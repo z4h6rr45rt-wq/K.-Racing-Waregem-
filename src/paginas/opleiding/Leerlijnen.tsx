@@ -139,6 +139,7 @@ export function Leerlijnen() {
       <PaginaKop titel="Opleidingsplan en leerlijnen" uitleg="Wat leren onze spelers op welke leeftijd: de leerlijn van de club, en per leeftijd het jaarplan.">
         <div className="niet-afdrukken flex flex-wrap gap-2">
           <Link to="/opleiding/jaarplannen"><Knop variant="secundair">Jaarplannen</Knop></Link>
+          <Link to="/opleiding/kader"><Knop variant="secundair">Afsprakenkader</Knop></Link>
           <Knop variant="secundair" onClick={() => window.print()}>Afdrukken</Knop>
           {r.aanmaken && r.wijzigen && <Knop variant="secundair" onClick={() => setImporteren(!importeren)}>Leerplan importeren</Knop>}
           {r.aanmaken && <Knop onClick={() => setForm({ titel: '', thema: thema || 'balbezit', omschrijving: '', onderdeel: onderdeel || onderdeelVan(thema || 'balbezit') })}>Nieuw leerdoel</Knop>}

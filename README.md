@@ -59,6 +59,14 @@ De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier 
 - **Naar agenda (.ics):** de komende 26 weken (gefilterd op team) als bestand voor Outlook, Google Agenda of gsm. Recht *Exporteren* nodig (standaard TVJO en clubadministratie).
 - De module staat bij een nieuwe inrichting **uit** (fase 2). Aanzetten: Administration Center → Modules. In de demo staat ze aan.
 
+## Afsprakenkader van de sportieve werking
+
+*Opleidingsplan → Afsprakenkader*. Per leeftijd: titel, spelvorm, training (groepsindeling), wedstrijd, spelersopvolging, accent en de **opbouw van de training** (carrousel met aantal groepen en wissel, of per onderdeel). Daarnaast de **clubbrede afspraken** per thema. Opeenvolgende leeftijden met dezelfde afspraken staan samen (bv. U8–U9).
+
+- **Import uit Excel** (wie het opleidingsplan clubbreed mag aanmaken en wijzigen): tabblad *Per leeftijd* (Leeftijd, Titel, Spelvorm, Training, Wedstrijd, Spelersopvolging, Accent, Opbouw, Groepen, Wissel na) en tabblad *Afspraken* (Thema, Afspraak; één rij per punt). Opnieuw importeren vervangt het kader van die leeftijden en de clubbrede afspraken. De inhoud van de club staat niet in de code (publieke repository).
+- **Op de trainingsfiche**: één regel met spelvorm, training en accent van de leeftijd; de opbouw uit het kader bepaalt of de fiche in carrousel opent (zonder kader: carrousel van U6 tot U13); bij de tussenvorm staat het aantal groepen en de wissel.
+- Gegevens: `RO_Afsprakenkader.json` (wordt aangemaakt bij de eerste import).
+
 ## Trainingsmanagement
 
 Werkt op de trainingen uit *Planning en kalender*: zet eerst de planning aan.

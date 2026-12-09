@@ -27,6 +27,7 @@ import { leesDoelen as leesPlanDoelen, leesRustweken, leesWeken } from './jaarpl
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
 import { leesFiche, type SpelersFiche } from './spelersfiche'
+import { leesAfspraken, opbouwUitTekst, type Kader } from './kader'
 import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
@@ -376,6 +377,20 @@ export const map = {
     gedeeld: b(i.Gedeeld),
     door: s(i.Door),
     gewijzigd: s(i.Gewijzigd),
+  }),
+  kader: (i: Item): Kader => ({
+    id: i.id,
+    leeftijdId: s(i.LeeftijdId),
+    titel: s(i.Title),
+    spelvorm: s(i.Spelvorm),
+    training: s(i.Training),
+    wedstrijd: s(i.Wedstrijd),
+    opvolging: s(i.Opvolging),
+    accent: s(i.Accent),
+    opbouw: opbouwUitTekst(i.Opbouw),
+    groepen: n(i.Groepen),
+    wissel: n(i.Wissel),
+    afspraken: leesAfspraken(i.Afspraken),
   }),
   trainingsplan: (i: Item): Trainingsplan => ({
     id: i.id,

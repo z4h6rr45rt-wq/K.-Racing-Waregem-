@@ -1,6 +1,7 @@
 import { Backup } from './paginas/admin/Backup'
 import { TrainingVeld } from './paginas/training/Veld'
 import { Leerlijnen } from './paginas/opleiding/Leerlijnen'
+import { Afsprakenkader } from './paginas/opleiding/Afsprakenkader'
 import { JaarplanDetail, Jaarplannen } from './paginas/opleiding/Jaarplannen'
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useSessie } from './sessie'
@@ -252,6 +253,7 @@ export function App() {
             <Route path="/wedstrijden/:id" element={<WedstrijdDetail />} />
             <Route path="/opleiding" element={<Leerlijnen />} />
             <Route path="/opleiding/jaarplannen" element={<Jaarplannen />} />
+            <Route path="/opleiding/kader" element={<Afsprakenkader />} />
             <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />

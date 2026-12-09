@@ -55,6 +55,7 @@ export function Jaarplannen() {
     <Vereist ok={r.zien}>
       <PaginaKop titel="Jaarplannen" uitleg={`Sportief jaarplan per leeftijd: wat staat er elke week op het programma in seizoen ${sz?.naam ?? ''}.`}>
         <Link to="/opleiding"><Knop variant="secundair">Leerlijnen</Knop></Link>
+        <Link to="/opleiding/kader"><Knop variant="secundair">Afsprakenkader</Knop></Link>
         {magImporteren && sz && <Knop variant={importeren ? 'stil' : 'primair'} onClick={() => setImporteren(!importeren)}>{importeren ? 'Import sluiten' : 'Sportief jaarplan importeren'}</Knop>}
       </PaginaKop>
       <Melding ok={geimporteerd} />

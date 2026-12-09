@@ -9,7 +9,6 @@ import {
   FASE_CODES,
   isFase,
   minutenTussen,
-  standaardOpbouw,
   voegBlokToe,
   telAanwezig,
   totaleDuur,
@@ -40,6 +39,7 @@ import {
 import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
 import { FaseLabel, WeekInhoud } from '../opleiding/JaarplanWeken'
 import { weekOp } from '../../data/jaarplanWeken'
+import { carrouselTekst, opbouwVoor } from '../../data/kader'
 import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
 import { Icoon } from '../../iconen'
@@ -238,7 +238,7 @@ export function TrainingDetail() {
     }
   }, [zoek, setZoek])
   const { data, fout, herlaad } = useLaden(async () => {
-    const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen] = await Promise.all([
+    const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen, kaders] = await Promise.all([
       s.repo.lijst('activiteiten', map.activiteit),
       s.repo.lijst('trainingsplannen', map.trainingsplan),
       s.repo.lijst('aanwezigheden', map.aanwezigheden),
@@ -248,6 +248,7 @@ export function TrainingDetail() {
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
       opl.zien ? s.repo.lijst('jaarplannen', map.jaarplan).catch(() => []) : Promise.resolve([]),
       opl.zien ? s.repo.lijst('leerdoelen', map.leerdoel).catch(() => []) : Promise.resolve([]),
+      s.repo.lijst('afsprakenkader', map.kader).catch(() => []),
     ])
     const a = act.find((x) => x.id === id) ?? null
     // Jaarplan van de leeftijd van het (eerste) team, in het seizoen van dat team
@@ -279,6 +280,7 @@ export function TrainingDetail() {
       week,
       focus: focusPerOnderdeel(periode, leerdoelen),
       leeftijdId: team?.leeftijdId ?? null,
+      kader: kaders.find((k) => team?.leeftijdId && k.leeftijdId === team.leeftijdId) ?? null,
       code: s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? '',
       leerdoelen: sorteerLeerdoelen(leerdoelen),
     }
@@ -291,7 +293,7 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, week, focus, jaarplan, leeftijdId, code, leerdoelen } = data
+  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, week, focus, jaarplan, leeftijdId, code, leerdoelen, kader } = data
   const doelMap = new Map(leerdoelen.map((l) => [l.id, l]))
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
@@ -304,7 +306,7 @@ export function TrainingDetail() {
       ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds, opbouw: plan.opbouw }
       : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [], opbouw: '' })
   // Van U6 tot U13 standaard in carrousel; de trainer kan per training wisselen
-  const opbouw: Opbouw = huidig.opbouw || standaardOpbouw(code)
+  const opbouw: Opbouw = huidig.opbouw || opbouwVoor(kader, code)
   const carrousel = opbouw === 'carrousel'
   /** Leerdoelen van een onderdeel: uit het jaarplan en zelf gekozen */
   const doelenVan = (o: Onderdeel) => {
@@ -484,6 +486,12 @@ export function TrainingDetail() {
             </button>
           ))}
         </div>
+        {kader && (kader.spelvorm || kader.training || kader.accent) && (
+          <p className="mb-3 text-sm" aria-label="Afsprakenkader van de leeftijd">
+            <Link to="/opleiding/kader" className="font-semibold hover:text-rood">Afsprakenkader {code}</Link>
+            {[kader.spelvorm, kader.training, kader.accent && `Accent: ${kader.accent}`].filter(Boolean).map((x) => <span key={x} className="text-gedempt"> · {x}</span>)}
+          </p>
+        )}
         {carrousel && (
           <div className="mb-4 grid gap-3 md:grid-cols-3">
             {FASE_CODES.map((f) => {
@@ -496,6 +504,7 @@ export function TrainingDetail() {
                     {FASEN[f].naam}
                     {duur > 0 && <span className="text-xs font-normal text-gedempt">{duur} min</span>}
                   </h3>
+                  {f === 'tussenvorm' && carrouselTekst(kader) && <p className="mt-1 text-xs text-gedempt">Oefenvormen in carrousel: {carrouselTekst(kader)}.</p>}
                   <ul className="mt-2 mb-auto space-y-1 text-sm">
                     {blokken.map(([b, i]) => (
                       <li key={i} className="flex items-start justify-between gap-1 rounded bg-zinc-500/5 px-2 py-1">
