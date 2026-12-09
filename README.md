@@ -42,7 +42,13 @@ In de proefomgeving staan de gegevens in de browser (localStorage) van de comput
 
 ## Spelersbeheer: zo weinig mogelijk persoonsgegevens
 
-De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier en bij de import uit CSV zijn enkel voornaam en achternaam verplicht (plus het team bij een nieuwe speler). Zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn, laat u de geboortedatum best leeg. Een ingevulde geboortedatum moet wel kloppen. Staat er al een speler met dezelfde naam, dan vraagt de app eerst of het echt om een andere speler gaat; bij de import wordt die rij als dubbel gemeld.
+De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier en bij de import uit CSV zijn enkel voornaam en achternaam verplicht. Zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn, laat u de geboortedatum best leeg. Een ingevulde geboortedatum moet wel kloppen. Staat er al een speler met dezelfde naam, dan vraagt de app eerst of het echt om een andere speler gaat; bij de import wordt die rij als dubbel gemeld.
+
+**Volledige spelersfiche** (alles optioneel behalve voornaam en achternaam): persoonlijk (speler of speelster, nationaliteit, lidnummer voetbalbond, adres, postcode, woonplaats), sportief (drie posities, voet, lengte, gewicht), sportief parcours van de vorige seizoenen (club, competitie, categorie, trainer, coördinator), twee contactpersonen (naam, relatie, telefoon, e-mail) met de datum van toestemming, school (naam, gemeente, onderwijsvorm, leerjaar, richting) en een notitie. U vult ze in bij *Nieuwe speler* (deel *Volledige spelersfiche*, ingeklapt) of in het spelersdossier (kaart *Spelersfiche*). Geen medische gegevens: die horen in *Medisch*.
+
+- **Team optioneel**: met clubbreed recht *Aanmaken* op Spelers kan een nieuwe speler ook zonder team. Spelers zonder team in het actieve seizoen (ook wie vanuit scouting aangesloten is) staan onderaan in de lijst *Zonder team*, met een knop om ze in een team te zetten. Wie enkel rechten per team heeft, kiest nog altijd een team.
+- **Vanuit scouting**: bij *Aansluiten* gaan geslacht, nationaliteit, woonplaats, posities, voet, lengte, gewicht en het parcours mee naar de spelersfiche; contact, adres en school enkel als er een toestemmingsdatum is.
+- **Bestaande installaties**: de nieuwe kolommen van `RO_Personen` worden enkel toegevoegd; bestaande spelers krijgen een lege fiche. Er wordt niets overschreven.
 
 ## Planning en kalender
 

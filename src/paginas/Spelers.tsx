@@ -7,6 +7,8 @@ import { naarTeamPlan, rugnummerFouten, type SelRij } from '../data/spelersSelec
 import { magZien as magEvalZien } from '../data/evaluaties'
 import { StatusBadge } from './evaluaties/Evaluaties'
 import { VideoMomentenSpeler } from './video/Video'
+import { SpelersFicheVelden } from './SpelersFicheVelden'
+import { LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, parcoursSeizoenen } from '../data/spelersfiche'
 import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
 type Rij = {
@@ -38,7 +40,14 @@ function useSpelers() {
       if (!s.heeft('spelers', 'B', team.id)) continue
       rijen.push({ persoon, stId: x.id, teamId: team.id, team: team.naam, rugnummer: x.rugnummer, beschikbaarheid: besch.get(persoon.id) ?? null })
     }
+    // Spelers zonder team in het actieve seizoen (bv. net aangesloten vanuit scouting).
+    // Stafleden hebben een e-mailadres en vallen hier buiten. Enkel zichtbaar met clubbreed recht.
+    const metTeam = new Set(st.filter((x) => teams.has(x.teamId) && (!x.tot || x.tot > vandaag())).map((x) => x.persoonId))
+    const zonderTeam = s.heeft('spelers', 'B')
+      ? ps.filter((p) => !p.email && !p.gearchiveerd && !metTeam.has(p.id)).sort((a, b) => a.achternaam.localeCompare(b.achternaam) || a.voornaam.localeCompare(b.voornaam))
+      : []
     return {
+      zonderTeam,
       rijen: rijen.sort(
         (a, b) => a.team.localeCompare(b.team) || (a.rugnummer ?? 99) - (b.rugnummer ?? 99) || a.persoon.achternaam.localeCompare(b.persoon.achternaam),
       ),
@@ -68,6 +77,11 @@ export function Spelers() {
   )
   // Toevoegen kan in de teams van het actieve seizoen waarvoor de gebruiker "Aanmaken" heeft
   const aanmaakTeams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief && s.heeft('spelers', 'A', t.id))
+  // Zonder team aanmaken kan enkel met clubbreed recht Aanmaken (anders zou de speler onzichtbaar worden)
+  const zonderTeamMag = s.heeft('spelers', 'A')
+  const startjaar = Number((s.actiefSeizoen?.start || vandaag()).slice(0, 4))
+  const seizoenen = parcoursSeizoenen(LEGE_SPELERSFICHE, startjaar)
+  const [inTeam, setInTeam] = useState<Record<string, string>>({})
   const magUitTeam = (r: Rij) => s.heeft('spelers', 'W', r.teamId)
   const magVerwijderen = (r: Rij) => s.heeft('spelers', 'V', r.teamId)
   const acties = alle.some((r) => magUitTeam(r) || magVerwijderen(r))
@@ -156,7 +170,10 @@ export function Spelers() {
       if (geboorte === 'ongeldig' || (geboorte && geboorte > vandaag())) throw new Error('Geef een geldige geboortedatum, of laat ze leeg.')
       const datum = geboorte || ''
       const teamId = v('team')
-      if (!aanmaakTeams.some((t) => t.id === teamId)) throw new Error('Kies een team waarvoor u spelers mag toevoegen.')
+      if (teamId ? !aanmaakTeams.some((t) => t.id === teamId) : !zonderTeamMag) throw new Error('Kies een team waarvoor u spelers mag toevoegen.')
+      const fiche = ficheUitFormulier(v, seizoenen)
+      const ficheProbleem = ficheFout(fiche)
+      if (ficheProbleem) throw new Error(ficheProbleem)
       const bestaat = data!.personen.find(
         (p) =>
           !p.gearchiveerd &&
@@ -167,6 +184,7 @@ export function Spelers() {
       if (bestaat && (bestaat.geboortedatum === datum || !window.confirm(`Er staat al een speler ${volledigeNaam(bestaat)} in Spelersbeheer. Toch een nieuwe speler met dezelfde naam aanmaken?`)))
         throw new Error(`${volledigeNaam(bestaat)}${datum ? ` (${datumNl(datum)})` : ''} bestaat al.`)
       const rug = v('rugnummer')
+      if (rug && !teamId) throw new Error('Een rugnummer kan enkel samen met een team.')
       if (rug && alle.some((r) => r.teamId === teamId && r.rugnummer === Number(rug)))
         throw new Error(`Rugnummer ${rug} is al in gebruik in dit team.`)
       const p = await s.repo.maak('personen', {
@@ -176,17 +194,32 @@ export function Spelers() {
         Geboortedatum: datum,
         Telefoon: v('telefoon'),
         Gearchiveerd: false,
+        ...ficheNaarVelden(fiche),
       })
-      await s.repo.maak('spelerTeams', {
-        Title: p.id,
-        PersoonId: p.id,
-        TeamId: teamId,
-        Van: vandaag(),
-        Rugnummer: rug ? Number(rug) : null,
-      })
+      if (teamId)
+        await s.repo.maak('spelerTeams', {
+          Title: p.id,
+          PersoonId: p.id,
+          TeamId: teamId,
+          Van: vandaag(),
+          Rugnummer: rug ? Number(rug) : null,
+        })
       setNieuw(false)
       herlaad()
-      return `${v('voornaam')} ${v('achternaam')} toegevoegd aan ${s.teams.find((t) => t.id === teamId)?.naam}.`
+      return teamId
+        ? `${v('voornaam')} ${v('achternaam')} toegevoegd aan ${s.teams.find((t) => t.id === teamId)?.naam}.`
+        : `${v('voornaam')} ${v('achternaam')} toegevoegd, nog zonder team.`
+    })
+  }
+
+  // Speler zonder team in een team zetten
+  function zetInTeam(p: Persoon) {
+    void actie.voer(async () => {
+      const teamId = inTeam[p.id] ?? ''
+      if (!aanmaakTeams.some((t) => t.id === teamId)) throw new Error('Kies een team waarvoor u spelers mag toevoegen.')
+      await s.repo.maak('spelerTeams', { Title: p.id, PersoonId: p.id, TeamId: teamId, Van: vandaag(), Rugnummer: null })
+      herlaad()
+      return `${volledigeNaam(p)} zit nu in ${s.teams.find((t) => t.id === teamId)?.naam}.`
     })
   }
 
@@ -220,7 +253,7 @@ export function Spelers() {
   return (
     <Vereist ok={s.heeftErgens('spelers')}>
       <PaginaKop titel="Spelers" uitleg={`Seizoen ${s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.`}>
-        {aanmaakTeams.length > 0 && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuwe speler</Knop>}
+        {(aanmaakTeams.length > 0 || zonderTeamMag) && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuwe speler</Knop>}
       </PaginaKop>
       <Melding ok={actie.ok} fout={actie.fout} />
 
@@ -236,21 +269,21 @@ export function Spelers() {
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             <div>
-              <label className="label" htmlFor="n-voornaam">Voornaam</label>
+              <label className="label" htmlFor="n-voornaam">Voornaam <span className="text-rood">*</span></label>
               <input id="n-voornaam" name="voornaam" required className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="n-achternaam">Achternaam</label>
+              <label className="label" htmlFor="n-achternaam">Achternaam <span className="text-rood">*</span></label>
               <input id="n-achternaam" name="achternaam" required className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="n-geboortedatum">Geboortedatum (optioneel)</label>
+              <label className="label" htmlFor="n-geboortedatum">Geboortedatum <span className="font-normal text-gedempt">(optioneel)</span></label>
               <input id="n-geboortedatum" name="geboortedatum" type="date" max={vandaag()} className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="n-team">Team</label>
-              <select id="n-team" name="team" required defaultValue={aanmaakTeams.some((t) => t.id === team) ? team : ''} className="veld">
-                <option value="" disabled>Kies...</option>
+              <label className="label" htmlFor="n-team">Team {zonderTeamMag && <span className="font-normal text-gedempt">(optioneel)</span>}</label>
+              <select id="n-team" name="team" required={!zonderTeamMag} defaultValue={aanmaakTeams.some((t) => t.id === team) ? team : ''} className="veld">
+                <option value="" disabled={!zonderTeamMag}>{zonderTeamMag ? 'Nog geen team' : 'Kies...'}</option>
                 {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
               </select>
             </div>
@@ -262,7 +295,11 @@ export function Spelers() {
               <label className="label" htmlFor="n-telefoon">Telefoon <span className="font-normal text-gedempt">(optioneel)</span></label>
               <input id="n-telefoon" name="telefoon" type="tel" className="veld" />
             </div>
-            <p className="text-xs text-gedempt sm:col-span-2 lg:col-span-3">Enkel fictieve gegevens tot de DPIA en de toestemmingen in orde zijn.</p>
+            <details className="sm:col-span-2 lg:col-span-3">
+              <summary className="cursor-pointer text-sm font-medium">Volledige spelersfiche (optioneel)</summary>
+              <div className="mt-3"><SpelersFicheVelden f={LEGE_SPELERSFICHE} pre="n" uit={false} seizoenen={seizoenen} /></div>
+            </details>
+            <p className="text-xs text-gedempt sm:col-span-2 lg:col-span-3"><span className="text-rood">*</span> verplicht. Al de rest is optioneel. Enkel fictieve gegevens tot de DPIA en de toestemmingen in orde zijn.</p>
             <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
               <Knop type="submit" disabled={actie.bezig}>Toevoegen</Knop>
               <Knop type="button" variant="secundair" onClick={() => setNieuw(false)}>Annuleren</Knop>
@@ -408,6 +445,28 @@ export function Spelers() {
         )}
       </Kaart>
       {data && <p className="mt-3 text-xs text-gedempt">{lijst.length} speler(s){selecteren && ' · vink spelers aan om ze samen te bewerken'}</p>}
+      {data && data.zonderTeam.length > 0 && (
+        <Kaart aria-label="Spelers zonder team" className="mt-6">
+          <h2 className="mb-1 font-semibold">Zonder team ({data.zonderTeam.length})</h2>
+          <p className="mb-3 text-sm text-gedempt">Spelers in Spelersbeheer die dit seizoen nog in geen enkel team zitten.</p>
+          <ul className="divide-y divide-rand">
+            {data.zonderTeam.filter((p) => !zoek || volledigeNaam(p).toLowerCase().includes(zoek.toLowerCase())).map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link to={`/spelers/${p.id}`} className="font-medium hover:text-rood">{volledigeNaam(p)}</Link>
+                {aanmaakTeams.length > 0 && (
+                  <span className="flex items-center gap-2">
+                    <select aria-label={`Team voor ${volledigeNaam(p)}`} className="veld py-1.5" value={inTeam[p.id] ?? ''} onChange={(e) => setInTeam({ ...inTeam, [p.id]: e.target.value })}>
+                      <option value="">Kies team...</option>
+                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                    </select>
+                    <Knop variant="secundair" disabled={actie.bezig || !inTeam[p.id]} onClick={() => zetInTeam(p)}>In team zetten</Knop>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Kaart>
+      )}
     </Vereist>
   )
 }
@@ -469,6 +528,17 @@ export function SpelerDetail() {
       return 'Gegevens opgeslagen.'
     })
   }
+  const seizoenen = parcoursSeizoenen(persoon.fiche, Number((s.actiefSeizoen?.start || vandaag()).slice(0, 4)))
+  function ficheOpslaan(form: FormData) {
+    void actie.voer(async () => {
+      const fiche = ficheUitFormulier((k) => String(form.get(k) ?? ''), seizoenen)
+      const probleem = ficheFout(fiche)
+      if (probleem) throw new Error(probleem)
+      await s.repo.wijzig('personen', persoon!.id, ficheNaarVelden(fiche))
+      herlaad()
+      return 'Spelersfiche opgeslagen.'
+    })
+  }
 
   return (
     <>
@@ -493,7 +563,7 @@ export function SpelerDetail() {
               <input id="geboortedatum" name="geboortedatum" type="date" max={vandaag()} defaultValue={persoon.geboortedatum} disabled={!magWijzigen} className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="telefoon">Telefoon</label>
+              <label className="label" htmlFor="telefoon">Telefoon <span className="font-normal text-gedempt">(optioneel)</span></label>
               <input id="telefoon" name="telefoon" defaultValue={persoon.telefoon} disabled={!magWijzigen} className="veld" />
             </div>
             {magWijzigen && (
@@ -551,6 +621,20 @@ export function SpelerDetail() {
           )}
         </Kaart>
       </div>
+      <Kaart aria-label="Spelersfiche" className="mt-4">
+        <h2 className="mb-1 font-semibold">Spelersfiche</h2>
+        <p className="mb-4 text-sm text-gedempt">Alle velden zijn optioneel.</p>
+        <form
+          onSubmit={(e) => {
+            // Geen form action: die maakt het formulier leeg, ook bij een foutmelding
+            e.preventDefault()
+            ficheOpslaan(new FormData(e.currentTarget))
+          }}
+        >
+          <SpelersFicheVelden key={JSON.stringify(persoon.fiche)} f={persoon.fiche} pre="d" uit={!magWijzigen} seizoenen={seizoenen} />
+          {magWijzigen && <Knop type="submit" className="mt-4" disabled={actie.bezig}>Spelersfiche opslaan</Knop>}
+        </form>
+      </Kaart>
       {s.heeftErgens('video') && <VideoMomentenSpeler persoonId={persoon.id} />}
     </>
   )

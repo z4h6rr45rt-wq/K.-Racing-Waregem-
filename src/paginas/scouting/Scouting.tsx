@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ficheNaarVelden, ficheUitScouting } from '../../data/spelersfiche'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
@@ -1097,10 +1098,10 @@ function Opvolging({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; herla
   function aansluiten() {
     void actie.voer(async () => {
       const { voornaam, achternaam } = splitsNaam(zonderFictief(sp.naam))
-      const p = await s.repo.maak('personen', { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam, Geboortedatum: sp.geboortedatum, Email: '', Telefoon: '', Gearchiveerd: false })
+      const p = await s.repo.maak('personen', { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam, Geboortedatum: sp.geboortedatum, Email: '', Telefoon: '', Gearchiveerd: false, ...ficheNaarVelden(ficheUitScouting(sp)) })
       await s.repo.wijzig('scoutspelers', sp.id, { PersoonId: p.id, Tijdlijn: JSON.stringify(metGebeurtenis(sp.tijdlijn, { datum: dag, soort: 'fase', tekst: 'Aangesloten in Spelersbeheer.', door: s.email })) })
       herlaad()
-      return 'Speler aangemaakt in Spelersbeheer. Zet de speler daar in een team.'
+      return 'Speler aangemaakt in Spelersbeheer, met de gegevens van de spelerfiche. Zet de speler daar in een team (lijst Zonder team).'
     })
   }
 

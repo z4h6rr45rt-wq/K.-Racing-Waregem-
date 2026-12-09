@@ -26,6 +26,7 @@ import { isOnderdeel, isThema, leesLijst, leesNiveaus, leesPeriodes, onderdeelVa
 import { leesDoelen as leesPlanDoelen, leesRustweken, leesWeken } from './jaarplanWeken'
 import { leesResultaten, leesTestOpties, leesWaarden, type Belasting, type Test, type Testmoment } from './performance'
 import { leesMomenten, type Opname } from './video'
+import { leesFiche, type SpelersFiche } from './spelersfiche'
 import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
@@ -60,6 +61,7 @@ export type Persoon = {
   telefoon: string
   gearchiveerd: boolean
   importId: string
+  fiche: SpelersFiche // optionele spelersfiche; leeg bij oude items
 }
 export type SpelerTeam = {
   id: string
@@ -130,6 +132,7 @@ export const map = {
     telefoon: s(i.Telefoon),
     gearchiveerd: b(i.Gearchiveerd),
     importId: s(i.ImportId),
+    fiche: leesFiche(i),
   }),
   spelerTeam: (i: Item): SpelerTeam => ({
     id: i.id,
