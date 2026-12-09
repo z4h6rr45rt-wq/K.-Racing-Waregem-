@@ -51,8 +51,27 @@ export function filterOefeningen(lijst: Oefening[], f: { zoek?: string; categori
 
 // ----------------------------------------------------------- trainingsplan
 
-/** onderdeel: basics, teamtactics... (zie ONDERDELEN in opleiding.ts); leeg = geen */
-export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string; onderdeel?: string }
+/** Fasen van een training in carrousel (de trainer duidt per blok zelf de fase aan) */
+export const FASEN = {
+  opwarming: { naam: 'Opwarming', kleur: '#0891b2' },
+  tussenvorm: { naam: 'Tussenvorm', kleur: '#7c3aed' },
+  afwerkvorm: { naam: 'Afwerkvorm', kleur: '#db2777' },
+} as const
+export type Fase = keyof typeof FASEN
+export const FASE_CODES = Object.keys(FASEN) as Fase[]
+export const isFase = (v: unknown): v is Fase => typeof v === 'string' && v in FASEN
+
+/** Opbouw van de trainingsfiche: per onderdeel (Basics, Teamtactics...) of in carrousel (opwarming, tussenvorm, afwerkvorm) */
+export type Opbouw = 'onderdelen' | 'carrousel'
+/** Standaard carrousel van U6 tot en met U13; de trainer kan per training wisselen */
+export function standaardOpbouw(leeftijdCode: string): Opbouw {
+  const m = /U(\d+)/i.exec(leeftijdCode)
+  return m && Number(m[1]) >= 6 && Number(m[1]) <= 13 ? 'carrousel' : 'onderdelen'
+}
+export const leesOpbouw = (v: unknown): Opbouw | '' => (v === 'carrousel' || v === 'onderdelen' ? v : '')
+
+/** onderdeel: basics, teamtactics... (zie ONDERDELEN in opleiding.ts); leeg = geen. fase: enkel bij carrousel */
+export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string; onderdeel?: string; fase?: Fase }
 export type Trainingsplan = {
   id: string
   activiteitId: string
@@ -63,6 +82,8 @@ export type Trainingsplan = {
   door: string
   /** leerdoelen die de trainer voor deze training koos */
   leerdoelIds: string[]
+  /** leeg = nog niet gekozen (standaard volgens de leeftijd) */
+  opbouw: Opbouw | ''
 }
 
 export function leesBlokken(tekst: unknown): Blok[] {
@@ -77,6 +98,7 @@ export function leesBlokken(tekst: unknown): Blok[] {
         duur: Math.max(0, Math.min(240, Math.round(Number(b.duur) || 0))),
         notitie: String(b.notitie ?? ''),
         ...(typeof b.onderdeel === 'string' && /^[a-z]{2,20}$/.test(b.onderdeel) ? { onderdeel: b.onderdeel } : {}),
+        ...(isFase(b.fase) ? { fase: b.fase } : {}),
       }))
   } catch {
     return []
@@ -111,4 +133,18 @@ export function telAanwezig(statussen: (Aanwezigheid | '')[]) {
   for (const s of statussen) s ? tel[s]++ : open++
   const noemer = tel.aanwezig + tel.afwezig + tel.verontschuldigd
   return { ...tel, open, percentage: noemer ? Math.round((tel.aanwezig / noemer) * 100) : null }
+}
+
+/** Blok toevoegen: met een fase komt het na de laatste blok van dezelfde of een eerdere fase */
+export function voegBlokToe(blokken: Blok[], nieuw: Blok): Blok[] {
+  if (!nieuw.fase) return [...blokken, nieuw]
+  const rang = FASE_CODES.indexOf(nieuw.fase)
+  let na = -1
+  blokken.forEach((b, i) => {
+    if (!b.fase || FASE_CODES.indexOf(b.fase) <= rang) na = i
+  })
+  // geen blok uit een latere fase ervoor: gewoon achteraan als er niets later komt
+  const n = [...blokken]
+  n.splice(na + 1, 0, nieuw)
+  return n
 }

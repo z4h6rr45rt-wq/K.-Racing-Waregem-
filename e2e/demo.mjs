@@ -649,6 +649,17 @@ try {
   }
   check(await page.getByRole('region', { name: 'Teamtactics' }).getByText(/Opbouw van achteruit met de keeper/).count() === 1, 'trainingsfiche toont de teamtactics uit het jaarplan')
   check(await page.getByRole('region', { name: 'Jaarplan van deze week' }).getByText(/Testsituatie week \d+/).count() === 1, 'trainingsfiche toont de jaarplanweek van die datum')
+  // U6 tot U13: standaard carrousel met opwarming, tussenvorm en afwerkvorm
+  check((await page.getByRole('button', { name: /^Carrousel/ }).getAttribute('aria-pressed')) === 'true', 'U12 standaard in carrousel')
+  await page.getByLabel('Oefening toevoegen aan Afwerkvorm').selectOption({ index: 1 })
+  await page.getByLabel('Oefening toevoegen aan Opwarming').selectOption({ index: 1 })
+  check((await page.getByLabel('Blok 1 fase').inputValue()) === 'opwarming' && (await page.getByLabel('Blok 2 fase').inputValue()) === 'afwerkvorm', 'oefeningen per fase, in de juiste volgorde')
+  await page.getByRole('region', { name: 'Tussenvorm' }).getByRole('button', { name: '+ Vrij blok' }).click()
+  check((await page.getByLabel('Blok 2 fase').inputValue()) === 'tussenvorm', 'vrij blok in de tussenvorm, tussen opwarming en afwerkvorm')
+  await page.getByLabel('Blok 3 fase').selectOption('opwarming')
+  check((await page.getByLabel('Blok 2 fase').inputValue()) === 'opwarming', 'trainer verplaatst een blok naar een andere fase')
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Blok 1 verwijderen' }).click()
+  await page.getByRole('button', { name: 'Per onderdeel' }).click()
   await page.getByLabel('Oefening toevoegen aan Basics').selectOption({ index: 1 })
   check((await page.getByLabel('Blok 1 onderdeel').inputValue()) === 'basics', 'oefening hangt aan Basics')
   await page.getByLabel('Leerdoel kiezen voor Basics').selectOption({ label: '01. testdoel: de bal met de wreef naar de verre paal spelen (Passing)' })
@@ -658,6 +669,7 @@ try {
   await page.reload()
   await page.getByRole('list', { name: 'Leerdoelen Basics' }).getByText(/01\. testdoel/).waitFor()
   ok('gekozen leerdoel blijft bewaard')
+  check((await page.getByRole('button', { name: 'Per onderdeel' }).getAttribute('aria-pressed')) === 'true', 'gekozen opbouw blijft bewaard')
   await page.getByRole('button', { name: 'Oefening tekenen voor Teamtactics' }).click()
   await page.getByRole('dialog', { name: 'Tekentool' }).getByLabel('Titel').fill('Getekend vanuit de fiche (test)')
   {

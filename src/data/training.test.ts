@@ -43,3 +43,23 @@ describe('trainingsplan', () => {
     expect(telAanwezig([]).percentage).toBeNull()
   })
 })
+
+import { leesBlokken as lb, standaardOpbouw, voegBlokToe } from './training'
+describe('carrousel', () => {
+  const b = (titel: string, fase?: 'opwarming' | 'tussenvorm' | 'afwerkvorm') => ({ oefeningId: '', titel, duur: 10, notitie: '', ...(fase ? { fase } : {}) })
+  it('standaard carrousel van U6 tot U13', () => {
+    expect(standaardOpbouw('U6')).toBe('carrousel')
+    expect(standaardOpbouw('U13')).toBe('carrousel')
+    expect(standaardOpbouw('U14')).toBe('onderdelen')
+    expect(standaardOpbouw('')).toBe('onderdelen')
+  })
+  it('nieuw blok komt bij zijn fase', () => {
+    const r = voegBlokToe([b('o', 'opwarming'), b('a', 'afwerkvorm')], b('t', 'tussenvorm'))
+    expect(r.map((x) => x.titel)).toEqual(['o', 't', 'a'])
+    expect(voegBlokToe([b('a', 'afwerkvorm')], b('o', 'opwarming')).map((x) => x.titel)).toEqual(['o', 'a'])
+    expect(voegBlokToe([b('a', 'afwerkvorm')], b('x')).map((x) => x.titel)).toEqual(['a', 'x'])
+  })
+  it('fase blijft bewaard, onbekende fase valt weg', () => {
+    expect(lb(JSON.stringify([b('o', 'opwarming'), { ...b('y'), fase: 'raar' }]))).toEqual([b('o', 'opwarming'), b('y')])
+  })
+})

@@ -201,7 +201,7 @@ export const LIJSTEN = {
     naam: 'RO_Trainingsplannen',
     site: 'hoofd',
     omschrijving: 'Voorbereiding per training uit de planning (Title = thema)',
-    kolommen: { ActiviteitId: 'tekst', Doel: 'lang', Blokken: 'lang', Evaluatie: 'lang', Door: 'tekst', LeerdoelIds: 'lang' },
+    kolommen: { ActiviteitId: 'tekst', Doel: 'lang', Blokken: 'lang', Evaluatie: 'lang', Door: 'tekst', LeerdoelIds: 'lang', Opbouw: 'tekst' },
     later: true,
   },
   aanwezigheden: {

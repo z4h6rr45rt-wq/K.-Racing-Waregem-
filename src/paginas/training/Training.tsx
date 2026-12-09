@@ -5,14 +5,21 @@ import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { dagNaam, plusDagen, type Activiteit } from '../../data/planning'
 import {
   AANWEZIGHEID,
+  FASEN,
+  FASE_CODES,
+  isFase,
   minutenTussen,
+  standaardOpbouw,
+  voegBlokToe,
   telAanwezig,
   totaleDuur,
   verplaats,
   type Aanwezigheid,
   type Blok,
   type Categorie,
+  type Fase,
   type Oefening,
+  type Opbouw,
 } from '../../data/training'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { bibliotheekRechten } from './Oefeningen'
@@ -209,7 +216,7 @@ function LeerdoelKiezer(p: { onderdeel: Onderdeel; leerdoelen: Leerdoel[]; code:
   )
 }
 
-type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; leerdoelIds: string[] }
+type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; leerdoelIds: string[]; opbouw: Opbouw | '' }
 
 export function TrainingDetail() {
   const { id = '' } = useParams()
@@ -222,7 +229,7 @@ export function TrainingDetail() {
   const actie = useActie()
   const [pdfBezig, setPdfBezig] = useState(false)
   /** Tekentool open: nieuwe oefening (met onderdeel) of tekening van een blok aanpassen */
-  const [teken, setTeken] = useState<{ onderdeel: Onderdeel | ''; blok?: number } | null>(null)
+  const [teken, setTeken] = useState<{ onderdeel: Onderdeel | ''; blok?: number; fase?: Fase } | null>(null)
   // Snelkoppelingen vanaf Vandaag: ?teken=1 opent de tekentool, #aanwezigheden scrolt
   useEffect(() => {
     if (zoek.get('teken')) {
@@ -294,8 +301,11 @@ export function TrainingDetail() {
   const huidig: Plan =
     concept ??
     (plan
-      ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds }
-      : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [] })
+      ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds, opbouw: plan.opbouw }
+      : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [], opbouw: '' })
+  // Van U6 tot U13 standaard in carrousel; de trainer kan per training wisselen
+  const opbouw: Opbouw = huidig.opbouw || standaardOpbouw(code)
+  const carrousel = opbouw === 'carrousel'
   /** Leerdoelen van een onderdeel: uit het jaarplan en zelf gekozen */
   const doelenVan = (o: Onderdeel) => {
     const uitPlan = focus.find((f) => f.onderdeel === o)?.leerdoelen ?? []
@@ -309,9 +319,11 @@ export function TrainingDetail() {
   )
   const passend = (o: Oefening) => o.status === 'goedgekeurd' && (o.leeftijden.length === 0 || o.leeftijden.some((l) => leeftijdCodes.has(l)))
   const keuze = [...oefeningen.filter(passend), ...oefeningen.filter((o) => o.status === 'goedgekeurd' && !passend(o))]
-  const voegToe = (o: Oefening, onderdeel?: Onderdeel | '') => {
+  const voegToe = (o: Oefening, onderdeel?: Onderdeel | '', fase?: Fase) => {
     const ond = onderdeel ?? onderdeelVoorCategorie(o.categorie)
-    zetPlan({ blokken: [...huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(ond ? { onderdeel: ond } : {}) }] })
+    // In carrousel: een opwarmingsoefening komt vanzelf bij de opwarming; anders kiest de trainer de fase
+    const f = fase ?? (carrousel && o.categorie === 'opwarming' ? 'opwarming' : undefined)
+    zetPlan({ blokken: voegBlokToe(huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(ond ? { onderdeel: ond } : {}), ...(f ? { fase: f } : {}) }) })
   }
   // Onderdelen die getoond worden: Basics, Teamtactics, Fysiek en Mentaal altijd, Keeper als er iets is
   const getoond = ONDERDEEL_CODES.filter(
@@ -379,6 +391,7 @@ export function TrainingDetail() {
         Blokken: JSON.stringify(huidig.blokken),
         LeerdoelIds: JSON.stringify(huidig.leerdoelIds),
         Evaluatie: huidig.evaluatie.trim(),
+        Opbouw: huidig.opbouw || opbouw,
       }
       if (plan) await s.repo.wijzig('trainingsplannen', plan.id, velden)
       else await s.repo.maak('trainingsplannen', { ...velden, ActiviteitId: a!.id, Door: s.email })
@@ -388,9 +401,9 @@ export function TrainingDetail() {
     }
   }
   const magTekenen = magInvullen && bib.aanmaken
-  const tekenKnop = (onderdeel: Onderdeel | '', label = '✎ Oefening tekenen', klas = '') =>
+  const tekenKnop = (onderdeel: Onderdeel | '', label = '✎ Oefening tekenen', klas = '', fase?: Fase) =>
     magTekenen && (
-      <Knop type="button" variant="secundair" className={cn('niet-afdrukken', klas)} onClick={() => setTeken({ onderdeel })} aria-label={`Oefening tekenen${onderdeel ? ` voor ${ONDERDELEN[onderdeel].naam}` : ''}`}>
+      <Knop type="button" variant="secundair" className={cn('niet-afdrukken', klas)} onClick={() => setTeken({ onderdeel, fase })} aria-label={`Oefening tekenen${fase ? ` voor ${FASEN[fase].naam}` : onderdeel ? ` voor ${ONDERDELEN[onderdeel].naam}` : ''}`}>
         {label}
       </Knop>
     )
@@ -456,6 +469,72 @@ export function TrainingDetail() {
           ) : null}
         </div>
         {periode?.rust && <p className="mb-2 text-sm text-gedempt">Volgens het jaarplan is dit een rustperiode ({periode.titel}).</p>}
+        <div className="niet-afdrukken mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Opbouw van de training">
+          <span className="text-sm text-gedempt">Opbouw:</span>
+          {([['carrousel', 'Carrousel (opwarming, tussenvorm, afwerkvorm)'], ['onderdelen', 'Per onderdeel']] as const).map(([w, label]) => (
+            <button
+              key={w}
+              type="button"
+              aria-pressed={opbouw === w}
+              disabled={!magInvullen}
+              onClick={() => zetPlan({ opbouw: w })}
+              className={cn('rounded-full border px-3 py-1 text-xs font-medium', opbouw === w ? 'border-inkt bg-inkt text-white' : 'border-rand hover:border-inkt')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {carrousel && (
+          <div className="mb-4 grid gap-3 md:grid-cols-3">
+            {FASE_CODES.map((f) => {
+              const blokken = huidig.blokken.map((b, i) => [b, i] as const).filter(([b]) => b.fase === f)
+              const voorstel = f === 'opwarming' ? [...keuze.filter((x) => x.categorie === 'opwarming' && passend(x)), ...keuze.filter((x) => !(x.categorie === 'opwarming' && passend(x)))] : keuze
+              const duur = blokken.reduce((s, [b]) => s + b.duur, 0)
+              return (
+                <section key={f} aria-label={FASEN[f].naam} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${FASEN[f].kleur}` }}>
+                  <h3 className="flex items-baseline justify-between text-sm font-bold" style={{ color: FASEN[f].kleur }}>
+                    {FASEN[f].naam}
+                    {duur > 0 && <span className="text-xs font-normal text-gedempt">{duur} min</span>}
+                  </h3>
+                  <ul className="mt-2 mb-auto space-y-1 text-sm">
+                    {blokken.map(([b, i]) => (
+                      <li key={i} className="flex items-start justify-between gap-1 rounded bg-zinc-500/5 px-2 py-1">
+                        <span><span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span></span>
+                        {magInvullen && (
+                          <button type="button" className="niet-afdrukken px-1 text-gedempt hover:text-rood" aria-label={`${b.titel || 'Blok'} uit ${FASEN[f].naam} halen`} onClick={() => zetPlan({ blokken: huidig.blokken.filter((_, k) => k !== i) })}>×</button>
+                        )}
+                      </li>
+                    ))}
+                    {!blokken.length && <li className="text-xs text-gedempt">Nog niets gekozen.</li>}
+                  </ul>
+                  {tekenKnop('', '✎ Oefening tekenen', 'mt-2 w-full px-2 py-1.5 text-xs', f)}
+                  {magInvullen && (
+                    <select
+                      aria-label={`Oefening toevoegen aan ${FASEN[f].naam}`}
+                      value=""
+                      onChange={(e) => {
+                        const x = oefMap.get(e.target.value)
+                        if (x) voegToe(x, undefined, f)
+                      }}
+                      className="veld niet-afdrukken mt-1 text-xs"
+                    >
+                      <option value="">+ Oefening toevoegen...</option>
+                      {voorstel.map((x) => (
+                        <option key={x.id} value={x.id}>{x.titel} ({x.categorie}, {x.duur} min){passend(x) ? '' : ' - andere leeftijd'}</option>
+                      ))}
+                    </select>
+                  )}
+                  {magInvullen && (
+                    <Knop type="button" variant="stil" className="niet-afdrukken mt-1 text-xs" onClick={() => zetPlan({ blokken: voegBlokToe(huidig.blokken, { oefeningId: '', titel: FASEN[f].naam, duur: 10, notitie: '', fase: f }) })}>
+                      + Vrij blok
+                    </Knop>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        )}
+        {carrousel && <h3 className="mb-2 text-sm font-semibold">Leerdoelen per onderdeel</h3>}
         <div className={cn('grid gap-3 sm:grid-cols-2', getoond.length > 4 ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}>
           {getoond.map((o) => {
             const f = focus.find((x) => x.onderdeel === o)
@@ -502,7 +581,7 @@ export function TrainingDetail() {
                   )
                 })()}
                 <ul className="mt-2 mb-auto space-y-1 text-sm">
-                  {blokken.map(([b, i]) => (
+                  {!carrousel && blokken.map(([b, i]) => (
                     <li key={i} className="rounded bg-zinc-500/5 px-2 py-1">
                       <span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span>
                     </li>
@@ -517,8 +596,8 @@ export function TrainingDetail() {
                     kies={(id) => zetPlan({ leerdoelIds: [...huidig.leerdoelIds, id] })}
                   />
                 )}
-                {tekenKnop(o, '✎ Oefening tekenen', 'mt-1 w-full px-2 py-1.5 text-xs')}
-                {magInvullen && (
+                {!carrousel && tekenKnop(o, '✎ Oefening tekenen', 'mt-1 w-full px-2 py-1.5 text-xs')}
+                {magInvullen && !carrousel && (
                   <select
                     aria-label={`Oefening toevoegen aan ${ONDERDELEN[o].naam}`}
                     value=""
@@ -606,6 +685,23 @@ export function TrainingDetail() {
                           <option value="">geen onderdeel</option>
                           {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
                         </select>
+                        {(carrousel || b.fase) && (
+                          <select
+                            aria-label={`Blok ${i + 1} fase`}
+                            value={b.fase ?? ''}
+                            onChange={(e) => {
+                              const f = e.target.value
+                              const { fase: _oud, ...rest } = b
+                              void _oud
+                              const nieuw: Blok = isFase(f) ? { ...rest, fase: f } : rest
+                              zetPlan({ blokken: f ? voegBlokToe(huidig.blokken.filter((_, k) => k !== i), nieuw) : huidig.blokken.map((x, k) => (k === i ? nieuw : x)) })
+                            }}
+                            className="veld w-auto! py-1 text-xs"
+                          >
+                            <option value="">geen fase</option>
+                            {FASE_CODES.map((f) => <option key={f} value={f}>{FASEN[f].naam}</option>)}
+                          </select>
+                        )}
                         <span className="niet-afdrukken flex">
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omhoog" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i - 1) })}>↑</Knop>
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omlaag" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i + 1) })}>↓</Knop>
@@ -795,7 +891,7 @@ export function TrainingDetail() {
           <TekenPaneel
             oefening={bestaand}
             onderdeel={teken.onderdeel || ((blok?.onderdeel as Onderdeel | undefined) ?? '')}
-            categorie={teken.onderdeel ? (CATEGORIE_PER_ONDERDEEL[teken.onderdeel][0] as Categorie) : undefined}
+            categorie={teken.onderdeel ? (CATEGORIE_PER_ONDERDEEL[teken.onderdeel][0] as Categorie) : teken.fase === 'opwarming' ? 'opwarming' : undefined}
             leeftijd={[...leeftijdCodes].join(',')}
             magGoedkeuren={bib.goedkeuren}
             sluit={() => setTeken(null)}
@@ -807,8 +903,9 @@ export function TrainingDetail() {
                 return 'Tekening opgeslagen.'
               }
               const ond = teken.onderdeel || blok?.onderdeel || ''
-              const nieuwBlok: Blok = { oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: blok?.notitie ?? '', ...(ond ? { onderdeel: ond } : {}) }
-              const blokken = teken.blok !== undefined ? huidig.blokken.map((b, k) => (k === teken.blok ? nieuwBlok : b)) : [...huidig.blokken, nieuwBlok]
+              const fase = teken.fase ?? blok?.fase
+              const nieuwBlok: Blok = { oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: blok?.notitie ?? '', ...(ond ? { onderdeel: ond } : {}), ...(fase ? { fase } : {}) }
+              const blokken = teken.blok !== undefined ? huidig.blokken.map((b, k) => (k === teken.blok ? nieuwBlok : b)) : voegBlokToe(huidig.blokken, nieuwBlok)
               await bewaarPlan({ ...huidig, blokken })
               return `Oefening "${oefening.titel}" getekend en toegevoegd aan de training.`
               })

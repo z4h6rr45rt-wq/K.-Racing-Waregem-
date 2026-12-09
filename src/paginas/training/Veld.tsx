@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
-import { minutenTussen } from '../../data/training'
+import { FASEN, isFase, minutenTussen } from '../../data/training'
 import { ONDERDELEN, isOnderdeel } from '../../data/opleiding'
 import { heeftInhoud } from '../../data/schets'
 import { Laden, cn, useLaden } from '../../ui'
@@ -84,6 +84,9 @@ export function TrainingVeld() {
 
       <div className="mt-4 flex flex-1 flex-col gap-2.5 px-1">
         <div className="flex flex-wrap items-center gap-2">
+          {b.fase && isFase(b.fase) && (
+            <span className="rounded-full px-2.5 py-1 text-xs font-bold text-white" style={{ background: FASEN[b.fase].kleur }}>{FASEN[b.fase].naam}</span>
+          )}
           {onderdeel && (
             <span className="rounded-full px-2.5 py-1 text-xs font-bold text-inkt" style={{ background: onderdeel.kleur }}>{onderdeel.naam}</span>
           )}

@@ -36,7 +36,7 @@ import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestS
 import { leesDoelen, leesOpvolging, type Iop } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
-import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
+import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesOpbouw, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
 // ------------------------------------------------------------------ typen
 
@@ -386,6 +386,7 @@ export const map = {
     evaluatie: s(i.Evaluatie),
     door: s(i.Door),
     leerdoelIds: leesLijst(i.LeerdoelIds),
+    opbouw: leesOpbouw(i.Opbouw),
   }),
   evaluatieformulier: (i: Item): Formulier => ({
     id: i.id,

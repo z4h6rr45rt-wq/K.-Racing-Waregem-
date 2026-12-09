@@ -2,7 +2,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { ONDERDELEN, isOnderdeel, type Onderdeel } from '../../data/opleiding'
 import { heeftInhoud } from '../../data/schets'
-import type { Blok, Oefening } from '../../data/training'
+import { FASEN, isFase, type Blok, type Oefening } from '../../data/training'
 import { veldAfbeelding } from '../tekentool/schets/export'
 
 export type Fiche = {
@@ -160,7 +160,7 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
     const tx = M + 12
     const ond = b.onderdeel && isOnderdeel(b.onderdeel) ? ONDERDELEN[b.onderdeel] : null
     tekst(b.titel || 'Blok', tx, y, { size: 11, bold: true, max: tekstBreed - 20 })
-    tekst(`${b.duur} min${ond ? `  ·  ${ond.naam}` : ''}${o ? `  ·  ${o.categorie}` : ''}`, tx, y + 4.5, { size: 8.5, kleur: ond ? hex(ond.kleur) : GRIJS, max: tekstBreed })
+    tekst(`${b.fase && isFase(b.fase) ? `${FASEN[b.fase].naam}  ·  ` : ''}${b.duur} min${ond ? `  ·  ${ond.naam}` : ''}${o ? `  ·  ${o.categorie}` : ''}`, tx, y + 4.5, { size: 8.5, kleur: ond ? hex(ond.kleur) : GRIJS, max: tekstBreed })
     let ty = y + 9.5
     for (const r of regels) ty += tekst(r.t, tx, ty, { size: r.size, kleur: r.kleur, max: tekstBreed }) + 1
 
