@@ -1,3 +1,4 @@
+import { Backup } from './paginas/admin/Backup'
 import { TrainingVeld } from './paginas/training/Veld'
 import { Leerlijnen } from './paginas/opleiding/Leerlijnen'
 import { JaarplanDetail, Jaarplannen } from './paginas/opleiding/Jaarplannen'
@@ -263,6 +264,7 @@ export function App() {
               <Route path="import" element={<Import />} />
               <Route path="import/:id" element={<ImportDetail />} />
               <Route path="audit" element={<Audit />} />
+              <Route path="backup" element={<Backup />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

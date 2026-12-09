@@ -131,10 +131,31 @@ function LegeDemo() {
             <Knop className="w-full" onClick={() => kies(BEHEERDER)}>Starten als beheerder</Knop>
           )}
         </div>
+        <div className="mt-5 border-t border-rand pt-3">
+          <label className="text-xs text-gedempt" htmlFor="backup-start">Back-up terugzetten (.json)</label>
+          <input
+            id="backup-start"
+            type="file"
+            accept=".json,application/json"
+            className="mt-1 block text-xs"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              if (mensen.length && !window.confirm(`Alles wat nu in deze browser staat, vervangen door de back-up "${f.name}"?`)) return
+              const fout = DemoStore.terugzetten(await f.text(), LEEG_SLEUTEL)
+              if (fout) window.alert(fout)
+              else {
+                sessionStorage.removeItem(DEMO_KEUZE)
+                location.reload()
+              }
+            }}
+          />
+        </div>
         <button
-          className="mt-5 text-xs text-gedempt hover:text-rood"
+          className="mt-3 text-xs text-gedempt hover:text-rood"
           onClick={() => {
-            if (!window.confirm('Alles wat in deze proefomgeving staat, wissen en opnieuw beginnen?')) return
+            if (!window.confirm('Alles wat in deze proefomgeving staat, wissen en opnieuw beginnen? Maak eerst een back-up in Administration Center → Back-up.')) return
             DemoStore.wissen(LEEG_SLEUTEL)
             sessionStorage.removeItem(DEMO_KEUZE)
             location.reload()

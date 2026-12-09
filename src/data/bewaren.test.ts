@@ -1,7 +1,7 @@
 // Bewaakt dat een update van de app de ingevoerde gegevens niet aanpast of verwijdert.
 // Faalt deze test, dan breekt de wijziging bestaande gegevens: niet doorvoeren.
 import { describe, expect, it } from 'vitest'
-import { DemoStore, LEEG_SLEUTEL } from './store'
+import { DemoStore, LEEG_SLEUTEL, leesBackup } from './store'
 import { Repo, map } from './repo'
 import { LIJSTEN } from './schema'
 
@@ -52,5 +52,30 @@ describe('gegevens blijven bewaard bij updates', () => {
     expect(data.jaarplannen).toEqual([])
     expect(data.seizoenen).toEqual([])
     expect((await na.alle('rollen')).map(map.rol).find((r) => r.id === rol.id)?.naam).toBe('Eigen naam')
+  })
+
+  it('back-up downloaden en terugzetten geeft exact dezelfde gegevens', async () => {
+    const { m, opslag } = geheugen()
+    const store = new DemoStore(() => ({}), opslag, LEEG_SLEUTEL)
+    await new Repo(store, 'b@club.be').inrichten({ voornaam: 'B', achternaam: 'Beheer', email: 'b@club.be' }, () => {}, { alleModulesAan: true })
+    await store.maak('teams', { Title: 'Eigen team' })
+    const bestand = store.backup()
+    const voor = m.get(LEEG_SLEUTEL)
+    m.delete(LEEG_SLEUTEL) // browsergegevens gewist
+    expect(DemoStore.terugzetten(bestand, LEEG_SLEUTEL, opslag)).toBeNull()
+    expect(m.get(LEEG_SLEUTEL)).toBe(voor)
+    expect((await new DemoStore(() => ({}), opslag, LEEG_SLEUTEL).alle('teams')).map((t) => t.Title)).toEqual(['Eigen team'])
+  })
+
+  it('weigert een ongeldige back-up zonder iets te wijzigen', () => {
+    const { m, opslag } = geheugen()
+    m.set(LEEG_SLEUTEL, '{"personen":[{"id":"1"}]}')
+    const goed = (data: unknown, sleutel = LEEG_SLEUTEL) => JSON.stringify({ app: 'racone', versie: 1, sleutel, gemaakt: '', data })
+    expect(DemoStore.terugzetten('kapot', LEEG_SLEUTEL, opslag)).toMatch(/geen back-upbestand/)
+    expect(DemoStore.terugzetten(goed({ personen: [{ id: '1' }] }, 'racone-demo-v25'), LEEG_SLEUTEL, opslag)).toMatch(/andere omgeving/)
+    expect(DemoStore.terugzetten(goed({ personen: [] }), LEEG_SLEUTEL, opslag)).toMatch(/geen personen/)
+    expect(DemoStore.terugzetten(goed({ personen: [{ id: 1 }] }), LEEG_SLEUTEL, opslag)).toMatch(/beschadigd/)
+    expect(m.get(LEEG_SLEUTEL)).toBe('{"personen":[{"id":"1"}]}')
+    expect('data' in leesBackup(goed({ personen: [{ id: '1' }], toekomstigeLijst: 5 }), LEEG_SLEUTEL)).toBe(true)
   })
 })

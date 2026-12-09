@@ -271,6 +271,39 @@ export const LEEG_SLEUTEL = 'racone-leeg-v1'
 
 type DemoData = Record<string, Item[]>
 
+/** Datum en uur van de laatste download van een back-up (in deze browser) */
+export const LAATSTE_BACKUP = 'racone-laatste-backup'
+
+/** Bestandsnaam met datum en uur, bv. racone-backup-2026-12-09-1430.json */
+export function backupNaam(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `racone-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+}
+
+/** Back-up van de proefomgeving: alle lijsten uit de browser, als JSON-bestand */
+export type Backup = { app: 'racone'; versie: 1; sleutel: string; gemaakt: string; data: DemoData }
+
+/** Controleert een back-upbestand; geeft de gegevens of een foutmelding in gewone taal */
+export function leesBackup(tekst: string, sleutel: string): { data: DemoData } | { fout: string } {
+  let b: unknown
+  try {
+    b = JSON.parse(tekst)
+  } catch {
+    return { fout: 'Dit is geen back-upbestand van de app.' }
+  }
+  const o = b as Partial<Backup> | null
+  if (!o || typeof o !== 'object' || o.app !== 'racone' || o.versie !== 1 || !o.data || typeof o.data !== 'object' || Array.isArray(o.data))
+    return { fout: 'Dit is geen back-upbestand van de app.' }
+  if (o.sleutel !== sleutel) return { fout: 'Deze back-up hoort bij een andere omgeving van de app (bv. de demo met voorbeelden).' }
+  for (const [lijst, items] of Object.entries(o.data)) {
+    if (!(lijst in LIJSTEN)) continue // lijst van een latere versie: bewaren zoals ze is
+    if (!Array.isArray(items) || items.some((i) => !i || typeof i !== 'object' || typeof (i as Item).id !== 'string'))
+      return { fout: `De back-up is beschadigd (lijst ${lijst}).` }
+  }
+  if (!Array.isArray(o.data.personen) || !o.data.personen.length) return { fout: 'De back-up bevat geen personen; terugzetten zou de app leeg maken.' }
+  return { data: o.data }
+}
+
 // Bewaart alles in localStorage van deze browser. Enkel fictieve gegevens.
 export class DemoStore implements Store {
   soort = 'demo' as const
@@ -287,6 +320,29 @@ export class DemoStore implements Store {
 
   private bewaar() {
     this.opslag?.setItem(this.sleutel, JSON.stringify(this.data))
+  }
+
+  get opslagSleutel() {
+    return this.sleutel
+  }
+
+  /** Aantal items per lijst (voor het back-upscherm) */
+  tellingen(): Record<string, number> {
+    return Object.fromEntries(Object.entries(this.data).map(([k, v]) => [k, v.length]))
+  }
+
+  /** Alle gegevens als back-upbestand (JSON) */
+  backup(): string {
+    const b: Backup = { app: 'racone', versie: 1, sleutel: this.sleutel, gemaakt: new Date().toISOString(), data: this.data }
+    return JSON.stringify(b)
+  }
+
+  /** Back-up terugzetten in de opslag van de browser; daarna de pagina herladen */
+  static terugzetten(tekst: string, sleutel: string, opslag: Storage | null = globalThis.localStorage ?? null): string | null {
+    const r = leesBackup(tekst, sleutel)
+    if ('fout' in r) return r.fout
+    opslag?.setItem(sleutel, JSON.stringify(r.data))
+    return null
   }
 
   static wissen(sleutel = DEMO_SLEUTEL) {

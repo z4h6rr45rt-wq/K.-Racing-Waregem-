@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { Kaart, PaginaKop, Vereist, cn } from '../../ui'
+import { LAATSTE_BACKUP } from '../../data/store'
 
 export function useAdminRechten() {
   const s = useSessie()
@@ -9,6 +11,8 @@ export function useAdminRechten() {
     club: s.heeft('clubadministratie', 'B'),
     clubSchrijven: s.heeft('clubadministratie', 'W') || s.heeft('admin', 'W'),
     audit: s.heeft('audit', 'B'),
+    /** gegevens staan in deze browser (proefomgeving of demo) */
+    proef: s.repo.store.soort === 'demo',
   }
 }
 
@@ -22,6 +26,7 @@ export function AdminLayout() {
     { naar: '/admin/modules', label: 'Modules', ok: r.beheer },
     { naar: '/admin/import', label: 'Import', ok: r.clubSchrijven },
     { naar: '/admin/audit', label: 'Auditlog', ok: r.audit },
+    { naar: '/admin/backup', label: 'Back-up', ok: r.beheer && r.proef },
   ].filter((t) => t.ok)
   return (
     <Vereist ok={r.club || r.beheer || r.audit}>
@@ -57,9 +62,19 @@ export function AdminOverzicht() {
     { naar: 'modules', titel: 'Modules', uitleg: 'Modules aan- of uitzetten per fase.', ok: r.beheer },
     { naar: 'import', titel: 'Import', uitleg: 'Spelers inladen uit CSV met voorbeeld en terugdraaien.', ok: r.clubSchrijven },
     { naar: 'audit', titel: 'Auditlog', uitleg: 'Wie deed wat en wanneer.', ok: r.audit },
+    { naar: 'backup', titel: 'Back-up', uitleg: 'Alle gegevens van de proefomgeving downloaden of terugzetten.', ok: r.beheer && r.proef },
   ].filter((b) => b.ok)
+  const laatste = r.beheer && r.proef ? localStorage.getItem(LAATSTE_BACKUP) : null
+  const [nu] = useState(() => Date.now())
+  const backupNodig = r.beheer && r.proef && (!laatste || nu - Date.parse(laatste) > 7 * 86400000)
   return (
     <>
+      {backupNodig && (
+        <Kaart className="mb-4 flex flex-wrap items-center justify-between gap-3 border-geel bg-geel/10 text-sm">
+          <span>{laatste ? 'Je laatste back-up is meer dan een week oud.' : 'Je hebt nog geen back-up gemaakt.'} De proefomgeving bewaart alles alleen in deze browser.</span>
+          <Link to="backup" className="font-semibold text-rood hover:underline">Back-up maken</Link>
+        </Kaart>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {blokken.map((b) => (
           <Link key={b.naar} to={b.naar}>

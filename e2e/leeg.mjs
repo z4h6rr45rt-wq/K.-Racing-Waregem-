@@ -3,6 +3,9 @@
 // (start zelf `vite preview` op poort 4173)
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -70,6 +73,18 @@ try {
   await page.waitForTimeout(400)
   check((await page.locator('main').getByText(/^U\d+ [A-Z]$/).count()) === 0, 'geen teams')
 
+  // Back-up: herinnering, downloaden
+  await page.goto(URL + '#/admin')
+  check((await page.getByText('Je hebt nog geen back-up gemaakt.').count()) === 1, 'herinnering om een back-up te maken')
+  await page.getByRole('link', { name: 'Back-up', exact: true }).first().click()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back-up downloaden' }).click()])
+  const backupPad = join(mkdtempSync(join(tmpdir(), 'racone-')), dl.suggestedFilename())
+  await dl.saveAs(backupPad)
+  check(/^racone-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(dl.suggestedFilename()) && (await page.getByText(/Laatste back-up: \d/).count()) === 1, 'back-up gedownload')
+  await page.goto(URL + '#/admin')
+  check(!(await page.getByText('Je hebt nog geen back-up gemaakt.').count()), 'herinnering verdwijnt na de back-up')
+  const voor = await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))
+
   // Opnieuw aanmelden: de beheerder staat in de lijst; alles wissen begint opnieuw
   await page.evaluate(() => sessionStorage.clear())
   await page.goto(URL)
@@ -77,6 +92,11 @@ try {
   await page.getByRole('button', { name: 'Alles wissen en opnieuw beginnen' }).click()
   await page.getByRole('button', { name: 'Starten als beheerder' }).waitFor()
   check(true, 'alles gewist, opnieuw beginnen')
+
+  // Back-up terugzetten op het aanmeldscherm: alles is terug
+  await page.getByLabel('Back-up terugzetten (.json)').setInputFiles(backupPad)
+  await page.getByRole('button', { name: /Eerste Beheerder/ }).waitFor()
+  check((await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))) === voor, 'back-up teruggezet: exact dezelfde gegevens')
 } catch (e) {
   fouten++
   console.log('  FOUT', e.message)
