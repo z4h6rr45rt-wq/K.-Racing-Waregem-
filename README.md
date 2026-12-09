@@ -32,6 +32,12 @@ Alleen de staf van de club kan aanmelden, met het Microsoft 365-account van de c
 
 Eisen en status staan in [docs/eisenregister.csv](docs/eisenregister.csv). Het datamodel (welke bestanden en velden) staat in [src/data/schema.ts](src/data/schema.ts).
 
+## Uw gegevens blijven bewaard bij updates
+
+Een nieuwe versie van de app wijzigt of wist nooit wat u invoerde (Administration Center, spelers, teams, imports). Nieuwe startgegevens of standaardrechten gelden enkel voor een nieuwe inrichting; bij een bestaande installatie past u die zelf aan. De afspraken staan in `CLAUDE.md` en worden bewaakt door `src/data/bewaren.test.ts`.
+
+In de proefomgeving staan de gegevens in de browser (localStorage) van de computer waarop u ze invoerde. Een update raakt ze niet, maar het wissen van de browsergegevens of de knop *Alles wissen en opnieuw beginnen* wel.
+
 ## Planning en kalender
 
 - **Wie plant:** enkel coördinatoren (sportief en jeugd), TVJO, clubadministratie en Super Administrator voegen trainingen, wedstrijden en activiteiten toe, wijzigen ze of verwijderen ze. Trainers en de andere rollen bekijken enkel de planning van hun eigen team(s) en de clubbrede activiteiten. Dit staat in de rechtenmatrix (module *Planning en kalender*) en is daar aanpasbaar.

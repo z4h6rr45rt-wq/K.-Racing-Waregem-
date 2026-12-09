@@ -822,6 +822,10 @@ export class Repo {
   /** Maakt ontbrekende lijsten en zet de startgegevens. De aanmelder wordt Super Administrator. */
   async inrichten(beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void, opties: { alleModulesAan?: boolean } = {}) {
     const ontbrekend = await this.store.ontbrekend()
+    // Startgegevens enkel bij een eerste inrichting (bestand net aangemaakt, of nog niemand ingericht).
+    // Na een update nooit aanvullen of terugzetten wat de beheerder heeft aangepast of verwijderd.
+    const nogNietIngericht = ontbrekend.includes('personen') || (await this.store.alle('personen').catch(() => [])).length === 0
+    const startgegevens = async (l: LijstSleutel) => (ontbrekend.includes(l) || nogNietIngericht) && (await this.store.alle(l)).length === 0
     for (const l of ontbrekend) {
       melding(`Bestand ${l} aanmaken...`)
       await this.store.inrichten(l)
@@ -832,13 +836,13 @@ export class Repo {
       melding(`Map voor ${l === 'auditMedisch' ? 'medische' : l === 'auditSportief' ? 'sportieve' : 'financiële'} gegevens aanmaken...`)
       await this.store.inrichten(l).catch(() => {}) // bestaat al
     }
-    if ((await this.store.alle('modules')).length === 0) {
+    if (await startgegevens('modules')) {
       melding('Modules zetten...')
       for (const m of MODULES)
         await this.store.maak('modules', { Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: opties.alleModulesAan || m.actief })
     }
     let rollen = await this.store.alle('rollen')
-    if (rollen.length === 0) {
+    if (await startgegevens('rollen')) {
       melding('Rollen en rechten zetten...')
       for (const r of ROLLEN)
         await this.store.maak('rollen', {
@@ -850,12 +854,12 @@ export class Repo {
         })
       rollen = await this.store.alle('rollen')
     }
-    if ((await this.store.alle('leeftijden')).length === 0) {
+    if (await startgegevens('leeftijden')) {
       melding('Leeftijdscategorieen zetten...')
       for (const l of STANDAARD_LEEFTIJDEN)
         await this.store.maak('leeftijden', { Title: l.code, Naam: l.naam, Volgorde: l.volgorde })
     }
-    if ((await this.store.alle('seizoenen')).length === 0) {
+    if (await startgegevens('seizoenen')) {
       const nu = new Date()
       const j = nu.getMonth() >= 6 ? nu.getFullYear() : nu.getFullYear() - 1
       await this.store.maak('seizoenen', { Title: `${j}-${j + 1}`, Start: `${j}-07-01`, Einde: `${j + 1}-06-30`, Status: 'actief' })
