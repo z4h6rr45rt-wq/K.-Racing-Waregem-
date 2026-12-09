@@ -214,7 +214,16 @@ export function begrippenIn(tekst: string, begrippen: Begrip[]): Begrip[] {
 
 // --------------------------------------------------------- import (Excel)
 
-export type JaarplanImport = { code: string; weken: PlanWeek[]; doelen: PlanDoelen | null }
+/** eigenDoelen: het bestand heeft doelen voor deze leeftijd (anders enkel afkortingen) */
+export type JaarplanImport = { code: string; weken: PlanWeek[]; doelen: PlanDoelen | null; eigenDoelen: boolean }
+
+/** Afkortingen toevoegen aan bestaande doelen: zelfde afkorting wordt bijgewerkt, de rest blijft */
+export function voegBegrippenToe(doelen: PlanDoelen | null | undefined, nieuw: Begrip[]): PlanDoelen {
+  const basis: PlanDoelen = doelen ?? { fase: '', hoofddoel: '', accenten: [], vakken: LEGE_VAKKEN(), trainingsopbouw: [], begrippen: [] }
+  const sleutel = (b: Begrip) => b.term.toLowerCase()
+  const nieuweTermen = new Set(nieuw.map(sleutel))
+  return { ...basis, begrippen: [...basis.begrippen.filter((b) => !nieuweTermen.has(sleutel(b))), ...nieuw] }
+}
 
 export const kopNaam = (v: unknown) =>
   String(v ?? '')
@@ -260,7 +269,7 @@ type Blad = { sheet: string; data: unknown[][] }
  *   (lijsten: één punt per regel in de cel)
  * - Begrippen: Afkorting, Betekenis (geldt voor alle leeftijden)
  */
-export function leesJaarplanImport(bladen: Blad[]): { plannen: JaarplanImport[]; fouten: string[]; waarschuwingen: string[] } {
+export function leesJaarplanImport(bladen: Blad[]): { plannen: JaarplanImport[]; begrippen: Begrip[]; fouten: string[]; waarschuwingen: string[] } {
   const fouten: string[] = []
   const waarschuwingen: string[] = []
   const per = new Map<string, { weken: Map<number, PlanWeek>; doelen: PlanDoelen | null }>()
@@ -350,12 +359,12 @@ export function leesJaarplanImport(bladen: Blad[]): { plannen: JaarplanImport[];
     }
   }
 
-  if (!per.size) fouten.unshift('Geen tabblad met de kolommen Leeftijd en Week (of Leeftijd en Hoofddoel) gevonden.')
+  if (!per.size && !begrippen.length) fouten.unshift('Geen tabblad met de kolommen Leeftijd en Week (of Leeftijd en Hoofddoel, of Afkorting en Betekenis) gevonden.')
   const plannen = [...per.entries()]
     .map(([code, p]) => {
       let doelen = p.doelen
       if (begrippen.length) doelen = { ...(doelen ?? { fase: '', hoofddoel: '', accenten: [], vakken: LEGE_VAKKEN(), trainingsopbouw: [] }), begrippen }
-      return { code, weken: [...p.weken.values()].sort((a, b) => a.nr - b.nr), doelen }
+      return { code, weken: [...p.weken.values()].sort((a, b) => a.nr - b.nr), doelen, eigenDoelen: !!p.doelen }
     })
     .sort((a, b) => Number(a.code.slice(1)) - Number(b.code.slice(1)))
   for (const p of plannen) {
@@ -365,7 +374,7 @@ export function leesJaarplanImport(bladen: Blad[]): { plannen: JaarplanImport[];
     const leeg = p.weken.filter((w) => !Object.keys(w.velden).length).map((w) => w.nr)
     if (leeg.length && waarschuwingen.length < 15) waarschuwingen.push(`${p.code}: week ${leeg.join(', ')} heeft geen inhoud.`)
   }
-  return { plannen, fouten, waarschuwingen }
+  return { plannen, begrippen, fouten, waarschuwingen }
 }
 
 export const wekenNaarTekst = (w: PlanWeek[]) => JSON.stringify(w)

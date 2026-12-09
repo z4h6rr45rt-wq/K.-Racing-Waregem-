@@ -73,3 +73,28 @@ describe('sportief jaarplan per week', () => {
     expect(leesJaarplanImport([{ sheet: 'Blad1', data: [['a', 'b']] }]).fouten[0]).toMatch(/Geen tabblad/)
   })
 })
+
+import { voegBegrippenToe } from './jaarplanWeken'
+describe('afkortingen apart bijwerken', () => {
+  it('enkel een tabblad Begrippen is een geldige import', () => {
+    const r = leesJaarplanImport([{ sheet: 'Begrippen', data: [['Afkorting', 'Betekenis'], ['PP', 'Testbetekenis']] }])
+    expect(r.fouten).toEqual([])
+    expect(r.plannen).toEqual([])
+    expect(r.begrippen).toEqual([{ term: 'PP', uitleg: 'Testbetekenis' }])
+  })
+  it('voegt toe en werkt bij, de rest van de doelen blijft', () => {
+    const d = voegBegrippenToe({ fase: 'f', hoofddoel: 'h', accenten: ['a'], vakken: { technisch: [], tactisch: ['t'], mentaal: [], fysiek: [] }, trainingsopbouw: [], begrippen: [{ term: 'HH', uitleg: 'Herhaling' }, { term: 'pp', uitleg: 'oud' }] }, [{ term: 'PP', uitleg: 'nieuw' }])
+    expect(d.hoofddoel).toBe('h')
+    expect(d.vakken.tactisch).toEqual(['t'])
+    expect(d.begrippen).toEqual([{ term: 'HH', uitleg: 'Herhaling' }, { term: 'PP', uitleg: 'nieuw' }])
+    expect(voegBegrippenToe(null, [{ term: 'X', uitleg: 'y' }]).begrippen).toEqual([{ term: 'X', uitleg: 'y' }])
+  })
+  it('doelen enkel als eigenDoelen wanneer het bestand doelen heeft', () => {
+    const r = leesJaarplanImport([
+      { sheet: 'Weken', data: [['Leeftijd', 'Week', 'Wedstrijdsituatie'], ['U10', 1, 'x']] },
+      { sheet: 'Begrippen', data: [['Afkorting', 'Betekenis'], ['PP', 'y']] },
+    ])
+    expect(r.plannen[0].eigenDoelen).toBe(false)
+    expect(r.plannen[0].doelen?.begrippen).toEqual([{ term: 'PP', uitleg: 'y' }])
+  })
+})

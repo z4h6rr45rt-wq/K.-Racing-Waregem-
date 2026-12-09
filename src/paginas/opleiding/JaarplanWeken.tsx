@@ -16,6 +16,7 @@ import {
   leesJaarplanImport,
   perBlok,
   weekMaandagen,
+  voegBegrippenToe,
   weekOp,
   weekPerGroep,
   wekenNaarTekst,
@@ -415,7 +416,7 @@ export function JaarplanImportKaart({ plannen, klaar }: { plannen: Jaarplan[]; k
   const r = opleidingRechten(s)
   const actie = useActie()
   const sz = s.actiefSeizoen
-  const [gelezen, setGelezen] = useState<{ bestand: string; plannen: JaarplanImport[]; fouten: string[]; waarschuwingen: string[] } | null>(null)
+  const [gelezen, setGelezen] = useState<{ bestand: string; plannen: JaarplanImport[]; begrippen: Begrip[]; fouten: string[]; waarschuwingen: string[] } | null>(null)
   const [start, setStart] = useState(sz ? weekStart(sz.start) : '')
 
   async function lees(f: File) {
@@ -425,7 +426,7 @@ export function JaarplanImportKaart({ plannen, klaar }: { plannen: Jaarplan[]; k
       const { default: leesXlsx } = await import('read-excel-file/browser')
       const bladen = await leesXlsx(f)
       const uit = leesJaarplanImport(bladen.map((b) => ({ sheet: b.sheet, data: b.data as unknown[][] })))
-      if (!uit.plannen.length) throw new Error(uit.fouten[0] ?? 'Geen jaarplan gevonden in dit bestand.')
+      if (!uit.plannen.length && !uit.begrippen.length) throw new Error(uit.fouten[0] ?? 'Geen jaarplan gevonden in dit bestand.')
       setGelezen({ bestand: f.name, ...uit })
     } catch (e) {
       actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
@@ -440,13 +441,28 @@ export function JaarplanImportKaart({ plannen, klaar }: { plannen: Jaarplan[]; k
     return { p, l, bestaand, mag }
   })
   const doen = rijen.filter((x) => x.l && x.mag)
+  // Enkel afkortingen in het bestand: bij alle bestaande plannen van het seizoen bijwerken, verder niets wijzigen
+  const enkelBegrippen = !!gelezen && !gelezen.plannen.length && gelezen.begrippen.length > 0
+  const begrippenDoel = enkelBegrippen ? plannen.filter((j) => j.seizoenId === sz?.id && r.jaarplanWijzigen(j.leeftijdId)) : []
+  const codeVan = (id: string) => s.leeftijden.find((l) => l.id === id)?.code ?? '?'
 
   function importeer() {
-    if (doen.some((x) => x.bestaand?.weken.length) && !window.confirm('Bestaande weekplannen worden vervangen door de inhoud van het bestand. Doorgaan?')) return
+    if (doen.some((x) => x.p.weken.length && x.bestaand?.weken.length) && !window.confirm('Bestaande weekplannen worden vervangen door de inhoud van het bestand. Doorgaan?')) return
     void actie.voer(async () => {
+      if (enkelBegrippen) {
+        for (const j of begrippenDoel) await s.repo.wijzig('jaarplannen', j.id, { Doelen: doelenNaarTekst(voegBegrippenToe(j.doelen, gelezen!.begrippen)) })
+        setGelezen(null)
+        const melding = `Afkortingen bijgewerkt voor ${begrippenDoel.map((j) => codeVan(j.leeftijdId)).join(', ')}. Weken en doelen zijn niet gewijzigd.`
+        klaar(melding)
+        return melding
+      }
       for (const { p, l, bestaand } of doen) {
-        const velden: Record<string, unknown> = { Weken: wekenNaarTekst(p.weken) }
-        if (p.doelen) velden.Doelen = doelenNaarTekst(p.doelen)
+        const velden: Record<string, unknown> = {}
+        // Geen weken in het bestand: het bestaande weekplan blijft
+        if (p.weken.length || !bestaand) velden.Weken = wekenNaarTekst(p.weken)
+        // Geen doelen in het bestand voor deze leeftijd: enkel de afkortingen bijwerken
+        if (p.eigenDoelen && p.doelen) velden.Doelen = doelenNaarTekst(p.doelen)
+        else if (p.doelen) velden.Doelen = doelenNaarTekst(voegBegrippenToe(bestaand?.doelen, p.doelen.begrippen))
         if (bestaand) {
           if (!bestaand.start && start) velden.Start = start
           await s.repo.wijzig('jaarplannen', bestaand.id, velden)
@@ -483,7 +499,13 @@ export function JaarplanImportKaart({ plannen, klaar }: { plannen: Jaarplan[]; k
       {gelezen && (
         <div className="mt-4">
           <p className="mb-2 text-sm">{gelezen.bestand}:</p>
-          <div className="overflow-x-auto">
+          {enkelBegrippen && (
+            <p className="mb-2 text-sm" role="status">
+              Enkel afkortingen ({gelezen.begrippen.map((b) => b.term).join(', ')}): ze worden toegevoegd of bijgewerkt bij{' '}
+              {begrippenDoel.length ? begrippenDoel.map((j) => codeVan(j.leeftijdId)).join(', ') : 'geen enkel jaarplan (importeer eerst een jaarplan)'}. Weken en doelen blijven zoals ze zijn.
+            </p>
+          )}
+          {!enkelBegrippen && <div className="overflow-x-auto">
             <table className="tabel" aria-label="Voorbeeld import">
               <thead>
                 <tr><th>Leeftijd</th><th>Weken</th><th>Blokken</th><th>Doelen</th><th>Resultaat</th></tr>
@@ -496,20 +518,20 @@ export function JaarplanImportKaart({ plannen, klaar }: { plannen: Jaarplan[]; k
                     <td>{new Set(p.weken.map((w) => w.blok).filter(Boolean)).size || '-'}</td>
                     <td>{heeftDoelen(p.doelen) ? 'ja' : '-'}</td>
                     <td>
-                      {!l ? <Badge kleur="grijs">leeftijd bestaat niet</Badge> : !mag ? <Badge kleur="grijs">geen rechten</Badge> : bestaand?.weken.length ? <Badge kleur="geel">vervangt weekplan</Badge> : <Badge kleur="groen">nieuw</Badge>}
+                      {!l ? <Badge kleur="grijs">leeftijd bestaat niet</Badge> : !mag ? <Badge kleur="grijs">geen rechten</Badge> : bestaand?.weken.length && p.weken.length ? <Badge kleur="geel">vervangt weekplan</Badge> : bestaand ? <Badge kleur="groen">bijwerken</Badge> : <Badge kleur="groen">nieuw</Badge>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
           {[...gelezen.fouten, ...gelezen.waarschuwingen].length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-xs text-gedempt" aria-label="Opmerkingen bij het bestand">
               {[...gelezen.fouten, ...gelezen.waarschuwingen].map((f) => <li key={f}>{f}</li>)}
             </ul>
           )}
           <div className="mt-3 flex gap-2">
-            <Knop onClick={importeer} disabled={!doen.length || actie.bezig}>Importeren ({doen.length})</Knop>
+            <Knop onClick={importeer} disabled={!(enkelBegrippen ? begrippenDoel.length : doen.length) || actie.bezig}>Importeren ({enkelBegrippen ? begrippenDoel.length : doen.length})</Knop>
             <Knop variant="stil" onClick={() => setGelezen(null)}>Annuleren</Knop>
           </div>
         </div>
