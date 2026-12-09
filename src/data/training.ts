@@ -68,10 +68,55 @@ export function standaardOpbouw(leeftijdCode: string): Opbouw {
   const m = /U(\d+)/i.exec(leeftijdCode)
   return m && Number(m[1]) >= 6 && Number(m[1]) <= 13 ? 'carrousel' : 'onderdelen'
 }
+/** Naam van een onderdeel: bijgeknipt, hoogstens 40 tekens */
+export const deelNaam = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 40) : '')
+
+/** Voorstellen bij "Onderdeel toevoegen"; de trainer kan ook een eigen naam typen */
+export const DEEL_VOORSTELLEN = ['Opwarming', 'Tussenvorm', 'Afwerkvorm', 'Shooting', 'Wedstrijdvorm', 'Afgeleide wedstrijdvorm', 'Pasvorm', 'Positiespel', 'Cooling-down']
+
+/** Onderdelen waarmee een nieuwe training start: carrousel = opwarming, tussenvorm, afwerkvorm; anders leeg */
+export const standaardDelen = (opbouw: Opbouw): string[] => (opbouw === 'carrousel' ? FASE_CODES.map((f) => FASEN[f].naam) : [])
+
+export function leesDelen(v: unknown): string[] | null {
+  try {
+    const x: unknown = typeof v === 'string' && v ? JSON.parse(v) : v
+    if (!Array.isArray(x)) return null
+    return [...new Set(x.map(deelNaam).filter(Boolean))].slice(0, 20)
+  } catch {
+    return null
+  }
+}
+
+/** Onderdelen die getoond worden: de gekozen (of de standaard), plus elk onderdeel dat nog in een blok staat */
+export function delenVan(gekozen: string[] | null, blokken: Blok[], standaard: string[]): string[] {
+  const uit = [...(gekozen ?? standaard)]
+  for (const b of blokken) if (b.deel && !uit.some((d) => d.toLowerCase() === b.deel!.toLowerCase())) uit.push(b.deel)
+  return uit
+}
+
+const KLEUREN = ['#0891b2', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#2563eb', '#ca8a04', '#0d9488']
+/** Kleur van een onderdeel: vast voor opwarming, tussenvorm en afwerkvorm, anders volgens de plaats */
+export function deelKleur(naam: string, i: number): string {
+  const f = FASE_CODES.find((x) => FASEN[x].naam.toLowerCase() === naam.toLowerCase())
+  return f ? FASEN[f].kleur : KLEUREN[(i + 3) % KLEUREN.length]
+}
+
+/** Blokken in de volgorde van de onderdelen; blokken zonder onderdeel blijven waar ze staan (achteraan) */
+export function sorteerOpDelen(blokken: Blok[], delen: string[]): Blok[] {
+  const rang = (b: Blok) => {
+    const i = b.deel ? delen.findIndex((d) => d.toLowerCase() === b.deel!.toLowerCase()) : -1
+    return i < 0 ? delen.length : i
+  }
+  return blokken.map((b, i) => [b, i] as const).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(([b]) => b)
+}
+
 export const leesOpbouw = (v: unknown): Opbouw | '' => (v === 'carrousel' || v === 'onderdelen' ? v : '')
 
-/** onderdeel: basics, teamtactics... (zie ONDERDELEN in opleiding.ts); leeg = geen. fase: enkel bij carrousel */
-export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string; onderdeel?: string; fase?: Fase }
+/**
+ * deel: het onderdeel van de training dat de trainer zelf koos (bv. Opwarming, Shooting, Wedstrijdvorm).
+ * onderdeel (basics, teamtactics...) en fase komen uit oudere versies: ze blijven bewaard.
+ */
+export type Blok = { oefeningId: string; titel: string; duur: number; notitie: string; onderdeel?: string; fase?: Fase; deel?: string }
 export type Trainingsplan = {
   id: string
   activiteitId: string
@@ -84,6 +129,8 @@ export type Trainingsplan = {
   leerdoelIds: string[]
   /** leeg = nog niet gekozen (standaard volgens de leeftijd) */
   opbouw: Opbouw | ''
+  /** onderdelen van de training in volgorde, zoals de trainer ze koos; null = nog niet gekozen */
+  delen: string[] | null
 }
 
 export function leesBlokken(tekst: unknown): Blok[] {
@@ -99,6 +146,7 @@ export function leesBlokken(tekst: unknown): Blok[] {
         notitie: String(b.notitie ?? ''),
         ...(typeof b.onderdeel === 'string' && /^[a-z]{2,20}$/.test(b.onderdeel) ? { onderdeel: b.onderdeel } : {}),
         ...(isFase(b.fase) ? { fase: b.fase } : {}),
+        ...(deelNaam(b.deel) ? { deel: deelNaam(b.deel) } : isFase(b.fase) ? { deel: FASEN[b.fase as Fase].naam } : {}),
       }))
   } catch {
     return []
@@ -135,16 +183,8 @@ export function telAanwezig(statussen: (Aanwezigheid | '')[]) {
   return { ...tel, open, percentage: noemer ? Math.round((tel.aanwezig / noemer) * 100) : null }
 }
 
-/** Blok toevoegen: met een fase komt het na de laatste blok van dezelfde of een eerdere fase */
-export function voegBlokToe(blokken: Blok[], nieuw: Blok): Blok[] {
-  if (!nieuw.fase) return [...blokken, nieuw]
-  const rang = FASE_CODES.indexOf(nieuw.fase)
-  let na = -1
-  blokken.forEach((b, i) => {
-    if (!b.fase || FASE_CODES.indexOf(b.fase) <= rang) na = i
-  })
-  // geen blok uit een latere fase ervoor: gewoon achteraan als er niets later komt
-  const n = [...blokken]
-  n.splice(na + 1, 0, nieuw)
-  return n
+/** Blok toevoegen: met een onderdeel komt het achteraan bij dat onderdeel (volgorde van de onderdelen) */
+export function voegBlokToe(blokken: Blok[], nieuw: Blok, delen: string[] = []): Blok[] {
+  if (!nieuw.deel) return [...blokken, nieuw]
+  return sorteerOpDelen([...blokken, nieuw], delenVan(delen, [...blokken, nieuw], []))
 }

@@ -44,22 +44,38 @@ describe('trainingsplan', () => {
   })
 })
 
-import { leesBlokken as lb, standaardOpbouw, voegBlokToe } from './training'
-describe('carrousel', () => {
-  const b = (titel: string, fase?: 'opwarming' | 'tussenvorm' | 'afwerkvorm') => ({ oefeningId: '', titel, duur: 10, notitie: '', ...(fase ? { fase } : {}) })
-  it('standaard carrousel van U6 tot U13', () => {
+import { deelKleur, delenVan, leesBlokken as lb, leesDelen, sorteerOpDelen, standaardDelen, standaardOpbouw, voegBlokToe } from './training'
+describe('vrije onderdelen van een training', () => {
+  const b = (titel: string, deel?: string) => ({ oefeningId: '', titel, duur: 10, notitie: '', ...(deel ? { deel } : {}) })
+  it('standaard carrousel van U6 tot U13, met opwarming, tussenvorm en afwerkvorm', () => {
     expect(standaardOpbouw('U6')).toBe('carrousel')
     expect(standaardOpbouw('U13')).toBe('carrousel')
     expect(standaardOpbouw('U14')).toBe('onderdelen')
-    expect(standaardOpbouw('')).toBe('onderdelen')
+    expect(standaardDelen('carrousel')).toEqual(['Opwarming', 'Tussenvorm', 'Afwerkvorm'])
+    expect(standaardDelen('onderdelen')).toEqual([])
   })
-  it('nieuw blok komt bij zijn fase', () => {
-    const r = voegBlokToe([b('o', 'opwarming'), b('a', 'afwerkvorm')], b('t', 'tussenvorm'))
-    expect(r.map((x) => x.titel)).toEqual(['o', 't', 'a'])
-    expect(voegBlokToe([b('a', 'afwerkvorm')], b('o', 'opwarming')).map((x) => x.titel)).toEqual(['o', 'a'])
-    expect(voegBlokToe([b('a', 'afwerkvorm')], b('x')).map((x) => x.titel)).toEqual(['a', 'x'])
+  it('nieuw blok komt achteraan bij zijn onderdeel', () => {
+    const delen = ['Opwarming', 'Shooting', 'Wedstrijdvorm']
+    const r = voegBlokToe([b('o', 'Opwarming'), b('w', 'Wedstrijdvorm')], b('s', 'Shooting'), delen)
+    expect(r.map((x) => x.titel)).toEqual(['o', 's', 'w'])
+    expect(voegBlokToe([b('w', 'Wedstrijdvorm')], b('x'), delen).map((x) => x.titel)).toEqual(['w', 'x'])
   })
-  it('fase blijft bewaard, onbekende fase valt weg', () => {
-    expect(lb(JSON.stringify([b('o', 'opwarming'), { ...b('y'), fase: 'raar' }]))).toEqual([b('o', 'opwarming'), b('y')])
+  it('onderdelen verschuiven: blokken volgen', () => {
+    expect(sorteerOpDelen([b('a', 'A'), b('b', 'B'), b('z')], ['B', 'A']).map((x) => x.titel)).toEqual(['b', 'a', 'z'])
+  })
+  it('getoonde onderdelen: gekozen of standaard, plus wat nog in een blok staat', () => {
+    expect(delenVan(null, [b('x', 'Shooting')], ['Opwarming'])).toEqual(['Opwarming', 'Shooting'])
+    expect(delenVan([], [], ['Opwarming'])).toEqual([])
+    expect(delenVan(['shooting'], [b('x', 'Shooting')], [])).toEqual(['shooting'])
+  })
+  it('oude fase wordt een onderdeel, eigen namen blijven bewaard', () => {
+    expect(lb(JSON.stringify([{ ...b('o'), fase: 'opwarming' }, { ...b('y'), fase: 'raar' }, b('s', '  Afgeleide   wedstrijdvorm ')]))).toEqual([
+      { ...b('o', 'Opwarming'), fase: 'opwarming' },
+      b('y'),
+      b('s', 'Afgeleide wedstrijdvorm'),
+    ])
+    expect(leesDelen('["Shooting","shooting2",""," Shooting "]')).toEqual(['Shooting', 'shooting2'])
+    expect(leesDelen('')).toBeNull()
+    expect(deelKleur('opwarming', 5)).toBe(deelKleur('Opwarming', 0))
   })
 })

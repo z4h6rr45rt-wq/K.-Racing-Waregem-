@@ -95,7 +95,7 @@ export function Afsprakenkader() {
             ))}
           </div>
           <p className="mt-3 text-xs text-gedempt">
-            De opbouw bepaalt hoe de trainingsfiche opent: in carrousel ({Object.values(FASEN).map((f) => f.naam.toLowerCase()).join(', ')}) of per onderdeel. De trainer kan per training wisselen.
+            De opbouw bepaalt met welke onderdelen een nieuwe trainingsfiche start: carrousel = {Object.values(FASEN).map((f) => f.naam.toLowerCase()).join(', ')}; per onderdeel = leeg. De trainer voegt zelf onderdelen toe (bv. shooting, wedstrijdvorm) en past ze per training aan.
           </p>
         </Kaart>
       )}

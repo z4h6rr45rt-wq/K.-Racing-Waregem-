@@ -1,8 +1,8 @@
 // Trainingsfiche als PDF (A4), volledig in de browser gemaakt.
 import type { jsPDF as JsPDF } from 'jspdf'
-import { ONDERDELEN, isOnderdeel, type Onderdeel } from '../../data/opleiding'
+import { ONDERDELEN, isOnderdeel } from '../../data/opleiding'
 import { heeftInhoud } from '../../data/schets'
-import { FASEN, isFase, type Blok, type Oefening } from '../../data/training'
+import type { Blok, Oefening } from '../../data/training'
 import { veldAfbeelding } from '../tekentool/schets/export'
 
 export type Fiche = {
@@ -13,7 +13,8 @@ export type Fiche = {
   locatie: string
   thema: string
   doel: string
-  focus: { titel: string; onderdelen: { onderdeel: Onderdeel; tekst: string; leerdoelen: string[] }[] } | null
+  /** bv. de week uit het sportief jaarplan: per veld een titel, kleur en tekst */
+  focus: { titel: string; onderdelen: { naam: string; kleur: string; tekst: string; leerdoelen: string[] }[] } | null
   blokken: (Blok & { oefening?: Oefening })[]
   evaluatie: string
 }
@@ -110,9 +111,9 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
     f.focus.onderdelen.forEach((d, i) => {
       const kx = M + 4 + (i % 2) * (kol + 2)
       const ky = yy
-      doc.setFillColor(...hex(ONDERDELEN[d.onderdeel].kleur))
+      doc.setFillColor(...hex(d.kleur))
       doc.rect(kx, ky - 3, 1.2, 4, 'F')
-      tekst(ONDERDELEN[d.onderdeel].naam.toUpperCase(), kx + 2.5, ky, { size: 8.5, bold: true, kleur: hex(ONDERDELEN[d.onderdeel].kleur) })
+      tekst(d.naam.toUpperCase(), kx + 2.5, ky, { size: 8.5, bold: true, kleur: hex(d.kleur) })
       let dy = ky + 4.5
       if (d.tekst) dy += tekst(d.tekst, kx, dy, { size: 9, max: kol - 4 })
       for (const ld of d.leerdoelen) dy += tekst(`• ${ld}`, kx + 1, dy, { size: 8.5, kleur: GRIJS, max: kol - 6 })
@@ -160,7 +161,7 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
     const tx = M + 12
     const ond = b.onderdeel && isOnderdeel(b.onderdeel) ? ONDERDELEN[b.onderdeel] : null
     tekst(b.titel || 'Blok', tx, y, { size: 11, bold: true, max: tekstBreed - 20 })
-    tekst(`${b.fase && isFase(b.fase) ? `${FASEN[b.fase].naam}  ·  ` : ''}${b.duur} min${ond ? `  ·  ${ond.naam}` : ''}${o ? `  ·  ${o.categorie}` : ''}`, tx, y + 4.5, { size: 8.5, kleur: ond ? hex(ond.kleur) : GRIJS, max: tekstBreed })
+    tekst(`${b.deel ? `${b.deel}  ·  ` : ''}${b.duur} min${ond ? `  ·  ${ond.naam}` : ''}${o ? `  ·  ${o.categorie}` : ''}`, tx, y + 4.5, { size: 8.5, kleur: ond ? hex(ond.kleur) : GRIJS, max: tekstBreed })
     let ty = y + 9.5
     for (const r of regels) ty += tekst(r.t, tx, ty, { size: r.size, kleur: r.kleur, max: tekstBreed }) + 1
 

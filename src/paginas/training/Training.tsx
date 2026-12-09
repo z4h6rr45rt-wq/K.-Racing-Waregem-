@@ -5,18 +5,19 @@ import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { dagNaam, plusDagen, type Activiteit } from '../../data/planning'
 import {
   AANWEZIGHEID,
-  FASEN,
-  FASE_CODES,
-  isFase,
+  DEEL_VOORSTELLEN,
+  deelKleur,
+  deelNaam,
+  delenVan,
   minutenTussen,
+  sorteerOpDelen,
+  standaardDelen,
   voegBlokToe,
   telAanwezig,
   totaleDuur,
   verplaats,
   type Aanwezigheid,
   type Blok,
-  type Categorie,
-  type Fase,
   type Oefening,
   type Opbouw,
 } from '../../data/training'
@@ -24,36 +25,14 @@ import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, us
 import { bibliotheekRechten } from './Oefeningen'
 import { heeftInhoud } from '../../data/schets'
 import { SchetsSpeler } from '../tekentool/schets/Speler'
-import {
-  ONDERDELEN,
-  ONDERDEEL_CODES,
-  THEMAS,
-  THEMA_CODES,
-  focusPerOnderdeel,
-  isOnderdeel,
-  periodeOp,
-  sorteerLeerdoelen,
-  type Leerdoel,
-  type Onderdeel,
-} from '../../data/opleiding'
-import { opleidingRechten, NiveauBadge } from '../opleiding/Leerlijnen'
+import { ONDERDELEN, isOnderdeel, periodeOp, type Onderdeel } from '../../data/opleiding'
+import { opleidingRechten } from '../opleiding/Leerlijnen'
 import { FaseLabel, WeekInhoud } from '../opleiding/JaarplanWeken'
-import { weekOp } from '../../data/jaarplanWeken'
+import { WEEKVELDEN, WEEKVELD_CODES, weekOp } from '../../data/jaarplanWeken'
 import { carrouselTekst, opbouwVoor } from '../../data/kader'
 import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
 import { Icoon } from '../../iconen'
-
-/** Welke oefeningcategorieën passen bij een onderdeel (eerst voorgesteld) */
-const CATEGORIE_PER_ONDERDEEL: Record<Onderdeel, string[]> = {
-  basics: ['techniek', 'passing', 'afwerking', 'opwarming'],
-  teamtactics: ['positiespel', 'verdedigen', 'spelvorm'],
-  fysiek: ['conditie', 'opwarming', 'cooling-down'],
-  mentaal: ['spelvorm', 'positiespel'],
-  keeper: ['keeper'],
-}
-const onderdeelVoorCategorie = (c: string): Onderdeel | '' =>
-  c === 'opwarming' || c === 'cooling-down' ? '' : (ONDERDEEL_CODES.find((o) => CATEGORIE_PER_ONDERDEEL[o].includes(c)) ?? '')
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
 
@@ -180,43 +159,7 @@ const AANW_STIJL: Record<Aanwezigheid, string> = {
 const AANW_KORT: Record<Aanwezigheid, string> = { aanwezig: 'aanwezig', afwezig: 'afwezig', verontschuldigd: 'verontschuldigd', geblesseerd: 'blessure' }
 const volgendeAanwezigheid = (st?: Aanwezigheid): Aanwezigheid => (st ? AANWEZIGHEID[(AANWEZIGHEID.indexOf(st) + 1) % AANWEZIGHEID.length] : 'aanwezig')
 
-/** Kleur per onderdeel voor de tijdbalk van het verloop */
-const kleurOnderdeel = (o?: string) => (o && isOnderdeel(o) ? ONDERDELEN[o].kleur : '#a8a29e')
-
-const kortTekst = (t: string, n = 95) => (t.length > n ? `${t.slice(0, n - 1)}…` : t)
-
-/** Leerdoel uit de leerlijn kiezen voor een onderdeel, eerst die van de leeftijd */
-function LeerdoelKiezer(p: { onderdeel: Onderdeel; leerdoelen: Leerdoel[]; code: string; gekozen: Set<string>; kies: (id: string) => void }) {
-  const vanOnderdeel = p.leerdoelen.filter((l) => l.onderdeel === p.onderdeel && !p.gekozen.has(l.id))
-  const hier = vanOnderdeel.filter((l) => l.niveaus[p.code])
-  const lijst = hier.length ? hier : vanOnderdeel
-  if (!lijst.length) return null
-  return (
-    <select
-      aria-label={`Leerdoel kiezen voor ${ONDERDELEN[p.onderdeel].naam}`}
-      value=""
-      onChange={(e) => e.target.value && p.kies(e.target.value)}
-      className="veld niet-afdrukken mt-2 text-xs"
-    >
-      <option value="">+ Leerdoel uit de leerlijn{hier.length ? ` (${p.code})` : ''}...</option>
-      {THEMA_CODES.filter((t) => lijst.some((l) => l.thema === t)).map((t) => (
-        <optgroup key={t} label={THEMAS[t].naam}>
-          {lijst
-            .filter((l) => l.thema === t)
-            .map((l) => (
-              <option key={l.id} value={l.id} title={l.titel}>
-                {l.niveaus[p.code] === 'a' ? 'NIEUW · ' : ''}
-                {kortTekst(l.titel)}
-                {l.subthema ? ` (${l.subthema})` : ''}
-              </option>
-            ))}
-        </optgroup>
-      ))}
-    </select>
-  )
-}
-
-type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; leerdoelIds: string[]; opbouw: Opbouw | '' }
+type Plan = { thema: string; doel: string; blokken: Blok[]; evaluatie: string; leerdoelIds: string[]; opbouw: Opbouw | ''; delen: string[] | null }
 
 export function TrainingDetail() {
   const { id = '' } = useParams()
@@ -229,16 +172,18 @@ export function TrainingDetail() {
   const actie = useActie()
   const [pdfBezig, setPdfBezig] = useState(false)
   /** Tekentool open: nieuwe oefening (met onderdeel) of tekening van een blok aanpassen */
-  const [teken, setTeken] = useState<{ onderdeel: Onderdeel | ''; blok?: number; fase?: Fase } | null>(null)
+  const [teken, setTeken] = useState<{ deel?: string; blok?: number } | null>(null)
+  const [nieuwDeel, setNieuwDeel] = useState('')
+  const [hernoem, setHernoem] = useState<{ i: number; naam: string } | null>(null)
   // Snelkoppelingen vanaf Vandaag: ?teken=1 opent de tekentool, #aanwezigheden scrolt
   useEffect(() => {
     if (zoek.get('teken')) {
-      setTeken({ onderdeel: '' })
+      setTeken({})
       setZoek({}, { replace: true })
     }
   }, [zoek, setZoek])
   const { data, fout, herlaad } = useLaden(async () => {
-    const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, leerdoelen, kaders] = await Promise.all([
+    const [act, plannen, aanw, oef, st, ps, bs, jaarplannen, kaders] = await Promise.all([
       s.repo.lijst('activiteiten', map.activiteit),
       s.repo.lijst('trainingsplannen', map.trainingsplan),
       s.repo.lijst('aanwezigheden', map.aanwezigheden),
@@ -247,7 +192,6 @@ export function TrainingDetail() {
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
       opl.zien ? s.repo.lijst('jaarplannen', map.jaarplan).catch(() => []) : Promise.resolve([]),
-      opl.zien ? s.repo.lijst('leerdoelen', map.leerdoel).catch(() => []) : Promise.resolve([]),
       s.repo.lijst('afsprakenkader', map.kader).catch(() => []),
     ])
     const a = act.find((x) => x.id === id) ?? null
@@ -278,11 +222,11 @@ export function TrainingDetail() {
       jaarplan,
       periode,
       week,
-      focus: focusPerOnderdeel(periode, leerdoelen),
+      // Namen van onderdelen die trainers al eerder gebruikten (als voorstel)
+      eerdereDelen: [...new Set(plannen.flatMap((p) => [...(p.delen ?? []), ...p.blokken.map((b) => b.deel ?? '')]).filter(Boolean))],
       leeftijdId: team?.leeftijdId ?? null,
       kader: kaders.find((k) => team?.leeftijdId && k.leeftijdId === team.leeftijdId) ?? null,
       code: s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? '',
-      leerdoelen: sorteerLeerdoelen(leerdoelen),
     }
   }, [s, id])
   useEffect(() => {
@@ -293,8 +237,7 @@ export function TrainingDetail() {
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, week, focus, jaarplan, leeftijdId, code, leerdoelen, kader } = data
-  const doelMap = new Map(leerdoelen.map((l) => [l.id, l]))
+  const { a, plan, aanw, oefeningen, spelers, niet, beperkt, periode, week, jaarplan, leeftijdId, code, kader, eerdereDelen } = data
   if (!a || a.soort !== 'training' || !recht.zien(a)) return <p className="text-sm text-rood">Training niet gevonden of geen toegang.</p>
   const magInvullen = recht.invullen(a)
   const teamNaam = a.teamIds.map((t) => s.teams.find((x) => x.id === t)?.naam).join(', ')
@@ -303,17 +246,17 @@ export function TrainingDetail() {
   const huidig: Plan =
     concept ??
     (plan
-      ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds, opbouw: plan.opbouw }
-      : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [], opbouw: '' })
-  // Van U6 tot U13 standaard in carrousel; de trainer kan per training wisselen
+      ? { thema: plan.thema, doel: plan.doel, blokken: plan.blokken, evaluatie: plan.evaluatie, leerdoelIds: plan.leerdoelIds, opbouw: plan.opbouw, delen: plan.delen }
+      : { thema: '', doel: '', blokken: [], evaluatie: '', leerdoelIds: [], opbouw: '', delen: null })
+  // Een nieuwe training start met de onderdelen van de leeftijd (carrousel: opwarming, tussenvorm, afwerkvorm);
+  // de trainer voegt zelf onderdelen toe, hernoemt, verschuift of verwijdert ze.
   const opbouw: Opbouw = huidig.opbouw || opbouwVoor(kader, code)
-  const carrousel = opbouw === 'carrousel'
-  /** Leerdoelen van een onderdeel: uit het jaarplan en zelf gekozen */
-  const doelenVan = (o: Onderdeel) => {
-    const uitPlan = focus.find((f) => f.onderdeel === o)?.leerdoelen ?? []
-    const gekozen = huidig.leerdoelIds.map((id) => doelMap.get(id)).filter((l): l is Leerdoel => !!l && l.onderdeel === o && !uitPlan.includes(l))
-    return { uitPlan, gekozen }
+  const delen = delenVan(huidig.delen, huidig.blokken, standaardDelen(opbouw))
+  const kleurVan = (deel?: string) => {
+    const i = deel ? delen.findIndex((d) => d.toLowerCase() === deel.toLowerCase()) : -1
+    return i < 0 ? '#a8a29e' : deelKleur(delen[i], i)
   }
+  const voorstellen = [...new Set([...DEEL_VOORSTELLEN, ...eerdereDelen])].filter((v) => !delen.some((d) => d.toLowerCase() === v.toLowerCase()))
   const zetPlan = (v: Partial<Plan>) => setConcept({ ...huidig, ...v })
   const zetBlok = (i: number, v: Partial<Blok>) => zetPlan({ blokken: huidig.blokken.map((b, k) => (k === i ? { ...b, ...v } : b)) })
   const leeftijdCodes = new Set(
@@ -321,16 +264,34 @@ export function TrainingDetail() {
   )
   const passend = (o: Oefening) => o.status === 'goedgekeurd' && (o.leeftijden.length === 0 || o.leeftijden.some((l) => leeftijdCodes.has(l)))
   const keuze = [...oefeningen.filter(passend), ...oefeningen.filter((o) => o.status === 'goedgekeurd' && !passend(o))]
-  const voegToe = (o: Oefening, onderdeel?: Onderdeel | '', fase?: Fase) => {
-    const ond = onderdeel ?? onderdeelVoorCategorie(o.categorie)
-    // In carrousel: een opwarmingsoefening komt vanzelf bij de opwarming; anders kiest de trainer de fase
-    const f = fase ?? (carrousel && o.categorie === 'opwarming' ? 'opwarming' : undefined)
-    zetPlan({ blokken: voegBlokToe(huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(ond ? { onderdeel: ond } : {}), ...(f ? { fase: f } : {}) }) })
+  const zetDelen = (nieuw: string[], blokken = huidig.blokken) => zetPlan({ delen: nieuw, blokken: sorteerOpDelen(blokken, nieuw) })
+  const voegToe = (o: Oefening, deel?: string) => {
+    // Zonder gekozen onderdeel: een opwarmingsoefening gaat naar de opwarming als die er is
+    const d = deel ?? (o.categorie === 'opwarming' ? delen.find((x) => x.toLowerCase() === 'opwarming') : undefined)
+    zetPlan({ delen, blokken: voegBlokToe(huidig.blokken, { oefeningId: o.id, titel: o.titel, duur: o.duur, notitie: '', ...(d ? { deel: d } : {}) }, delen) })
   }
-  // Onderdelen die getoond worden: Basics, Teamtactics, Fysiek en Mentaal altijd, Keeper als er iets is
-  const getoond = ONDERDEEL_CODES.filter(
-    (o) => o !== 'keeper' || focus.some((f) => f.onderdeel === o) || huidig.blokken.some((b) => b.onderdeel === o) || doelenVan(o).gekozen.length > 0,
-  )
+  function deelToevoegen(naam: string) {
+    const n = deelNaam(naam)
+    if (!n) return
+    if (delen.some((d) => d.toLowerCase() === n.toLowerCase())) return actie.setFout(`Het onderdeel ${n} staat er al.`)
+    actie.setFout(null)
+    zetDelen([...delen, n])
+    setNieuwDeel('')
+  }
+  function deelHernoemen(i: number, naam: string) {
+    const n = deelNaam(naam)
+    setHernoem(null)
+    if (!n || n === delen[i]) return
+    if (delen.some((d, k) => k !== i && d.toLowerCase() === n.toLowerCase())) return actie.setFout(`Het onderdeel ${n} staat er al.`)
+    const oud = delen[i].toLowerCase()
+    zetDelen(delen.map((d, k) => (k === i ? n : d)), huidig.blokken.map((b) => (b.deel?.toLowerCase() === oud ? { ...b, deel: n } : b)))
+  }
+  function deelVerwijderen(i: number) {
+    const oud = delen[i].toLowerCase()
+    const mee = huidig.blokken.filter((b) => b.deel?.toLowerCase() === oud).length
+    if (mee && !window.confirm(`Het onderdeel ${delen[i]} en de ${mee} oefening(en) erin verwijderen uit deze training? De oefeningen blijven in de bibliotheek.`)) return
+    zetDelen(delen.filter((_, k) => k !== i), huidig.blokken.filter((b) => b.deel?.toLowerCase() !== oud))
+  }
   const fiche = () => ({
     titel: a.titel,
     datum: `${dagNaam(a.datum)} ${datumNl(a.datum)}`,
@@ -339,15 +300,13 @@ export function TrainingDetail() {
     locatie: a.locatie,
     thema: huidig.thema,
     doel: huidig.doel,
-    focus: {
-      titel: periode && !periode.rust ? `Focus volgens jaarplan: ${periode.titel}` : 'Doelen van deze training',
-      onderdelen: getoond
-        .map((o) => {
-          const d = doelenVan(o)
-          return { onderdeel: o, tekst: focus.find((f) => f.onderdeel === o)?.tekst ?? '', leerdoelen: [...d.uitPlan, ...d.gekozen].map((l) => l.titel) }
-        })
-        .filter((x) => x.tekst || x.leerdoelen.length),
-    },
+    // De week uit het sportief jaarplan: dat ligt vast, de invulling van de training kiest de trainer
+    focus: week
+      ? {
+          titel: `Sportief jaarplan: week ${week.nr}${week.velden.teamfase ? ` (${week.velden.teamfase})` : ''}`,
+          onderdelen: WEEKVELD_CODES.filter((k) => k !== 'teamfase' && week.velden[k]).map((k) => ({ naam: WEEKVELDEN[k].naam, kleur: '#c8102e', tekst: week.velden[k] ?? '', leerdoelen: [] })),
+        }
+      : null,
     blokken: huidig.blokken.map((b) => ({ ...b, oefening: oefMap.get(b.oefeningId) })),
     evaluatie: huidig.evaluatie,
   })
@@ -394,6 +353,7 @@ export function TrainingDetail() {
         LeerdoelIds: JSON.stringify(huidig.leerdoelIds),
         Evaluatie: huidig.evaluatie.trim(),
         Opbouw: huidig.opbouw || opbouw,
+        Delen: JSON.stringify(huidig.delen ?? delen),
       }
       if (plan) await s.repo.wijzig('trainingsplannen', plan.id, velden)
       else await s.repo.maak('trainingsplannen', { ...velden, ActiviteitId: a!.id, Door: s.email })
@@ -403,9 +363,9 @@ export function TrainingDetail() {
     }
   }
   const magTekenen = magInvullen && bib.aanmaken
-  const tekenKnop = (onderdeel: Onderdeel | '', label = '✎ Oefening tekenen', klas = '', fase?: Fase) =>
+  const tekenKnop = (deel: string, label = '✎ Oefening tekenen', klas = '') =>
     magTekenen && (
-      <Knop type="button" variant="secundair" className={cn('niet-afdrukken', klas)} onClick={() => setTeken({ onderdeel, fase })} aria-label={`Oefening tekenen${fase ? ` voor ${FASEN[fase].naam}` : onderdeel ? ` voor ${ONDERDELEN[onderdeel].naam}` : ''}`}>
+      <Knop type="button" variant="secundair" className={cn('niet-afdrukken', klas)} onClick={() => setTeken({ deel: deel || undefined })} aria-label={`Oefening tekenen${deel ? ` voor ${deel}` : ''}`}>
         {label}
       </Knop>
     )
@@ -459,160 +419,84 @@ export function TrainingDetail() {
         </Kaart>
       )}
 
-      <Kaart className="mb-4">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold">
-            {periode && !periode.rust ? <>Focus volgens jaarplan: <span className="text-rood">{periode.titel}</span></> : 'Opbouw van de training'}
-          </h2>
+      <Kaart className="mb-4" aria-label="Opbouw van de training">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Opbouw van de training</h2>
           {jaarplan && leeftijdId ? (
             <Link to={`/opleiding/jaarplannen/${leeftijdId}`} className="niet-afdrukken text-xs text-gedempt hover:text-rood">Jaarplan bekijken</Link>
           ) : opl.zien ? (
             <span className="text-xs text-gedempt">Nog geen jaarplan voor deze leeftijd.</span>
           ) : null}
         </div>
-        {periode?.rust && <p className="mb-2 text-sm text-gedempt">Volgens het jaarplan is dit een rustperiode ({periode.titel}).</p>}
-        <div className="niet-afdrukken mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Opbouw van de training">
-          <span className="text-sm text-gedempt">Opbouw:</span>
-          {([['carrousel', 'Carrousel (opwarming, tussenvorm, afwerkvorm)'], ['onderdelen', 'Per onderdeel']] as const).map(([w, label]) => (
-            <button
-              key={w}
-              type="button"
-              aria-pressed={opbouw === w}
-              disabled={!magInvullen}
-              onClick={() => zetPlan({ opbouw: w })}
-              className={cn('rounded-full border px-3 py-1 text-xs font-medium', opbouw === w ? 'border-inkt bg-inkt text-white' : 'border-rand hover:border-inkt')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {kader && (kader.spelvorm || kader.training || kader.accent) && (
+        {periode && <p className="mb-2 text-sm text-gedempt">{periode.rust ? 'Rustperiode' : 'Periode'} in het jaarplan: {periode.titel}</p>}
+        {kader && (kader.spelvorm || kader.training || kader.accent || carrouselTekst(kader)) && (
           <p className="mb-3 text-sm" aria-label="Afsprakenkader van de leeftijd">
             <Link to="/opleiding/kader" className="font-semibold hover:text-rood">Afsprakenkader {code}</Link>
-            {[kader.spelvorm, kader.training, kader.accent && `Accent: ${kader.accent}`].filter(Boolean).map((x) => <span key={x} className="text-gedempt"> · {x}</span>)}
+            {[kader.spelvorm, kader.training, opbouw === 'carrousel' && carrouselTekst(kader) && `Carrousel: ${carrouselTekst(kader)}`, kader.accent && `Accent: ${kader.accent}`]
+              .filter(Boolean)
+              .map((x) => <span key={String(x)} className="text-gedempt"> · {x}</span>)}
           </p>
         )}
-        {carrousel && (
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
-            {FASE_CODES.map((f) => {
-              const blokken = huidig.blokken.map((b, i) => [b, i] as const).filter(([b]) => b.fase === f)
-              const voorstel = f === 'opwarming' ? [...keuze.filter((x) => x.categorie === 'opwarming' && passend(x)), ...keuze.filter((x) => !(x.categorie === 'opwarming' && passend(x)))] : keuze
-              const duur = blokken.reduce((s, [b]) => s + b.duur, 0)
-              return (
-                <section key={f} aria-label={FASEN[f].naam} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${FASEN[f].kleur}` }}>
-                  <h3 className="flex items-baseline justify-between text-sm font-bold" style={{ color: FASEN[f].kleur }}>
-                    {FASEN[f].naam}
-                    {duur > 0 && <span className="text-xs font-normal text-gedempt">{duur} min</span>}
-                  </h3>
-                  {f === 'tussenvorm' && carrouselTekst(kader) && <p className="mt-1 text-xs text-gedempt">Oefenvormen in carrousel: {carrouselTekst(kader)}.</p>}
-                  <ul className="mt-2 mb-auto space-y-1 text-sm">
-                    {blokken.map(([b, i]) => (
-                      <li key={i} className="flex items-start justify-between gap-1 rounded bg-zinc-500/5 px-2 py-1">
-                        <span><span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span></span>
-                        {magInvullen && (
-                          <button type="button" className="niet-afdrukken px-1 text-gedempt hover:text-rood" aria-label={`${b.titel || 'Blok'} uit ${FASEN[f].naam} halen`} onClick={() => zetPlan({ blokken: huidig.blokken.filter((_, k) => k !== i) })}>×</button>
-                        )}
-                      </li>
-                    ))}
-                    {!blokken.length && <li className="text-xs text-gedempt">Nog niets gekozen.</li>}
-                  </ul>
-                  {tekenKnop('', '✎ Oefening tekenen', 'mt-2 w-full px-2 py-1.5 text-xs', f)}
-                  {magInvullen && (
-                    <select
-                      aria-label={`Oefening toevoegen aan ${FASEN[f].naam}`}
-                      value=""
-                      onChange={(e) => {
-                        const x = oefMap.get(e.target.value)
-                        if (x) voegToe(x, undefined, f)
-                      }}
-                      className="veld niet-afdrukken mt-1 text-xs"
-                    >
-                      <option value="">+ Oefening toevoegen...</option>
-                      {voorstel.map((x) => (
-                        <option key={x.id} value={x.id}>{x.titel} ({x.categorie}, {x.duur} min){passend(x) ? '' : ' - andere leeftijd'}</option>
-                      ))}
-                    </select>
-                  )}
-                  {magInvullen && (
-                    <Knop type="button" variant="stil" className="niet-afdrukken mt-1 text-xs" onClick={() => zetPlan({ blokken: voegBlokToe(huidig.blokken, { oefeningId: '', titel: FASEN[f].naam, duur: 10, notitie: '', fase: f }) })}>
-                      + Vrij blok
-                    </Knop>
-                  )}
-                </section>
-              )
-            })}
-          </div>
-        )}
-        {carrousel && <h3 className="mb-2 text-sm font-semibold">Leerdoelen per onderdeel</h3>}
-        <div className={cn('grid gap-3 sm:grid-cols-2', getoond.length > 4 ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}>
-          {getoond.map((o) => {
-            const f = focus.find((x) => x.onderdeel === o)
-            const blokken = huidig.blokken.map((b, i) => [b, i] as const).filter(([b]) => b.onderdeel === o)
-            const voorstel = [
-              ...keuze.filter((x) => CATEGORIE_PER_ONDERDEEL[o].includes(x.categorie) && passend(x)),
-              ...keuze.filter((x) => !(CATEGORIE_PER_ONDERDEEL[o].includes(x.categorie) && passend(x))),
-            ]
+        {!delen.length && <p className="mb-3 text-sm text-gedempt">Nog geen onderdelen. {magInvullen ? 'Voeg hieronder de onderdelen van deze training toe, in de volgorde waarin ze aan bod komen.' : ''}</p>}
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {delen.map((deel, di) => {
+            const kleur = deelKleur(deel, di)
+            const blokken = huidig.blokken.map((b, i) => [b, i] as const).filter(([b]) => b.deel?.toLowerCase() === deel.toLowerCase())
+            const duur = blokken.reduce((s, [b]) => s + b.duur, 0)
+            const voorstel = deel.toLowerCase() === 'opwarming' ? [...keuze.filter((x) => x.categorie === 'opwarming' && passend(x)), ...keuze.filter((x) => !(x.categorie === 'opwarming' && passend(x)))] : keuze
             return (
-              <section key={o} aria-label={ONDERDELEN[o].naam} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${ONDERDELEN[o].kleur}` }}>
-                <h3 className="text-sm font-bold" style={{ color: ONDERDELEN[o].kleur }}>{ONDERDELEN[o].naam}</h3>
-                {f?.tekst && <p className="mt-1 text-sm whitespace-pre-line">{f.tekst}</p>}
-                {(() => {
-                  const d = doelenVan(o)
-                  const alle = [...d.uitPlan.map((l) => [l, false] as const), ...d.gekozen.map((l) => [l, true] as const)]
-                  if (!f && !alle.length) return <p className="mt-1 text-xs text-gedempt">{ONDERDELEN[o].uitleg}</p>
-                  return (
-                    alle.length > 0 && (
-                      <ul aria-label={`Leerdoelen ${ONDERDELEN[o].naam}`} className="mt-1 space-y-1 text-xs">
-                        {alle.map(([l, eigen]) => {
-                          const n = l.niveaus[code]
-                          return (
-                            <li key={l.id} className="flex items-start gap-1">
-                              {n ? <NiveauBadge n={n} klein /> : <span className="w-5 shrink-0" />}
-                              <span className="flex-1">
-                                {l.titel}
-                                {l.subthema && <span className="text-gedempt"> · {l.subthema}</span>}
-                              </span>
-                              {eigen && magInvullen && (
-                                <button
-                                  type="button"
-                                  className="niet-afdrukken px-1 text-gedempt hover:text-rood"
-                                  aria-label={`Leerdoel ${l.titel} weghalen`}
-                                  onClick={() => zetPlan({ leerdoelIds: huidig.leerdoelIds.filter((x) => x !== l.id) })}
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    )
-                  )
-                })()}
+              <section key={deel} aria-label={deel} className="flex flex-col rounded-md border border-rand p-3" style={{ borderTop: `4px solid ${kleur}` }}>
+                <div className="flex items-center justify-between gap-1">
+                  {hernoem?.i === di ? (
+                    <input
+                      autoFocus
+                      aria-label={`Nieuwe naam voor ${deel}`}
+                      className="veld py-1 text-sm"
+                      value={hernoem.naam}
+                      maxLength={40}
+                      onChange={(e) => setHernoem({ i: di, naam: e.target.value })}
+                      onBlur={() => deelHernoemen(di, hernoem.naam)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') deelHernoemen(di, hernoem.naam)
+                        if (e.key === 'Escape') setHernoem(null)
+                      }}
+                    />
+                  ) : (
+                    <h3 className="text-sm font-bold" style={{ color: kleur }}>
+                      <span className="mr-1 text-xs font-normal text-gedempt">{di + 1}.</span>{deel}
+                    </h3>
+                  )}
+                  <span className="flex items-center gap-0.5">
+                    {duur > 0 && <span className="mr-1 text-xs text-gedempt">{duur} min</span>}
+                    {magInvullen && (
+                      <span className="niet-afdrukken flex">
+                        <button type="button" className="px-1 text-xs text-gedempt hover:text-rood" aria-label={`${deel} hernoemen`} onClick={() => setHernoem({ i: di, naam: deel })}>✎</button>
+                        <button type="button" className="px-1 text-xs text-gedempt hover:text-rood disabled:opacity-30" aria-label={`${deel} naar voren`} disabled={di === 0} onClick={() => zetDelen(verplaats(delen, di, di - 1))}>←</button>
+                        <button type="button" className="px-1 text-xs text-gedempt hover:text-rood disabled:opacity-30" aria-label={`${deel} naar achteren`} disabled={di === delen.length - 1} onClick={() => zetDelen(verplaats(delen, di, di + 1))}>→</button>
+                        <button type="button" className="px-1 text-xs text-gedempt hover:text-rood" aria-label={`Onderdeel ${deel} verwijderen`} onClick={() => deelVerwijderen(di)}>×</button>
+                      </span>
+                    )}
+                  </span>
+                </div>
                 <ul className="mt-2 mb-auto space-y-1 text-sm">
-                  {!carrousel && blokken.map(([b, i]) => (
-                    <li key={i} className="rounded bg-zinc-500/5 px-2 py-1">
-                      <span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span>
+                  {blokken.map(([b, i]) => (
+                    <li key={i} className="flex items-start justify-between gap-1 rounded bg-zinc-500/5 px-2 py-1">
+                      <span><span className="text-xs text-gedempt">{i + 1}.</span> {b.titel || 'Blok'} <span className="text-xs text-gedempt">({b.duur} min)</span></span>
+                      {magInvullen && (
+                        <button type="button" className="niet-afdrukken px-1 text-gedempt hover:text-rood" aria-label={`${b.titel || 'Blok'} uit ${deel} halen`} onClick={() => zetPlan({ delen, blokken: huidig.blokken.filter((_, k) => k !== i) })}>×</button>
+                      )}
                     </li>
                   ))}
+                  {!blokken.length && <li className="text-xs text-gedempt">Nog niets gekozen.</li>}
                 </ul>
-                {magInvullen && leerdoelen.some((l) => l.onderdeel === o) && (
-                  <LeerdoelKiezer
-                    onderdeel={o}
-                    leerdoelen={leerdoelen}
-                    code={code}
-                    gekozen={new Set([...huidig.leerdoelIds, ...(f?.leerdoelen.map((l) => l.id) ?? [])])}
-                    kies={(id) => zetPlan({ leerdoelIds: [...huidig.leerdoelIds, id] })}
-                  />
-                )}
-                {!carrousel && tekenKnop(o, '✎ Oefening tekenen', 'mt-1 w-full px-2 py-1.5 text-xs')}
-                {magInvullen && !carrousel && (
+                {tekenKnop(deel, '✎ Oefening tekenen', 'mt-2 w-full px-2 py-1.5 text-xs')}
+                {magInvullen && (
                   <select
-                    aria-label={`Oefening toevoegen aan ${ONDERDELEN[o].naam}`}
+                    aria-label={`Oefening toevoegen aan ${deel}`}
                     value=""
                     onChange={(e) => {
                       const x = oefMap.get(e.target.value)
-                      if (x) voegToe(x, o)
+                      if (x) voegToe(x, deel)
                     }}
                     className="veld niet-afdrukken mt-1 text-xs"
                   >
@@ -622,10 +506,40 @@ export function TrainingDetail() {
                     ))}
                   </select>
                 )}
+                {magInvullen && (
+                  <Knop type="button" variant="stil" className="niet-afdrukken mt-1 text-xs" aria-label={`Vrij blok in ${deel}`} onClick={() => zetPlan({ delen, blokken: voegBlokToe(huidig.blokken, { oefeningId: '', titel: deel, duur: 10, notitie: '', deel }, delen) })}>
+                    + Vrij blok
+                  </Knop>
+                )}
               </section>
             )
           })}
         </div>
+        {magInvullen && (
+          <div className="niet-afdrukken mt-4 rounded-md border border-dashed border-rand p-3" role="group" aria-label="Onderdelen toevoegen">
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                deelToevoegen(nieuwDeel)
+              }}
+            >
+              <div className="min-w-56 flex-1">
+                <label className="label" htmlFor="nieuw-deel">Onderdeel toevoegen</label>
+                <input id="nieuw-deel" list="deel-voorstellen" className="veld" maxLength={40} placeholder="bv. Shooting, Wedstrijdvorm..." value={nieuwDeel} onChange={(e) => setNieuwDeel(e.target.value)} />
+                <datalist id="deel-voorstellen">{voorstellen.map((v) => <option key={v} value={v} />)}</datalist>
+              </div>
+              <Knop type="submit" variant="secundair" disabled={!nieuwDeel.trim()}>Toevoegen</Knop>
+            </form>
+            {voorstellen.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {voorstellen.slice(0, 12).map((v) => (
+                  <button key={v} type="button" className="rounded-full border border-rand px-2.5 py-0.5 text-xs hover:border-inkt" onClick={() => deelToevoegen(v)}>+ {v}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </Kaart>
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
@@ -639,7 +553,7 @@ export function TrainingDetail() {
           {huidig.blokken.length > 0 && (
             <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
               {huidig.blokken.map((b, i) => (
-                <span key={i} title={`${b.titel} (${b.duur} min)`} style={{ flex: Math.max(1, b.duur), background: kleurOnderdeel(b.onderdeel || onderdeelVoorCategorie(oefMap.get(b.oefeningId)?.categorie ?? '')) }} />
+                <span key={i} title={`${b.titel} (${b.duur} min)`} style={{ flex: Math.max(1, b.duur), background: b.deel ? kleurVan(b.deel) : b.onderdeel && isOnderdeel(b.onderdeel) ? ONDERDELEN[b.onderdeel].kleur : '#a8a29e' }} />
               ))}
               {beschikbaar > totaleDuur(huidig.blokken) && <span className="bg-papier" style={{ flex: beschikbaar - totaleDuur(huidig.blokken) }} />}
             </div>
@@ -687,30 +601,18 @@ export function TrainingDetail() {
                         <span className="text-xs text-gedempt">min</span>
                         <select
                           aria-label={`Blok ${i + 1} onderdeel`}
-                          value={b.onderdeel && isOnderdeel(b.onderdeel) ? b.onderdeel : ''}
-                          onChange={(e) => zetBlok(i, { onderdeel: e.target.value || undefined })}
+                          value={delen.find((d) => d.toLowerCase() === b.deel?.toLowerCase()) ?? ''}
+                          onChange={(e) => {
+                            const { deel: _oud, ...rest } = b
+                            void _oud
+                            const nieuw: Blok = e.target.value ? { ...rest, deel: e.target.value } : rest
+                            zetPlan({ delen, blokken: e.target.value ? voegBlokToe(huidig.blokken.filter((_, k) => k !== i), nieuw, delen) : huidig.blokken.map((x, k) => (k === i ? nieuw : x)) })
+                          }}
                           className="veld w-auto! py-1 text-xs"
                         >
                           <option value="">geen onderdeel</option>
-                          {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
+                          {delen.map((d) => <option key={d} value={d}>{d}</option>)}
                         </select>
-                        {(carrousel || b.fase) && (
-                          <select
-                            aria-label={`Blok ${i + 1} fase`}
-                            value={b.fase ?? ''}
-                            onChange={(e) => {
-                              const f = e.target.value
-                              const { fase: _oud, ...rest } = b
-                              void _oud
-                              const nieuw: Blok = isFase(f) ? { ...rest, fase: f } : rest
-                              zetPlan({ blokken: f ? voegBlokToe(huidig.blokken.filter((_, k) => k !== i), nieuw) : huidig.blokken.map((x, k) => (k === i ? nieuw : x)) })
-                            }}
-                            className="veld w-auto! py-1 text-xs"
-                          >
-                            <option value="">geen fase</option>
-                            {FASE_CODES.map((f) => <option key={f} value={f}>{FASEN[f].naam}</option>)}
-                          </select>
-                        )}
                         <span className="niet-afdrukken flex">
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omhoog" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i - 1) })}>↑</Knop>
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omlaag" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i + 1) })}>↓</Knop>
@@ -725,12 +627,12 @@ export function TrainingDetail() {
                         className="veld mt-2 text-xs"
                       />
                       {o && bib.wijzigen(o) && (
-                        <button type="button" onClick={() => setTeken({ onderdeel: '', blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
+                        <button type="button" onClick={() => setTeken({ blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
                           ✎ Tekening aanpassen
                         </button>
                       )}
                       {!o && magTekenen && (
-                        <button type="button" onClick={() => setTeken({ onderdeel: (b.onderdeel as Onderdeel) || '', blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
+                        <button type="button" onClick={() => setTeken({ deel: b.deel, blok: i })} className="niet-afdrukken mt-1 mr-3 inline-block text-xs text-rood hover:underline">
                           ✎ Tekenen
                         </button>
                       )}
@@ -899,8 +801,8 @@ export function TrainingDetail() {
         return (
           <TekenPaneel
             oefening={bestaand}
-            onderdeel={teken.onderdeel || ((blok?.onderdeel as Onderdeel | undefined) ?? '')}
-            categorie={teken.onderdeel ? (CATEGORIE_PER_ONDERDEEL[teken.onderdeel][0] as Categorie) : teken.fase === 'opwarming' ? 'opwarming' : undefined}
+            onderdeel={(blok?.onderdeel as Onderdeel | undefined) ?? ''}
+            categorie={(teken.deel ?? blok?.deel)?.toLowerCase() === 'opwarming' ? 'opwarming' : undefined}
             leeftijd={[...leeftijdCodes].join(',')}
             magGoedkeuren={bib.goedkeuren}
             sluit={() => setTeken(null)}
@@ -911,11 +813,10 @@ export function TrainingDetail() {
                 herlaad()
                 return 'Tekening opgeslagen.'
               }
-              const ond = teken.onderdeel || blok?.onderdeel || ''
-              const fase = teken.fase ?? blok?.fase
-              const nieuwBlok: Blok = { oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: blok?.notitie ?? '', ...(ond ? { onderdeel: ond } : {}), ...(fase ? { fase } : {}) }
-              const blokken = teken.blok !== undefined ? huidig.blokken.map((b, k) => (k === teken.blok ? nieuwBlok : b)) : voegBlokToe(huidig.blokken, nieuwBlok)
-              await bewaarPlan({ ...huidig, blokken })
+              const deel = teken.deel ?? blok?.deel
+              const nieuwBlok: Blok = { ...(blok ?? {}), oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: blok?.notitie ?? '', ...(deel ? { deel } : {}) }
+              const blokken = teken.blok !== undefined ? huidig.blokken.map((b, k) => (k === teken.blok ? nieuwBlok : b)) : voegBlokToe(huidig.blokken, nieuwBlok, delen)
+              await bewaarPlan({ ...huidig, delen, blokken })
               return `Oefening "${oefening.titel}" getekend en toegevoegd aan de training.`
               })
               return ''
