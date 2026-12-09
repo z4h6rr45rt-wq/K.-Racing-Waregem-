@@ -59,4 +59,14 @@ describe('controleer', () => {
     expect(f[6]).toBe('')
     expect(f[7]).toContain('dubbele rij')
   })
+  it('geboortedatum is optioneel', () => {
+    const rijen = controleer(
+      [r({ geboortedatum: '' }), { voornaam: 'Zonder', achternaam: 'Datum' }, { voornaam: 'Zonder', achternaam: 'Datum' }, { voornaam: 'Oud', achternaam: 'Lid' }],
+      [...bestaand, { voornaam: 'Oud', achternaam: 'Lid', geboortedatum: '', email: '' }],
+      teams,
+      '2026-12-01',
+    )
+    expect(rijen.map((x) => x.fouten.join(','))).toEqual(['', '', 'dubbele rij in het bestand', 'speler met dezelfde naam bestaat al (zonder geboortedatum)'])
+    expect(rijen[0].geboortedatum).toBe('')
+  })
 })

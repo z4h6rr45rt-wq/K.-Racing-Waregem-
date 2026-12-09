@@ -1100,7 +1100,7 @@ function Opvolging({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; herla
       const p = await s.repo.maak('personen', { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam, Geboortedatum: sp.geboortedatum, Email: '', Telefoon: '', Gearchiveerd: false })
       await s.repo.wijzig('scoutspelers', sp.id, { PersoonId: p.id, Tijdlijn: JSON.stringify(metGebeurtenis(sp.tijdlijn, { datum: dag, soort: 'fase', tekst: 'Aangesloten in Spelersbeheer.', door: s.email })) })
       herlaad()
-      return 'Speler aangemaakt in Spelersbeheer. Vul daar de geboortedatum aan en zet de speler in een team.'
+      return 'Speler aangemaakt in Spelersbeheer. Zet de speler daar in een team.'
     })
   }
 

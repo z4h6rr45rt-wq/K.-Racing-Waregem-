@@ -100,7 +100,7 @@ try {
   await page.getByRole('button', { name: 'Nieuwe speler' }).click()
   await page.getByLabel('Voornaam').fill('Nieuwe')
   await page.getByLabel('Achternaam').fill('Speler (fictief)')
-  await page.getByLabel('Geboortedatum').fill('2014-09-09')
+  // geboortedatum leeg laten: optioneel
   await page.locator('#n-team').selectOption({ label: 'U12 A' })
   await page.getByLabel(/Rugnummer/).fill('1')
   await page.getByRole('button', { name: 'Toevoegen' }).click()

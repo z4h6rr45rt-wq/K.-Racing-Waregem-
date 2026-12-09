@@ -152,7 +152,9 @@ export function Spelers() {
       const v = (k: string) => String(form.get(k) ?? '').trim()
       const geboorte = leesDatum(v('geboortedatum'))
       if (!v('voornaam') || !v('achternaam')) throw new Error('Voornaam en achternaam zijn verplicht.')
-      if (geboorte === null || geboorte === 'ongeldig' || geboorte > vandaag()) throw new Error('Geef een geldige geboortedatum.')
+      // Geboortedatum is optioneel (zo weinig mogelijk persoonsgegevens); ingevuld moet ze wel kloppen
+      if (geboorte === 'ongeldig' || (geboorte && geboorte > vandaag())) throw new Error('Geef een geldige geboortedatum, of laat ze leeg.')
+      const datum = geboorte || ''
       const teamId = v('team')
       if (!aanmaakTeams.some((t) => t.id === teamId)) throw new Error('Kies een team waarvoor u spelers mag toevoegen.')
       const bestaat = data!.personen.find(
@@ -160,9 +162,10 @@ export function Spelers() {
           !p.gearchiveerd &&
           p.voornaam.toLowerCase() === v('voornaam').toLowerCase() &&
           p.achternaam.toLowerCase() === v('achternaam').toLowerCase() &&
-          p.geboortedatum === geboorte,
+          (p.geboortedatum === datum || !p.geboortedatum || !datum),
       )
-      if (bestaat) throw new Error(`${volledigeNaam(bestaat)} (${datumNl(geboorte)}) bestaat al.`)
+      if (bestaat && (bestaat.geboortedatum === datum || !window.confirm(`Er staat al een speler ${volledigeNaam(bestaat)} in Spelersbeheer. Toch een nieuwe speler met dezelfde naam aanmaken?`)))
+        throw new Error(`${volledigeNaam(bestaat)}${datum ? ` (${datumNl(datum)})` : ''} bestaat al.`)
       const rug = v('rugnummer')
       if (rug && alle.some((r) => r.teamId === teamId && r.rugnummer === Number(rug)))
         throw new Error(`Rugnummer ${rug} is al in gebruik in dit team.`)
@@ -170,7 +173,7 @@ export function Spelers() {
         Title: `${v('voornaam')} ${v('achternaam')}`,
         Voornaam: v('voornaam'),
         Achternaam: v('achternaam'),
-        Geboortedatum: geboorte,
+        Geboortedatum: datum,
         Telefoon: v('telefoon'),
         Gearchiveerd: false,
       })
@@ -241,8 +244,8 @@ export function Spelers() {
               <input id="n-achternaam" name="achternaam" required className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="n-geboortedatum">Geboortedatum</label>
-              <input id="n-geboortedatum" name="geboortedatum" type="date" required max={vandaag()} className="veld" />
+              <label className="label" htmlFor="n-geboortedatum">Geboortedatum (optioneel)</label>
+              <input id="n-geboortedatum" name="geboortedatum" type="date" max={vandaag()} className="veld" />
             </div>
             <div>
               <label className="label" htmlFor="n-team">Team</label>
@@ -486,8 +489,8 @@ export function SpelerDetail() {
               <input id="achternaam" name="achternaam" defaultValue={persoon.achternaam} required disabled={!magWijzigen} className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="geboortedatum">Geboortedatum</label>
-              <input id="geboortedatum" name="geboortedatum" type="date" defaultValue={persoon.geboortedatum} disabled={!magWijzigen} className="veld" />
+              <label className="label" htmlFor="geboortedatum">Geboortedatum (optioneel)</label>
+              <input id="geboortedatum" name="geboortedatum" type="date" max={vandaag()} defaultValue={persoon.geboortedatum} disabled={!magWijzigen} className="veld" />
             </div>
             <div>
               <label className="label" htmlFor="telefoon">Telefoon</label>

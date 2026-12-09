@@ -7,7 +7,7 @@ import { Badge, Kaart, Knop, Laden, Melding, Vereist, tijdNl, useActie, useLaden
 import { useAdminRechten } from './Layout'
 
 const MAX_RIJEN = 300
-const SJABLOON = 'voornaam;achternaam;geboortedatum;email;telefoon;team\nJan;Voorbeeld;2014-03-15;;;U12 A\n'
+const SJABLOON = 'voornaam;achternaam;geboortedatum;email;telefoon;team\nJan;Voorbeeld;;;;U12 A\n'
 
 function statusKleur(st: string) {
   return st === 'toegepast' ? 'groen' : st === 'voorbeeld' ? 'geel' : st === 'onvolledig' ? 'rood' : 'grijs'
@@ -50,7 +50,7 @@ export function Import() {
         <Kaart>
           <h2 className="mb-2 font-semibold">Spelers importeren</h2>
           <p className="mb-4 text-sm text-gedempt">
-            CSV-bestand (scheiding ; of ,) met kolommen voornaam, achternaam, geboortedatum, email, telefoon, team. U krijgt eerst
+            CSV-bestand (scheiding ; of ,) met kolommen voornaam, achternaam, geboortedatum, email, telefoon, team (enkel voornaam en achternaam zijn verplicht; laat de geboortedatum liever leeg zolang de privacyafspraken niet rond zijn). U krijgt eerst
             een voorbeeld met controle; pas daarna wordt er iets aangemaakt. Enkel fictieve gegevens tot de DPIA rond is.
           </p>
           <label className="label" htmlFor="csv">CSV-bestand</label>

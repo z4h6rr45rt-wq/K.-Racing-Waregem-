@@ -40,6 +40,10 @@ In de proefomgeving staan de gegevens in de browser (localStorage) van de comput
 
 **Back-up (proefomgeving):** in *Administration Center → Back-up* downloadt de beheerder alle gegevens als één bestand (`racone-backup-JJJJ-MM-DD-UUMM.json`) en zet hij een back-up terug. Het Administration Center herinnert eraan als er nog geen back-up is of de laatste ouder is dan een week. Ook op het aanmeldscherm van de proefomgeving kan je een back-up terugzetten, bv. na het wissen van de browsergegevens of op een andere computer. Een bestand wordt eerst gecontroleerd (juiste app en omgeving, niet beschadigd, met personen); bij een fout verandert er niets. Bewaar de back-up veilig: ze bevat alles wat in de app staat.
 
+## Spelersbeheer: zo weinig mogelijk persoonsgegevens
+
+De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier en bij de import uit CSV zijn enkel voornaam en achternaam verplicht (plus het team bij een nieuwe speler). Zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn, laat u de geboortedatum best leeg. Een ingevulde geboortedatum moet wel kloppen. Staat er al een speler met dezelfde naam, dan vraagt de app eerst of het echt om een andere speler gaat; bij de import wordt die rij als dubbel gemeld.
+
 ## Planning en kalender
 
 - **Wie plant:** enkel coördinatoren (sportief en jeugd), TVJO, clubadministratie en Super Administrator voegen trainingen, wedstrijden en activiteiten toe, wijzigen ze of verwijderen ze. Trainers en de andere rollen bekijken enkel de planning van hun eigen team(s) en de clubbrede activiteiten. Dit staat in de rechtenmatrix (module *Planning en kalender*) en is daar aanpasbaar.

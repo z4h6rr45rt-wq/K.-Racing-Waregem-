@@ -414,7 +414,7 @@ export function RekruteringDossier() {
       await s.repo.wijzig('rekrutering', origineel!.id, { PersoonId: p.id })
       if (origineel!.scoutSpelerId && s.heeftErgens('scouting', 'W')) await s.repo.wijzig('scoutspelers', origineel!.scoutSpelerId, { Status: 'prioriteit', Notitie: 'Aangesloten via rekrutering.' }).catch(() => undefined)
       herlaad()
-      return 'Speler aangemaakt in Spelersbeheer. Vul daar de geboortedatum aan en zet hem in een team.'
+      return 'Speler aangemaakt in Spelersbeheer. Zet hem daar in een team.'
     })
   }
 

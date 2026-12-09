@@ -52,7 +52,8 @@ export function controleer(
 
     const d = leesDatum(r.geboortedatum ?? '')
     let geboortedatum = ''
-    if (d === null) fouten.push('geboortedatum ontbreekt')
+    // geboortedatum is optioneel; ingevuld moet ze kloppen
+    if (d === null) geboortedatum = ''
     else if (d === 'ongeldig') fouten.push('geboortedatum ongeldig (gebruik JJJJ-MM-DD of DD/MM/JJJJ)')
     else if (d > vandaag || d < '1900-01-01') fouten.push('geboortedatum onmogelijk')
     else geboortedatum = d
@@ -63,9 +64,9 @@ export function controleer(
     const teamId = team ? teamOpNaam.get(team.toLowerCase()) ?? null : null
     if (team && !teamId) fouten.push(`team "${team}" bestaat niet in het actieve seizoen`)
 
-    if (geboortedatum) {
+    if (voornaam && achternaam && (geboortedatum || d === null)) {
       const k = sleutel(voornaam, achternaam, geboortedatum)
-      if (gekend.has(k)) fouten.push('speler bestaat al (zelfde naam en geboortedatum)')
+      if (gekend.has(k)) fouten.push(geboortedatum ? 'speler bestaat al (zelfde naam en geboortedatum)' : 'speler met dezelfde naam bestaat al (zonder geboortedatum)')
       else if (inBestand.has(k)) fouten.push('dubbele rij in het bestand')
       inBestand.add(k)
     }
