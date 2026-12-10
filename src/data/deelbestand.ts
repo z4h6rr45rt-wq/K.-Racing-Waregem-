@@ -102,6 +102,20 @@ export async function vergeetGreep(sleutel: string) {
 export async function magLezen(greep: Bestandsgreep) {
   return (await greep.queryPermission?.({ mode: 'read' }).catch(() => 'denied' as const)) === 'granted'
 }
+/** Mag de app het onthouden bestand zonder te vragen lezen én schrijven (automatisch synchroniseren)? */
+export async function magSchrijven(greep: Bestandsgreep) {
+  return (await greep.queryPermission?.({ mode: 'readwrite' }).catch(() => 'denied' as const)) === 'granted'
+}
+
+/** Wat automatisch synchroniseren nu moet doen */
+export type AutoActie = 'niets' | 'ophalen' | 'opslaan' | 'conflict' | 'nieuwer'
+export function autoActie(o: { teBewaren: boolean; nieuwer: boolean; ophalenMag: boolean }): AutoActie {
+  if (o.nieuwer && o.teBewaren) return 'conflict'
+  if (o.nieuwer) return o.ophalenMag ? 'ophalen' : 'nieuwer'
+  if (o.teBewaren) return 'opslaan'
+  return 'niets'
+}
+
 /** Toestemming vragen (moet na een klik) */
 export async function vraagToegang(greep: Bestandsgreep, mode: 'read' | 'readwrite') {
   if (!greep.requestPermission) return true

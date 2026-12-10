@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestandNieuwer, gemaaktVan, leesGesynct, nietOpgeslagen, zetGesynct } from './deelbestand'
+import { autoActie, bestandNieuwer, gemaaktVan, leesGesynct, nietOpgeslagen, zetGesynct } from './deelbestand'
 import { DemoStore, gewijzigdSleutel } from './store'
 
 function geheugen(): Storage {
@@ -47,5 +47,12 @@ describe('gedeeld bestand', () => {
     expect(nietOpgeslagen(opslag.getItem(gewijzigdSleutel('proef')), leesGesynct('proef', opslag))).toBe(false)
     new DemoStore(() => ({}), opslag, 'proef') // opnieuw openen
     expect(opslag.getItem(gewijzigdSleutel('proef'))).toBe(na)
+  })
+  it('automatisch: ophalen bij openen, opslaan na een wijziging, nooit over andermans werk heen', () => {
+    expect(autoActie({ teBewaren: false, nieuwer: false, ophalenMag: true })).toBe('niets')
+    expect(autoActie({ teBewaren: true, nieuwer: false, ophalenMag: false })).toBe('opslaan')
+    expect(autoActie({ teBewaren: false, nieuwer: true, ophalenMag: true })).toBe('ophalen')
+    expect(autoActie({ teBewaren: false, nieuwer: true, ophalenMag: false })).toBe('nieuwer')
+    expect(autoActie({ teBewaren: true, nieuwer: true, ophalenMag: true })).toBe('conflict')
   })
 })

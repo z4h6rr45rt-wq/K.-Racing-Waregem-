@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   DEEL_NAAM,
   bestandNieuwer,
+  autoActie,
   bewaarGreep,
   gemaaktVan,
   haalGreep,
   laatsteWijziging,
   leesGesynct,
   magLezen,
+  magSchrijven,
   nietOpgeslagen,
   vergeetGreep,
   vraagToegang,
@@ -19,6 +21,11 @@ import { DemoStore } from './data/store'
 type Kiezer = (o: object) => Promise<Bestandsgreep | Bestandsgreep[]>
 const venster = window as unknown as { showSaveFilePicker?: Kiezer; showOpenFilePicker?: Kiezer }
 const TYPES = [{ description: 'Gegevens RAC ONE', accept: { 'application/json': ['.json'] } }]
+async function schrijf(g: Bestandsgreep, tekst: string) {
+  const w = await g.createWritable()
+  await w.write(new Blob([tekst], { type: 'application/json' }))
+  await w.close()
+}
 const tijd = (iso: string) => new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
 
 /**
@@ -32,28 +39,82 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
   const [nieuwer, setNieuwer] = useState<string | null>(null)
   const [melding, setMelding] = useState<string | null>(null)
   const [bezig, setBezig] = useState(false)
+  // Automatisch: een onthouden bestand waarvoor de browser toestemming gaf (computer, Chrome of Edge)
+  const [auto, setAuto] = useState<'aan' | 'toestemming' | 'uit'>('uit')
+  const [conflict, setConflict] = useState(false)
 
-  const kijk = useCallback(async () => {
-    const gesynct = leesGesynct(sleutel)
-    setTeBewaren(nietOpgeslagen(laatsteWijziging(sleutel), gesynct))
-    const g = await haalGreep(sleutel)
-    setGreep(g)
-    if (g && (await magLezen(g))) {
-      const gemaakt = gemaaktVan(await (await g.getFile()).text().catch(() => ''))
-      setNieuwer(bestandNieuwer(gemaakt, gesynct) ? gemaakt : null)
-    }
-  }, [sleutel])
+  const kijk = useCallback(
+    async (ophalenMag = false) => {
+      const gesynct = leesGesynct(sleutel)
+      const teBewarenNu = nietOpgeslagen(laatsteWijziging(sleutel), gesynct)
+      setTeBewaren(teBewarenNu)
+      const g = await haalGreep(sleutel)
+      setGreep(g)
+      if (!g) return setAuto('uit')
+      if (!(await magSchrijven(g))) {
+        setAuto('toestemming')
+        if (await magLezen(g)) {
+          const gemaakt = gemaaktVan(await (await g.getFile()).text().catch(() => ''))
+          setNieuwer(bestandNieuwer(gemaakt, gesynct) ? gemaakt : null)
+        }
+        return
+      }
+      setAuto('aan')
+      const tekstBestand = await (await g.getFile()).text().catch(() => '')
+      const gemaakt = gemaaktVan(tekstBestand)
+      const nieuwerNu = bestandNieuwer(gemaakt, gesynct)
+      setNieuwer(nieuwerNu ? gemaakt : null)
+      const actie = autoActie({ teBewaren: teBewarenNu, nieuwer: nieuwerNu, ophalenMag })
+      setConflict(actie === 'conflict')
+      if (actie === 'ophalen') {
+        // Enkel bij het openen of terugkeren naar de app: niet midden in het werk herladen
+        if (DemoStore.terugzetten(tekstBestand, sleutel) === null) {
+          zetGesynct(sleutel, gemaakt!)
+          location.reload()
+        }
+      } else if (actie === 'opslaan') {
+        const tekst = DemoStore.backupUitOpslag(sleutel)
+        if (!tekst) return
+        await schrijf(g, tekst)
+        zetGesynct(sleutel, gemaaktVan(tekst)!)
+        setTeBewaren(false)
+      }
+    },
+    [sleutel],
+  )
 
   useEffect(() => {
-    const eerst = window.setTimeout(() => void kijk(), 0)
-    const t = window.setInterval(() => void kijk(), 5000)
-    document.addEventListener('visibilitychange', kijk)
+    let bezigMet = false
+    const eenKeer = (ophalenMag: boolean) => async () => {
+      if (bezigMet || document.visibilityState !== 'visible') return
+      bezigMet = true
+      try {
+        await kijk(ophalenMag)
+      } catch {
+        // bestand tijdelijk niet bereikbaar (bv. OneDrive synchroniseert): volgende keer opnieuw
+      } finally {
+        bezigMet = false
+      }
+    }
+    const bijOpenen = eenKeer(true)
+    const tussendoor = eenKeer(false)
+    const eerst = window.setTimeout(() => void bijOpenen(), 0)
+    const t = window.setInterval(() => void tussendoor(), 5000)
+    document.addEventListener('visibilitychange', bijOpenen)
     return () => {
       window.clearTimeout(eerst)
       window.clearInterval(t)
-      document.removeEventListener('visibilitychange', kijk)
+      document.removeEventListener('visibilitychange', bijOpenen)
     }
   }, [kijk])
+
+  async function aanzetten() {
+    if (!greep) return
+    if (await vraagToegang(greep, 'readwrite')) {
+      setMelding(null)
+      await kijk(true)
+    } else setMelding('Zonder toestemming kan de app niet automatisch synchroniseren.')
+  }
 
   async function opslaan() {
     setMelding(null)
@@ -77,10 +138,9 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
       }
       const bestand = new File([tekst], DEEL_NAAM, { type: 'application/json' })
       if (g) {
-        const w = await g.createWritable()
-        await w.write(bestand)
-        await w.close()
-        setMelding(`Opgeslagen in ${g.name}.`)
+        await schrijf(g, tekst)
+        setConflict(false)
+        setMelding(`Opgeslagen in ${g.name}. Vanaf nu synchroniseert de app automatisch.`)
       } else if (navigator.canShare?.({ files: [bestand] })) {
         // iPhone en iPad: kies "Bewaar in Bestanden" en dan de map in OneDrive of SharePoint
         await navigator.share({ files: [bestand] })
@@ -135,7 +195,8 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
     }
   }
 
-  const aandacht = teBewaren || Boolean(nieuwer)
+  const aandacht = auto === 'aan' ? conflict : auto === 'toestemming' || teBewaren || Boolean(nieuwer)
+  const knopTekst = conflict ? 'Conflict' : auto === 'toestemming' ? 'Synchroniseren' : nieuwer ? 'Nieuwere gegevens' : 'Niet opgeslagen'
   return (
     <div className="niet-afdrukken fixed bottom-20 right-3 z-40 flex flex-col items-end gap-2 md:bottom-4" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
       {open && (
@@ -145,8 +206,24 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
             Zo zijn de gegevens op elk toestel gelijk: sla ze op in het bestand <code>{DEEL_NAAM}</code> in de gedeelde map (bv. in SharePoint) en haal ze op een ander toestel
             op. Wie het laatst opslaat, overschrijft de rest: haal dus eerst op voor je begint.
           </p>
-          {nieuwer && <p className="mb-2 rounded-lg bg-[#FFF4CC] p-2 text-xs">In de gedeelde map staan nieuwere gegevens (opgeslagen {tijd(nieuwer)}).</p>}
-          {teBewaren && <p className="mb-2 rounded-lg bg-[#FDE2E2] p-2 text-xs">Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.</p>}
+          {auto === 'aan' && !conflict && (
+            <p className="mb-2 rounded-lg bg-[#E3F4E8] p-2 text-xs">Automatisch: de app haalt nieuwere gegevens op bij het openen en slaat je wijzigingen meteen op in {greep?.name}.</p>
+          )}
+          {auto === 'toestemming' && (
+            <div className="mb-2 rounded-lg bg-[#FFF4CC] p-2 text-xs">
+              <p className="mb-2">De browser vraagt opnieuw toestemming om {greep?.name} te gebruiken. Kies daarna best <em>Toestaan bij elk bezoek</em>.</p>
+              <button type="button" onClick={() => void aanzetten()} className="rounded-lg bg-inkt px-3 py-1.5 font-semibold text-white">
+                Automatisch synchroniseren
+              </button>
+            </div>
+          )}
+          {conflict && (
+            <p className="mb-2 rounded-lg bg-[#FDE2E2] p-2 text-xs">
+              Iemand anders sloeg nieuwere gegevens op terwijl je hier wijzigingen had. Kies zelf: <strong>Ophalen</strong> (jouw wijzigingen gaan verloren) of <strong>Opslaan</strong> (hun wijzigingen gaan verloren).
+            </p>
+          )}
+          {auto !== 'aan' && nieuwer && <p className="mb-2 rounded-lg bg-[#FFF4CC] p-2 text-xs">In de gedeelde map staan nieuwere gegevens (opgeslagen {tijd(nieuwer)}).</p>}
+          {auto !== 'aan' && teBewaren && <p className="mb-2 rounded-lg bg-[#FDE2E2] p-2 text-xs">Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.</p>}
           <p className="mb-3 text-xs text-gedempt">
             {(() => {
               const g = leesGesynct(sleutel)
@@ -199,7 +276,7 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
         className={`flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold shadow-lg ${aandacht ? 'bg-[#FFD100] px-3 text-inkt' : 'w-9 border border-rand bg-kaart text-inkt opacity-80'}`}
       >
         <span aria-hidden>⇅</span>
-        {aandacht && (nieuwer ? 'Nieuwere gegevens' : 'Niet opgeslagen')}
+        {aandacht && knopTekst}
       </button>
     </div>
   )

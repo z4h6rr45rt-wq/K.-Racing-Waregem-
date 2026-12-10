@@ -141,6 +141,40 @@ try {
     'gedeelde map: ander toestel haalt dezelfde gegevens op',
   )
   await toestel2.close()
+
+  // Automatisch synchroniseren (computer): bestand gekozen via de bestandskiezer, hier nagebootst met de privé-opslag van de browser
+  await page.addInitScript(() => {
+    const greep = async () => (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json', { create: true })
+    window.showSaveFilePicker = greep
+    window.showOpenFilePicker = async () => [await greep()]
+  })
+  const leesBestand = () => page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json')).getFile()).text())
+  await page.reload()
+  await page.getByRole('button', { name: /^Gedeelde map/ }).click()
+  await page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()
+  await page.getByText(/Vanaf nu synchroniseert de app automatisch/).waitFor()
+  check(JSON.parse(await leesBestand()).app === 'racone', 'automatisch: bestand gekozen en opgeslagen')
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('racone-leeg-v1'))
+    d.teams = [...(d.teams ?? []), { id: '9901', Title: 'Fictief U7 automatisch' }]
+    localStorage.setItem('racone-leeg-v1', JSON.stringify(d))
+    localStorage.setItem('racone-leeg-v1|gewijzigd', new Date().toISOString())
+  })
+  await page.waitForFunction(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json')).getFile()).text().then((t) => t.includes('Fictief U7 automatisch')), null, { timeout: 15000, polling: 500 })
+  check(true, 'automatisch: wijziging zonder klikken opgeslagen in het bestand')
+  // wachten tot alles opgeslagen is (de knop is weer rustig)
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('racone-deel-gesynct|racone-leeg-v1') || '{}').op >= localStorage.getItem('racone-leeg-v1|gewijzigd'), null, { timeout: 15000 })
+  await page.evaluate(async () => {
+    const b = JSON.parse(await (await (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json')).getFile().then((f) => f.text()))
+    b.gemaakt = new Date(Date.now() + 60_000).toISOString()
+    b.data.teams.push({ id: '9902', Title: 'Fictief U8 ander toestel' })
+    const w = await (await (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json')).createWritable()
+    await w.write(JSON.stringify(b))
+    await w.close()
+  })
+  await page.reload()
+  await page.waitForFunction(() => (localStorage.getItem('racone-leeg-v1') || '').includes('Fictief U8 ander toestel'), null, { timeout: 15000 })
+  check(true, 'automatisch: nieuwere gegevens van een ander toestel opgehaald bij het openen')
 } catch (e) {
   fouten++
   console.log('  FOUT', e.message)
