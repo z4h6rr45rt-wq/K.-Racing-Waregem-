@@ -83,6 +83,19 @@ try {
   check(/^racone-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(dl.suggestedFilename()) && (await page.getByText(/Laatste back-up: \d/).count()) === 1, 'back-up gedownload')
   await page.goto(URL + '#/admin')
   check(!(await page.getByText('Je hebt nog geen back-up gemaakt.').count()), 'herinnering verdwijnt na de back-up')
+
+  // Automatische back-up (elke dag om 22u00): een verouderde laatste back-up geeft meteen een nieuwe in de browser
+  await page.evaluate(() => localStorage.setItem('racone-auto-backup-laatste|racone-leeg-v1', '2000-01-01T00:00:00.000Z'))
+  await page.reload()
+  await page.waitForFunction(() => (localStorage.getItem('racone-auto-backup-laatste|racone-leeg-v1') || '') > '2001')
+  await page.getByRole('link', { name: 'Back-up', exact: true }).first().click()
+  await page.getByRole('list', { name: 'Automatische back-ups' }).waitFor()
+  check(
+    (await page.getByRole('list', { name: 'Automatische back-ups' }).getByRole('listitem').count()) === 1 &&
+      (await page.getByText(/Laatste automatische back-up: \d/).count()) === 1,
+    'automatische back-up gemaakt en zichtbaar',
+  )
+  await page.goto(URL + '#/admin')
   const voor = await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))
 
   // Opnieuw aanmelden: de beheerder staat in de lijst; alles wissen begint opnieuw

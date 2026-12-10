@@ -265,7 +265,7 @@ function zonderLeeg(v: Record<string, unknown>): Record<string, unknown> {
 
 // ------------------------------------------------------------------- Demo
 
-const DEMO_SLEUTEL = 'racone-demo-v25'
+export const DEMO_SLEUTEL = 'racone-demo-v25'
 /** Lege proefomgeving: eigen sleutel, zodat oude voorbeeldgegevens niet terugkomen */
 export const LEEG_SLEUTEL = 'racone-leeg-v1'
 
@@ -343,6 +343,16 @@ export class DemoStore implements Store {
     if ('fout' in r) return r.fout
     opslag?.setItem(sleutel, JSON.stringify(r.data))
     return null
+  }
+
+  /** Back-up rechtstreeks uit de opslag van de browser (zonder geopende app); null als er nog niets staat */
+  static backupUitOpslag(sleutel: string, opslag: Storage | null = globalThis.localStorage ?? null, nu = new Date()): string | null {
+    const tekst = opslag?.getItem(sleutel)
+    if (!tekst) return null
+    const data = JSON.parse(tekst) as DemoData
+    if (!Array.isArray(data.personen) || !data.personen.length) return null
+    const b: Backup = { app: 'racone', versie: 1, sleutel, gemaakt: nu.toISOString(), data }
+    return JSON.stringify(b)
   }
 
   static wissen(sleutel = DEMO_SLEUTEL) {

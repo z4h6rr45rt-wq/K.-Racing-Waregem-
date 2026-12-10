@@ -1,9 +1,10 @@
 import { StrictMode, useMemo, useState, type ReactNode } from 'react'
+import { AutoBackupDienst } from './AutoBackupDienst'
 import { NieuweVersie } from './NieuweVersie'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { config, locaties, microsoftIngesteld } from './config'
-import { DemoStore, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
+import { DEMO_SLEUTEL, DemoStore, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
 import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
 import { SessieProvider } from './sessie'
 import { App } from './App'
@@ -228,7 +229,12 @@ const root = createRoot(document.getElementById('root')!)
 {
   const plek = document.createElement('div')
   document.body.append(plek)
-  createRoot(plek).render(<NieuweVersie />)
+  createRoot(plek).render(
+    <>
+      <NieuweVersie />
+      {config.demo && <AutoBackupDienst sleutel={config.voorbeelden ? DEMO_SLEUTEL : LEEG_SLEUTEL} />}
+    </>,
+  )
 }
 if (config.demo) root.render(<StrictMode>{config.voorbeelden ? <Demo /> : <LegeDemo />}</StrictMode>)
 else if (!microsoftIngesteld()) root.render(<NietIngesteld />)
