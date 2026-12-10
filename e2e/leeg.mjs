@@ -119,7 +119,7 @@ try {
   await page.addInitScript(zonderKiezer)
   await page.reload()
   await page.getByRole('button', { name: 'Gedeelde map (actie nodig)' }).click()
-  check((await page.getByText('Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.').count()) === 1, 'gedeelde map: niet-opgeslagen wijzigingen gemeld')
+  check((await page.getByText(/Dit toestel wisselde nog niets uit/).count()) === 1 && (await page.getByRole('button', { name: 'Gedeelde map (actie nodig)' }).innerText()).includes('Nog niet gedeeld'), 'gedeelde map: nieuw toestel krijgt de raad eerst op te halen')
   const [deel] = await Promise.all([page.waitForEvent('download'), page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()])
   const deelPad = join(mkdtempSync(join(tmpdir(), 'racone-')), deel.suggestedFilename())
   await deel.saveAs(deelPad)

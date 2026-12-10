@@ -121,6 +121,14 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
     const tekst = DemoStore.backupUitOpslag(sleutel)
     if (!tekst) return setMelding('Er staan nog geen gegevens in de app om op te slaan.')
     const gemaakt = gemaaktVan(tekst)!
+    // Nieuw toestel: niet per ongeluk de gegevens van de anderen overschrijven met een (bijna) lege omgeving
+    if (
+      !leesGesynct(sleutel) &&
+      !window.confirm(
+        `Dit toestel haalde nog nooit gegevens op uit de gedeelde map. Staat daar al ${DEEL_NAAM} van een ander toestel, dan overschrijf je die met wat hier staat. Kies dan Annuleren en eerst Ophalen.\n\nToch opslaan (bv. omdat dit het eerste toestel is)?`,
+      )
+    )
+      return
     setBezig(true)
     try {
       let g = greep
@@ -196,7 +204,8 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
   }
 
   const aandacht = auto === 'aan' ? conflict : auto === 'toestemming' || teBewaren || Boolean(nieuwer)
-  const knopTekst = conflict ? 'Conflict' : auto === 'toestemming' ? 'Synchroniseren' : nieuwer ? 'Nieuwere gegevens' : 'Niet opgeslagen'
+  const nooit = !leesGesynct(sleutel)
+  const knopTekst = conflict ? 'Conflict' : auto === 'toestemming' ? 'Synchroniseren' : nieuwer ? 'Nieuwere gegevens' : nooit ? 'Nog niet gedeeld' : 'Niet opgeslagen'
   return (
     <div className="niet-afdrukken fixed bottom-20 right-3 z-40 flex flex-col items-end gap-2 md:bottom-4" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
       {open && (
@@ -223,7 +232,12 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
             </p>
           )}
           {auto !== 'aan' && nieuwer && <p className="mb-2 rounded-lg bg-[#FFF4CC] p-2 text-xs">In de gedeelde map staan nieuwere gegevens (opgeslagen {tijd(nieuwer)}).</p>}
-          {auto !== 'aan' && teBewaren && <p className="mb-2 rounded-lg bg-[#FDE2E2] p-2 text-xs">Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.</p>}
+          {nooit && (
+            <p className="mb-2 rounded-lg bg-[#FFF4CC] p-2 text-xs">
+              Dit toestel wisselde nog niets uit. Staan je gegevens al in de gedeelde map (van een ander toestel)? Kies dan eerst <strong>Ophalen</strong>. Is dit het eerste toestel, kies dan <strong>Opslaan</strong>.
+            </p>
+          )}
+          {!nooit && auto !== 'aan' && teBewaren && <p className="mb-2 rounded-lg bg-[#FDE2E2] p-2 text-xs">Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.</p>}
           <p className="mb-3 text-xs text-gedempt">
             {(() => {
               const g = leesGesynct(sleutel)
