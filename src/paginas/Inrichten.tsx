@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { Store } from '../data/store'
+import { LEEG_SLEUTEL, leesBackup, type Store } from '../data/store'
 import { Repo } from '../data/repo'
 import { LIJSTEN } from '../data/schema'
 import { ROLLEN } from '../data/startgegevens'
@@ -36,11 +36,17 @@ export function Inrichten({ store, email, klaar, afmelden }: { store: Store; ema
     setBezig(true)
     setFout(null)
     try {
-      await new Repo(store, email).inrichten(
-        { voornaam: String(form.get('voornaam')), achternaam: String(form.get('achternaam')), email },
-        (t) => setStappen((s) => [...s, t]),
-        { alleModulesAan: proef },
-      )
+      const beheerder = { voornaam: String(form.get('voornaam')), achternaam: String(form.get('achternaam')), email }
+      const melding = (t: string) => setStappen((s) => [...s, t])
+      const bestand = form.get('backup')
+      if (bestand instanceof File && bestand.size > 0) {
+        const r = leesBackup(await bestand.text(), LEEG_SLEUTEL)
+        if ('fout' in r) {
+          setFout(r.fout)
+          return
+        }
+        await new Repo(store, email).overzetten(r.data, beheerder, melding)
+      } else await new Repo(store, email).inrichten(beheerder, melding, { alleModulesAan: proef })
       klaar()
     } catch (e) {
       setFout(foutTekst(e))
@@ -84,6 +90,17 @@ export function Inrichten({ store, email, klaar, afmelden }: { store: Store; ema
             <input id="achternaam" name="achternaam" required className="veld" />
           </div>
         </div>
+        {!proef && (
+          <div className="rounded-lg border border-rand p-3">
+            <label className="label" htmlFor="backup">Gegevens uit de proefomgeving overzetten (optioneel)</label>
+            <input id="backup" name="backup" type="file" accept=".json,application/json" className="text-sm" />
+            <p className="mt-1 text-xs text-gedempt">
+              Kies een back-up van de proefomgeving (<em>Administration Center → Back-up → downloaden</em>). Alles uit dat bestand komt in SharePoint en is
+              daarna op elk toestel hetzelfde. Staat u in de back-up met dezelfde voor- en achternaam, dan krijgt die persoon uw e-mailadres. Geef de andere
+              stafleden daarna in <em>Gebruikers</em> hun e-mailadres van de club, anders kunnen ze niet aanmelden.
+            </p>
+          </div>
+        )}
         <Knop type="submit" disabled={bezig} className="w-full">{bezig ? 'Bezig...' : 'Inrichten'}</Knop>
       </form>
       {stappen.length > 0 && (

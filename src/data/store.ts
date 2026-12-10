@@ -13,6 +13,8 @@ export interface Store {
   ontbrekend(): Promise<LijstSleutel[]>
   /** Lijst aanmaken met kolommen */
   inrichten(lijst: LijstSleutel): Promise<void>
+  /** Items met hun id overnemen (gegevens uit de proefomgeving), enkel in een lege lijst; true als ze overgenomen zijn */
+  vulLeeg(lijst: LijstSleutel, items: Item[]): Promise<boolean>
 }
 
 export class GeenToegangFout extends Error {
@@ -239,6 +241,10 @@ export class GraphStore implements Store {
     }
   }
 
+  async vulLeeg(lijst: LijstSleutel, items: Item[]): Promise<boolean> {
+    return this.bewerk(lijst, (d) => vulBestand(d, items))
+  }
+
   async inrichten(lijst: LijstSleutel): Promise<void> {
     const l = this.locatie(lijst)
     await this.zorgVoorMap(l)
@@ -249,6 +255,14 @@ export class GraphStore implements Store {
       body: JSON.stringify(leeg),
     })
   }
+}
+
+/** Lege lijst vullen met items uit de proefomgeving (ids blijven, zodat verwijzingen kloppen); nooit over bestaande items heen */
+function vulBestand(d: Bestand, items: Item[]): boolean {
+  if (d.items.length || !items.length) return false
+  d.items = structuredClone(items)
+  d.volgende = Math.max(d.volgende, ...items.map((i) => (Number(i.id) || 0) + 1))
+  return true
 }
 
 function leesBestand(tekst: string): Bestand {
@@ -394,6 +408,13 @@ export class DemoStore implements Store {
   async inrichten(lijst: LijstSleutel) {
     this.data[lijst] ??= []
     this.bewaar()
+  }
+  async vulLeeg(lijst: LijstSleutel, items: Item[]) {
+    if ((this.data[lijst] ?? []).length || !items.length) return false
+    this.data[lijst] = structuredClone(items)
+    this.teller = Math.max(this.teller, ...items.map((i) => (Number(i.id) || 0) + 1))
+    this.bewaar()
+    return true
   }
 }
 

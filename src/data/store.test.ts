@@ -175,6 +175,20 @@ describe('GraphStore (bestanden in een SharePoint-map)', () => {
   })
 })
 
+describe('GraphStore.vulLeeg (gegevens uit de proefomgeving)', () => {
+  it('vult een lege lijst met dezelfde ids en overschrijft nooit bestaande items', async () => {
+    const b = bibliotheek({ 'Gegevens/RO_Teams.json': { volgende: 1, items: [] } })
+    const { store } = nepGraph(b.route)
+    expect(await store.vulLeeg('teams', [{ id: '7', Title: 'U12 A' }, { id: '3', Title: 'U9 B' }])).toBe(true)
+    const bestand = JSON.parse(b.inhoud.get('Gegevens/RO_Teams.json')!)
+    expect(bestand.items.map((i: { id: string }) => i.id)).toEqual(['7', '3'])
+    expect(bestand.volgende).toBe(8)
+    expect(await store.vulLeeg('teams', [{ id: '1', Title: 'Ander' }])).toBe(false)
+    expect((await store.alle('teams')).map((i) => i.Title)).toEqual(['U12 A', 'U9 B'])
+    expect((await store.maak('teams', { Title: 'Nieuw' })).id).toBe('8')
+  })
+})
+
 describe('DemoStore', () => {
   it('bewaart in de opslag en geeft unieke ids', async () => {
     const geheugen = new Map<string, string>()

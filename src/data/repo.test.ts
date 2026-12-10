@@ -24,6 +24,31 @@ describe('Repo', () => {
     expect((await store.alle('gebruikerRollen')).length).toBe(1)
   })
 
+  it('overzetten: gegevens uit de proefomgeving komen met hun id in een lege opslag; de beheerder krijgt het e-mailadres', async () => {
+    const proef = leeg()
+    await new Repo(proef, 'beheerder@racone.test').inrichten({ voornaam: 'Eerste', achternaam: 'Beheerder', email: 'beheerder@racone.test' }, () => {}, { alleModulesAan: true })
+    await proef.maak('teams', { Title: 'U12 A' })
+    await proef.maak('personen', { Title: 'Fictief Trainer', Voornaam: 'Fictief', Achternaam: 'Trainer' })
+    const data = Object.fromEntries((Object.keys(LIJSTEN) as LijstSleutel[]).map((l) => [l, proef.nu(l)]))
+    const doel = leeg()
+    await new Repo(doel, 'eerste@club.be').overzetten(data, { voornaam: 'eerste', achternaam: 'beheerder', email: 'eerste@club.be' }, () => {})
+    expect(await doel.ontbrekend()).toEqual([])
+    expect(await doel.alle('teams')).toEqual(proef.nu('teams'))
+    expect(await doel.alle('rollen')).toEqual(proef.nu('rollen'))
+    expect((await doel.alle('modules')).every((m) => m.Actief)).toBe(true)
+    const personen = (await doel.alle('personen')).map(map.persoon)
+    expect(personen).toHaveLength(2)
+    const ik = personen.find((p) => p.email === 'eerste@club.be')!
+    expect(ik.voornaam).toBe('Eerste')
+    const superRol = (await doel.alle('rollen')).map(map.rol).find((r) => r.isSuper)!
+    expect((await doel.alle('gebruikerRollen')).map(map.gebruikerRol).filter((t) => t.persoonId === ik.id && t.rolId === superRol.id)).toHaveLength(1)
+    // nog eens overzetten verandert niets aan wat er al staat
+    await doel.wijzig('teams', proef.nu('teams')[0].id, { Title: 'U12 A (gewijzigd)' })
+    await new Repo(doel, 'eerste@club.be').overzetten(data, { voornaam: 'Eerste', achternaam: 'Beheerder', email: 'eerste@club.be' }, () => {})
+    expect((await doel.alle('teams'))[0].Title).toBe('U12 A (gewijzigd)')
+    expect((await doel.alle('personen')).length).toBe(2)
+  })
+
   it('lege proefomgeving: alle modules aan, verder geen gegevens', async () => {
     const store = leeg()
     await new Repo(store, 'b@club.be').inrichten({ voornaam: 'B', achternaam: 'Beheer', email: 'b@club.be' }, () => {}, { alleModulesAan: true })

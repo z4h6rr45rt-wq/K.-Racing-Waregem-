@@ -905,4 +905,36 @@ export class Repo {
     await this.log('INGERICHT', 'modules', '', `${ontbrekend.length} bestanden aangemaakt`)
     melding('Klaar.')
   }
+
+  /**
+   * Eerste inrichting met de gegevens uit de proefomgeving (een back-upbestand): elke lijst die hier nog
+   * leeg is, krijgt de items met hun id. Bestaande gegevens worden nooit overschreven. Wie inricht en in de
+   * back-up met dezelfde voor- en achternaam staat, krijgt het e-mailadres van de aanmelding.
+   */
+  async overzetten(data: Record<string, Item[]>, beheerder: { voornaam: string; achternaam: string; email: string }, melding: (t: string) => void) {
+    for (const l of await this.store.ontbrekend()) {
+      melding(`Bestand ${l} aanmaken...`)
+      await this.store.inrichten(l)
+    }
+    let aantal = 0
+    for (const l of Object.keys(LIJSTEN) as LijstSleutel[]) {
+      const items = data[l]
+      if (!Array.isArray(items) || !items.length || l === 'audit' || l === 'auditMedisch' || l === 'auditSportief' || l === 'auditFinancieel') continue
+      melding(`${LIJSTEN[l].naam}: ${items.length} overzetten...`)
+      if (await this.store.vulLeeg(l, items)) aantal++
+      else melding(`${LIJSTEN[l].naam} bevat al gegevens: niet overschreven.`)
+    }
+    const klein = (s: unknown) => String(s ?? '').trim().toLowerCase()
+    const personen = await this.store.alle('personen')
+    if (!personen.some((p) => klein(p.Email) === klein(beheerder.email))) {
+      // In de proefomgeving had u een verzonnen adres (bv. beheerder@racone.test): dezelfde naam (één persoon) krijgt het adres van de aanmelding
+      const zelfde = personen.filter((p) => !p.Gearchiveerd && klein(p.Voornaam) === klein(beheerder.voornaam) && klein(p.Achternaam) === klein(beheerder.achternaam))
+      if (zelfde.length === 1) {
+        melding(`${String(zelfde[0].Title)} krijgt het e-mailadres ${beheerder.email}...`)
+        await this.store.wijzig('personen', zelfde[0].id, { Email: beheerder.email })
+      }
+    }
+    await this.inrichten(beheerder, melding)
+    await this.log('OVERGEZET', 'modules', '', `${aantal} lijsten uit de proefomgeving overgezet`)
+  }
 }
