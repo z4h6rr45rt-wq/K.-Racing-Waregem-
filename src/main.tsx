@@ -1,4 +1,5 @@
 import { StrictMode, useMemo, useState, type ReactNode } from 'react'
+import { NieuweVersie } from './NieuweVersie'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { config, locaties, microsoftIngesteld } from './config'
@@ -223,6 +224,12 @@ async function startMicrosoftApp(root: ReturnType<typeof createRoot>) {
 }
 
 const root = createRoot(document.getElementById('root')!)
+// Melding bij een nieuwe versie (los van de app, zodat ze op elk scherm verschijnt)
+{
+  const plek = document.createElement('div')
+  document.body.append(plek)
+  createRoot(plek).render(<NieuweVersie />)
+}
 if (config.demo) root.render(<StrictMode>{config.voorbeelden ? <Demo /> : <LegeDemo />}</StrictMode>)
 else if (!microsoftIngesteld()) root.render(<NietIngesteld />)
 else void startMicrosoftApp(root)
