@@ -285,6 +285,9 @@ export const LEEG_SLEUTEL = 'racone-leeg-v1'
 
 type DemoData = Record<string, Item[]>
 
+/** Sleutel met het moment van de laatste wijziging in de opslag van deze browser (voor de gedeelde map) */
+export const gewijzigdSleutel = (sleutel: string) => `${sleutel}|gewijzigd`
+
 /** Datum en uur van de laatste download van een back-up (in deze browser) */
 export const LAATSTE_BACKUP = 'racone-laatste-backup'
 
@@ -329,11 +332,12 @@ export class DemoStore implements Store {
     this.data = bewaard ? (JSON.parse(bewaard) as DemoData) : startgegevens()
     this.teller =
       Math.max(0, ...Object.values(this.data).flatMap((l) => l.map((i) => Number(i.id) || 0))) + 1
-    this.bewaar()
+    this.bewaar(false)
   }
 
-  private bewaar() {
+  private bewaar(gewijzigd = true) {
     this.opslag?.setItem(this.sleutel, JSON.stringify(this.data))
+    if (gewijzigd) this.opslag?.setItem(gewijzigdSleutel(this.sleutel), new Date().toISOString())
   }
 
   get opslagSleutel() {
@@ -356,6 +360,7 @@ export class DemoStore implements Store {
     const r = leesBackup(tekst, sleutel)
     if ('fout' in r) return r.fout
     opslag?.setItem(sleutel, JSON.stringify(r.data))
+    opslag?.setItem(gewijzigdSleutel(sleutel), new Date().toISOString())
     return null
   }
 

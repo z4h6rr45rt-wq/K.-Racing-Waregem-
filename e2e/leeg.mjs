@@ -110,6 +110,37 @@ try {
   await page.getByLabel('Back-up terugzetten (.json)').setInputFiles(backupPad)
   await page.getByRole('button', { name: /Eerste Beheerder/ }).waitFor()
   check((await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))) === voor, 'back-up teruggezet: exact dezelfde gegevens')
+
+  // Gedeelde map: opslaan op dit toestel, ophalen op een ander toestel (zonder bestandskiezer van de computer: download en bestand kiezen)
+  const zonderKiezer = () => {
+    delete window.showSaveFilePicker
+    delete window.showOpenFilePicker
+  }
+  await page.addInitScript(zonderKiezer)
+  await page.reload()
+  await page.getByRole('button', { name: 'Gedeelde map (actie nodig)' }).click()
+  check((await page.getByText('Er zijn wijzigingen op dit toestel die nog niet in de gedeelde map staan.').count()) === 1, 'gedeelde map: niet-opgeslagen wijzigingen gemeld')
+  const [deel] = await Promise.all([page.waitForEvent('download'), page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()])
+  const deelPad = join(mkdtempSync(join(tmpdir(), 'racone-')), deel.suggestedFilename())
+  await deel.saveAs(deelPad)
+  await page.getByRole('button', { name: 'Gedeelde map', exact: true }).waitFor()
+  check(deel.suggestedFilename() === 'racone-gegevens.json', 'gedeelde map: bestand opgeslagen, melding weg')
+  const toestel2 = await browser.newContext()
+  await toestel2.addInitScript(zonderKiezer)
+  const page2 = await toestel2.newPage()
+  page2.on('pageerror', (e) => consoleFouten.push(e.message))
+  await page2.goto(URL)
+  await page2.getByRole('button', { name: 'Starten als beheerder' }).waitFor()
+  await page2.getByRole('button', { name: 'Gedeelde map', exact: true }).click()
+  const [kiezer] = await Promise.all([page2.waitForEvent('filechooser'), page2.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Ophalen' }).click()])
+  await kiezer.setFiles(deelPad)
+  await page2.getByRole('button', { name: /Eerste Beheerder/ }).waitFor()
+  check(
+    (await page2.evaluate(() => localStorage.getItem('racone-leeg-v1'))) === (await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))) &&
+      (await page2.getByRole('button', { name: 'Gedeelde map', exact: true }).count()) === 1,
+    'gedeelde map: ander toestel haalt dezelfde gegevens op',
+  )
+  await toestel2.close()
 } catch (e) {
   fouten++
   console.log('  FOUT', e.message)

@@ -1,5 +1,6 @@
 import { StrictMode, useMemo, useState, type ReactNode } from 'react'
 import { AutoBackupDienst } from './AutoBackupDienst'
+import { GedeeldeMap } from './GedeeldeMap'
 import { NieuweVersie } from './NieuweVersie'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -233,6 +234,7 @@ const root = createRoot(document.getElementById('root')!)
     <>
       <NieuweVersie />
       {config.demo && <AutoBackupDienst sleutel={config.voorbeelden ? DEMO_SLEUTEL : LEEG_SLEUTEL} />}
+      {config.demo && <GedeeldeMap sleutel={config.voorbeelden ? DEMO_SLEUTEL : LEEG_SLEUTEL} />}
     </>,
   )
 }
