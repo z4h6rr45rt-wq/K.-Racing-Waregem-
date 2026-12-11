@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LIJSTEN } from './schema'
-import { FICHE_TEKSTKOLOMMEN, LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, leesFiche, parcoursSeizoenen, verborgenVelden } from './spelersfiche'
+import { LEGE_FICHE, type ExterneSpeler } from './scouting'
+import { FICHE_TEKSTKOLOMMEN, LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, ficheUitScouting, leesFiche, parcoursSeizoenen, verborgenVelden } from './spelersfiche'
 
 describe('spelersfiche', () => {
   it('leest een oud item zonder fichekolommen als lege fiche', () => {
@@ -32,7 +33,7 @@ describe('spelersfiche', () => {
   it('verborgen velden bewaren adres, school, tweede contact, lengte, gewicht en parcours bij opslaan', () => {
     const seizoenen = ['2025-2026', '2024-2025']
     const f = {
-      ...LEGE_SPELERSFICHE, adres: 'Teststraat 1', postcode: '9999', contactNaam: 'Testmama', contactRelatie: 'moeder', contact2Naam: 'Testpapa', contact2Telefoon: '0470 00 00 00',
+      ...LEGE_SPELERSFICHE, adres: 'Teststraat 1', postcode: '9999', toestemming: '2026-01-01', contactNaam: 'Testmama', contactRelatie: 'moeder', contact2Naam: 'Testpapa', contact2Telefoon: '0470 00 00 00',
       schoolNaam: 'Testschool', onderwijsvorm: 'ASO', leerjaar: '1e', lengte: 152, gewicht: 41,
       parcours: [{ seizoen: '2025-2026', club: 'FC Fictief', competitie: 'Gewestelijk', categorie: 'U12', trainer: 'T', coordinator: 'C' }],
     }
@@ -40,6 +41,13 @@ describe('spelersfiche', () => {
     const zichtbaar: Record<string, string> = { contactNaam: 'Testmama' }
     const waarden = { ...Object.fromEntries(verborgenVelden(f, seizoenen)), ...zichtbaar }
     expect(ficheUitFormulier((k) => waarden[k] ?? '', seizoenen)).toEqual(f)
+  })
+
+  it('bij aansluiting gaan de contactgegevens mee, ook zonder toestemmingsdatum', () => {
+    const sp = { ...LEGE_FICHE, naam: 'Test Speler', contactNaam: 'Testmama', contactTelefoon: '0470 00 00 00', contactEmail: 'mama@voorbeeld.test', adres: 'Teststraat 1' } as unknown as ExterneSpeler
+    const f = ficheUitScouting(sp)
+    expect([f.contactNaam, f.contactTelefoon, f.contactEmail]).toEqual(['Testmama', '0470 00 00 00', 'mama@voorbeeld.test'])
+    expect(f.adres).toBe('') // adres enkel met een vroegere toestemmingsdatum
   })
 
   it('lege fiche is geldig, foute waarden niet', () => {

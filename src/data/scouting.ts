@@ -1,7 +1,7 @@
 // Scouting en rekrutering (module 11): zuivere functies, getest in scouting.test.ts.
 // Eén spelerfiche per externe speler: van gespot, bellen en testtrainingen tot aanbod, akkoord en aansluiten.
 // Een scout ziet enkel zijn eigen fiches; TVJO, hoofdscout en coördinatoren (recht G) zien alles.
-// Contactgegevens enkel met de datum van de toestemming; geen foto's of gezondheidsinfo.
+// Contactgegevens van mama of papa (zonder datumveld voor de toestemming); geen foto's of gezondheidsinfo.
 // Vertrekkende eigen spelers volgt de club op in het onderdeel Vertrek (lijst RO_Rekrutering).
 
 export const RUBRIEKEN = ['techniek', 'inzicht', 'fysiek', 'mentaal'] as const

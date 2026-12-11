@@ -123,7 +123,7 @@ try {
   await page.getByText('Volledige spelersfiche (optioneel)').click()
   await page.locator('#n-woonplaats').fill('Fictiefdorp')
   await page.locator('#n-positie').selectOption('spits')
-  check(!(await page.locator('#n-lengte').count()) && !(await page.locator('#n-adres').count()) && !(await page.getByRole('group', { name: /Seizoen 20/ }).count()) && !(await page.locator('#n-schoolNaam').count()), 'spelersfiche: geen lengte, adres, parcours of school meer')
+  check(!(await page.locator('#n-lengte').count()) && !(await page.locator('#n-adres').count()) && !(await page.getByRole('group', { name: /Seizoen 20/ }).count()) && !(await page.locator('#n-schoolNaam').count()) && !(await page.locator('#n-toestemming').count()), 'spelersfiche: geen lengte, adres, parcours, school of toestemmingsdatum meer')
   await page.getByLabel(/Naam en voornaam mama of papa/).fill('Testmama Fiche (fictief)')
   await page.getByLabel(/GSM mama of papa/).fill('0470 00 00 98')
   await page.getByRole('button', { name: 'Toevoegen' }).click()
@@ -970,8 +970,7 @@ try {
   await page.getByLabel('Contact huidige club').fill('Jeugdcoördinator FC Fictief, 0470 00 00 11 (test)')
   check(!(await page.getByRole('group', { name: 'Fysiek profiel' }).count()) && !(await page.getByLabel(/Resultaat VMA/).count()), 'geen fysiek profiel meer in de fiche')
   check(!(await page.getByLabel(/Blessure/).count()), 'geen blessures in de spelerfiche')
-  check(!(await page.getByLabel('GSM mama of papa').count()), 'contactvelden pas na de toestemming')
-  await page.getByLabel(/Toestemming om contactgegevens/).fill(overDagen(0))
+  check((await page.getByLabel('GSM mama of papa').count()) === 1 && !(await page.getByLabel(/Toestemming/).count()), 'contactgegevens meteen zichtbaar, zonder datum van toestemming')
   check(!(await page.getByLabel('Huidige school').count()) && !(await page.getByLabel(/Adres/).count()) && !(await page.getByLabel('Relatie').count()), 'contactgegevens: geen adres, school of relatie meer')
   await page.getByLabel('Naam en voornaam mama of papa').fill('Testmama Tibo (test)')
   await page.getByLabel('GSM mama of papa').fill('0470 00 00 99')
@@ -983,7 +982,7 @@ try {
   await page.getByText('Spelerfiche aangemaakt.').waitFor()
   check((await page.getByLabel(/toelichting bij Andere/).inputValue().catch(() => '')) === 'Gezien op een fictief zomerkamp (test)', 'hoe terechtgekomen: toelichting bij Andere bewaard')
   await page.getByRole('heading', { name: 'Tibo Testkeeper' }).waitFor()
-  check((await page.getByLabel('GSM mama of papa').inputValue()) === '0470 00 00 99' && (await page.getByLabel('E-mailadres mama of papa').inputValue()) === 'mama.tibo@voorbeeld.test', 'spelerfiche in één keer ingevuld, contactgegevens mama of papa met toestemming')
+  check((await page.getByLabel('GSM mama of papa').inputValue()) === '0470 00 00 99' && (await page.getByLabel('E-mailadres mama of papa').inputValue()) === 'mama.tibo@voorbeeld.test', 'spelerfiche in één keer ingevuld, contactgegevens mama of papa')
   check(
     (await page.getByRole('textbox', { name: 'Huidige club', exact: true }).inputValue()) === 'FC Fictief' &&
       (await page.getByLabel('Contact huidige club').inputValue()) === 'Jeugdcoördinator FC Fictief, 0470 00 00 11 (test)',

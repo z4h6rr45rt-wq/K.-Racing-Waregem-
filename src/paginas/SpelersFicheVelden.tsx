@@ -52,13 +52,9 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
           {tekst('contactNaam', 'Naam en voornaam mama of papa')}
           {tekst('contactTelefoon', 'GSM mama of papa', { type: 'tel', inputMode: 'tel' })}
           {tekst('contactEmail', 'E-mailadres mama of papa', { type: 'email', inputMode: 'email' })}
-          <div>
-            <label className="label" htmlFor={id('toestemming')}>Toestemming gegevens bewaren (datum) {opt}</label>
-            <input id={id('toestemming')} name="toestemming" type="date" defaultValue={f.toestemming} disabled={uit} className="veld" />
-          </div>
         </div>
       </fieldset>
-      {/* Niet meer getoond (adres, school, tweede contact, lengte, gewicht, parcours), wel bewaard bij opslaan */}
+      {/* Niet meer getoond (adres, school, tweede contact, toestemmingsdatum, lengte, gewicht, parcours), wel bewaard bij opslaan */}
       {verborgenVelden(f, seizoenen).map(([naam, waarde]) => <input key={naam} type="hidden" name={naam} defaultValue={waarde} disabled={uit} />)}
       <div>
         <label className="label" htmlFor={id('notitie')}>Notitie {opt}</label>

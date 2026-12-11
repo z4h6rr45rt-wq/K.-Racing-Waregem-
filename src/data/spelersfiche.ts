@@ -85,16 +85,18 @@ export function ficheNaarVelden(f: SpelersFiche): Record<string, string | number
 
 /** Bij aansluiting vanuit scouting: wat al op de scoutingfiche staat, gaat mee */
 export function ficheUitScouting(sp: ExterneSpeler): SpelersFiche {
+  // De contactgegevens van mama of papa gaan altijd mee (er is geen datumveld meer voor de toestemming).
+  // Adres en school konden vroeger enkel met een toestemmingsdatum ingevuld worden: die blijven aan die datum gekoppeld.
   const contact = /^\d{4}-\d{2}-\d{2}$/.test(sp.toestemming)
   return {
     ...LEGE_SPELERSFICHE,
     geslacht: sp.geslacht, nationaliteit: sp.nationaliteit, woonplaats: sp.woonplaats,
     positie: sp.positie, positie2: sp.positie2, positie3: sp.positie3, voet: sp.voet,
     lengte: sp.lengte, gewicht: sp.gewicht, parcours: sp.parcours,
+    contactNaam: sp.contactNaam, contactRelatie: sp.contactRelatie, contactTelefoon: sp.contactTelefoon, contactEmail: sp.contactEmail,
     ...(contact
       ? {
           toestemming: sp.toestemming, adres: sp.adres, postcode: sp.postcode,
-          contactNaam: sp.contactNaam, contactRelatie: sp.contactRelatie, contactTelefoon: sp.contactTelefoon, contactEmail: sp.contactEmail,
           schoolNaam: sp.schoolNaam, schoolGemeente: sp.schoolGemeente, onderwijsvorm: sp.onderwijsvorm, leerjaar: sp.leerjaar, richting: sp.richting,
         }
       : {}),
@@ -120,7 +122,7 @@ export const PARCOURS_VELDEN = ['club', 'competitie', 'categorie', 'trainer', 'c
 
 /** Velden die niet meer in het formulier staan, maar wel bewaard blijven */
 export const VERBORGEN_TEKSTVELDEN = [
-  'adres', 'postcode', 'contactRelatie', 'contact2Naam', 'contact2Relatie', 'contact2Telefoon', 'contact2Email',
+  'adres', 'postcode', 'contactRelatie', 'toestemming', 'contact2Naam', 'contact2Relatie', 'contact2Telefoon', 'contact2Email',
   'schoolNaam', 'schoolGemeente', 'onderwijsvorm', 'leerjaar', 'richting',
 ] as const satisfies readonly TekstVeld[]
 

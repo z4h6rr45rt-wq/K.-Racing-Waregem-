@@ -24,9 +24,7 @@ import {
   SPELER_STATUSSEN,
   actiesNodig,
   categorie,
-  contactToegelaten,
   faseWissel,
-  heeftContact,
   isCoordinator,
   magOpdrachtZien,
   magSpelerWijzigen,
@@ -735,7 +733,6 @@ function nieuweFiche(s: Sessie): FicheWaarden {
 /** Controle voor het bewaren; geeft de foutmelding of null */
 function ficheFout(f: FicheWaarden): string | null {
   if (!f.naam.trim()) return 'Geef de naam van de speler.'
-  if (heeftContact(f) && !contactToegelaten(f)) return 'Contactgegevens, adres en school bewaren mag enkel met toestemming. Vul eerst de datum van de toestemming in.'
   if (f.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.contactEmail)) return 'Het e-mailadres van het contact klopt niet.'
   if (f.geboortedatum && f.geboortejaar && Number(f.geboortedatum.slice(0, 4)) !== f.geboortejaar) return 'Geboortedatum en geboortejaar komen niet overeen.'
   return null
@@ -838,16 +835,9 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
       <fieldset aria-label="Contactgegevens">
         <legend className="mb-2 font-semibold">Contactgegevens</legend>
         <div className={sectie}>
-          <div><label className="label" htmlFor="f-toestemming">Toestemming om contactgegevens te bewaren (datum)</label><input id="f-toestemming" type="date" className="veld" disabled={uit} value={f.toestemming} onChange={(e) => zet({ toestemming: e.target.value })} /></div>
-          {contactToegelaten(f) ? (
-            <>
-              {tekst('f-contact', 'Naam en voornaam mama of papa', 'contactNaam')}
-              {tekst('f-telefoon', 'GSM mama of papa', 'contactTelefoon', { inputMode: 'tel' })}
-              {tekst('f-email', 'E-mailadres mama of papa', 'contactEmail', { inputMode: 'email', type: 'email' })}
-            </>
-          ) : (
-            <p className="text-sm text-gedempt sm:col-span-2">Vraag bij het eerste contact of we de contactgegevens van mama of papa mogen bewaren om de speler op te volgen. Vul dan de datum in; zonder toestemming blijven de velden dicht.</p>
-          )}
+          {tekst('f-contact', 'Naam en voornaam mama of papa', 'contactNaam')}
+          {tekst('f-telefoon', 'GSM mama of papa', 'contactTelefoon', { inputMode: 'tel' })}
+          {tekst('f-email', 'E-mailadres mama of papa', 'contactEmail', { inputMode: 'email', type: 'email' })}
         </div>
       </fieldset>
       <div><label className="label" htmlFor="f-notitie">Notitie</label><textarea id="f-notitie" rows={2} className="veld" disabled={uit} value={f.notitie} onChange={(e) => zet({ notitie: e.target.value })} /></div>
