@@ -13,7 +13,6 @@ import {
   GEBEURTENIS_SOORTEN,
   LEGE_FICHE,
   LEEG_PARCOURS,
-  leesGetal,
   leesParcours,
   seizoenNaam,
   LIJN,
@@ -769,9 +768,6 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
   const tekst = (id: string, label: string, k: keyof FicheWaarden, extra: Record<string, unknown> = {}) => (
     <div><label className="label" htmlFor={id}>{label}</label><input id={id} className="veld" disabled={uit} value={String(f[k] ?? '')} onChange={(e) => zet({ [k]: e.target.value } as Partial<FicheWaarden>)} {...extra} /></div>
   )
-  const getal = (id: string, label: string, k: 'wedstrijdenElite' | 'wedstrijdenInterprov' | 'selectiesNationaal' | 'selectiesProvinciaal' | 'lengte' | 'gewicht' | 'vma', extra: Record<string, unknown> = {}) => (
-    <div><label className="label" htmlFor={id}>{label}</label><input id={id} type="number" min={0} className="veld" disabled={uit} value={f[k] ?? ''} onChange={(e) => zet({ [k]: leesGetal(e.target.value) })} {...extra} /></div>
-  )
   const keuzeLijst = (id: string, label: string, k: 'positie' | 'positie2' | 'positie3') => (
     <div><label className="label" htmlFor={id}>{label}</label>
       <select id={id} className="veld" disabled={uit} value={f[k]} onChange={(e) => zet({ [k]: e.target.value })}>
@@ -841,15 +837,6 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           </div>
         )}
       </fieldset>
-      <fieldset aria-label="Fysiek profiel">
-        <legend className="mb-2 font-semibold">Fysiek profiel</legend>
-        <div className={sectie}>
-          {getal('f-lengte', 'Lengte (cm)', 'lengte')}
-          {getal('f-gewicht', 'Gewicht (kg)', 'gewicht')}
-          {getal('f-vma', 'Resultaat VMA (km/u)', 'vma', { step: 0.1 })}
-        </div>
-        <p className="mt-2 text-xs text-gedempt">Geen blessures of andere medische info in de spelerfiche: die horen pas na de aansluiting in Medisch, bij het medisch team.</p>
-      </fieldset>
       <fieldset aria-label="Contact">
         <legend className="mb-2 font-semibold">Contact, adres en school</legend>
         <div className={sectie}>
@@ -884,6 +871,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
         </div>
       </fieldset>
       <div><label className="label" htmlFor="f-notitie">Notitie</label><textarea id="f-notitie" rows={2} className="veld" disabled={uit} value={f.notitie} onChange={(e) => zet({ notitie: e.target.value })} /></div>
+      <p className="text-xs text-gedempt">Geen blessures of andere medische info in de spelerfiche: die horen pas na de aansluiting in Medisch, bij het medisch team.</p>
     </div>
   )
 }

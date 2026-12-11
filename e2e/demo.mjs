@@ -969,8 +969,7 @@ try {
   await page.getByLabel('Nog nooit aangesloten in clubverband').uncheck()
   await page.getByRole('textbox', { name: 'Huidige club', exact: true }).fill('FC Fictief')
   await page.getByLabel('Contact huidige club').fill('Jeugdcoördinator FC Fictief, 0470 00 00 11 (test)')
-  await page.getByLabel('Lengte (cm)').fill('148')
-  await page.getByLabel(/Resultaat VMA/).fill('13.5')
+  check(!(await page.getByRole('group', { name: 'Fysiek profiel' }).count()) && !(await page.getByLabel(/Resultaat VMA/).count()), 'geen fysiek profiel meer in de fiche')
   check(!(await page.getByLabel(/Blessure/).count()), 'geen blessures in de spelerfiche')
   check(!(await page.getByLabel('Telefoon').count()) && !(await page.getByLabel('Huidige school').count()), 'contactvelden pas na de toestemming')
   await page.getByLabel(/Toestemming om contactgegevens/).fill(overDagen(0))
@@ -989,9 +988,8 @@ try {
   check(
     (await page.getByRole('textbox', { name: 'Huidige club', exact: true }).inputValue()) === 'FC Fictief' &&
       (await page.getByLabel('Contact huidige club').inputValue()) === 'Jeugdcoördinator FC Fictief, 0470 00 00 11 (test)' &&
-      (await page.getByLabel(/Resultaat VMA/).inputValue()) === '13.5' &&
       (await page.getByLabel('Huidige school').inputValue()) === 'Testschool (test)',
-    'aanmeldingsgegevens bewaard: huidige club en contact, fysiek profiel en school',
+    'aanmeldingsgegevens bewaard: huidige club en contact en school',
   )
   const faseKeuze = page.getByRole('radiogroup', { name: 'Fase' })
   await page.getByLabel('Wat gebeurde er').fill('Moeder akkoord voor testtrainingen (test)')

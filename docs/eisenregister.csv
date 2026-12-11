@@ -167,3 +167,4 @@ E165;Hoofdletters doorheen de hele app: keuzelijsten, keuzeknoppen, labels (badg
 E166;Spelerfiche: bij Hoe bij ons terechtgekomen = Andere verschijnt een open tekstveld voor de toelichting (nieuwe kolom BronInfo, enkel toegevoegd);gebruiker;Scouting en rekrutering;1;getest;e2e demo
 E167;Spelerfiche scouting: blok Sportief parcours vervangen door Huidige club en Contact huidige club (nieuwe kolom ClubContact); eerder ingevuld parcours blijft bewaard;gebruiker;Scouting en rekrutering;1;getest;e2e demo
 E168;Spelerfiche scouting: vinkje Nog nooit aangesloten in clubverband (nieuwe kolom NooitAangesloten); clubvelden vallen weg, overzicht toont Nog nooit aangesloten;gebruiker;Scouting en rekrutering;1;getest;e2e demo
+E169;Spelerfiche scouting: blok Fysiek profiel (lengte, gewicht, VMA) weggelaten; bestaande waarden blijven bewaard;gebruiker;Scouting en rekrutering;1;getest;e2e demo
