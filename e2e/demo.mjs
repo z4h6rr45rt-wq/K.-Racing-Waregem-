@@ -817,7 +817,7 @@ try {
 
   await alsDemo('Lien Secretaris')
   await page.goto(evalUrl)
-  await page.getByText('gepubliceerd', { exact: true }).first().waitFor()
+  await page.getByText('Gepubliceerd', { exact: true }).first().waitFor()
   check(
     !(await page.getByRole('button', { name: /Opslaan|Goedkeuren|Indienen|Terugsturen/ }).count()) && (await page.getByText('Kopspel (test)').count()) === 1,
     'clubadministrator ziet de evaluatie alleen-lezen, met het nieuwe criterium',
@@ -922,7 +922,7 @@ try {
   await page.getByRole('heading', { name: 'Scouting en rekrutering', exact: true }).waitFor()
   const overzicht = page.getByRole('table', { name: 'Overzicht spelers' })
   await overzicht.waitFor()
-  check((await overzicht.getByRole('row', { name: /Matteo Deprez/ }).getByText('bellen', { exact: true }).count()) === 1, 'overzicht: wie moet opgebeld worden')
+  check((await overzicht.getByRole('row', { name: /Matteo Deprez/ }).getByText('Bellen', { exact: true }).count()) === 1, 'overzicht: wie moet opgebeld worden')
   check((await overzicht.getByRole('row', { name: /Lowie Bracke/ }).getByText('beslissing nemen').count()) === 1, 'overzicht: na 3 testtrainingen een beslissing nemen')
   check((await overzicht.getByRole('row', { name: /Nand Callens/ }).getByText('feedback te laat').count()) === 1, 'overzicht: feedback na 24 uur te laat')
   check((await overzicht.getByRole('row', { name: /Wout Vanhee/ }).getByLabel('Fase: Aanbod gedaan').count()) === 1, 'tijdlijn van elke speler in één oogopslag')
@@ -1201,7 +1201,7 @@ try {
   const momenten = page.getByRole('list', { name: 'Lijst momenten' }).locator('li')
   check((await momenten.count()) === 6, `doelpunt en kaart uit de fiche overgenomen (${await momenten.count()})`)
   await page.locator('#m-tijd').fill('23:15')
-  await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'pressing', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Pressing', exact: true }).click()
   await page.getByRole('group', { name: 'Spelers in dit moment' }).getByRole('button', { name: 'Ibe Dubois' }).click()
   await page.locator('#m-notitie').fill('Pressing na balverlies (test)')
   await page.locator('#m-clip').fill('javascript:alert(1)')
@@ -1763,7 +1763,7 @@ try {
     await page.getByLabel('Reden Joke Assistent').fill('Materiaal gekocht (test)')
     await page.getByRole('button', { name: 'Maand afsluiten' }).click()
     await page.getByText(/afgesloten\. Totaal/).waitFor()
-    await page.getByText('afgesloten', { exact: true }).waitFor()
+    await page.getByText('Afgesloten', { exact: true }).waitFor()
     check((await tabel.getByRole('row', { name: /Joke Assistent/ }).getByText('Materiaal gekocht (test)').count()) === 1, 'maand afgesloten met correctie en reden')
     {
       const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exporteren (CSV)' }).click()])

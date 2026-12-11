@@ -1,3 +1,4 @@
+import { hoofdletter } from '../data/tekst'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSessie } from '../sessie'
@@ -191,7 +192,7 @@ export function Planning() {
             <div>
               <label className="label" htmlFor="soort">Soort</label>
               <select id="soort" value={concept.soort} onChange={(e) => zetC({ soort: e.target.value as Soort })} className="veld">
-                {SOORTEN.map((x) => <option key={x}>{x}</option>)}
+                {SOORTEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
               </select>
             </div>
             <div>
@@ -254,8 +255,8 @@ export function Planning() {
                   <label className="label" htmlFor="thuisuit">Thuis of uit</label>
                   <select id="thuisuit" value={concept.thuisUit} onChange={(e) => zetC({ thuisUit: e.target.value as Concept['thuisUit'] })} className="veld">
                     <option value="">-</option>
-                    <option value="thuis">thuis</option>
-                    <option value="uit">uit</option>
+                    <option value="thuis">Thuis</option>
+                    <option value="uit">Uit</option>
                   </select>
                 </div>
               </>
@@ -264,8 +265,8 @@ export function Planning() {
               <div>
                 <label className="label" htmlFor="status">Status</label>
                 <select id="status" value={concept.status} onChange={(e) => zetC({ status: e.target.value as Concept['status'] })} className="veld">
-                  <option value="gepland">gepland</option>
-                  <option value="afgelast">afgelast</option>
+                  <option value="gepland">Gepland</option>
+                  <option value="afgelast">Afgelast</option>
                 </select>
               </div>
             ) : (
@@ -312,7 +313,7 @@ export function Planning() {
           <label className="label" htmlFor="pteam">Team</label>
           <select id="pteam" value={team} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
             <option value="">Alle teams</option>
-            {zichtbareTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {zichtbareTeams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
         <div className="flex overflow-hidden rounded-md border border-rand text-sm">

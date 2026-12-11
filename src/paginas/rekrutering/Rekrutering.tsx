@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -93,8 +94,8 @@ export function Rekrutering() {
           {nieuw && <NieuwDossier data={data} richting={richting} scoutId={vanScout} sluit={() => setNieuw(false)} />}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <select aria-label="Leeftijd" className="veld" style={{ width: 120 }} value={leeftijd} onChange={(e) => setLeeftijd(e.target.value)}>
-              <option value="">alle</option>
-              {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
+              <option value="">Alle</option>
+              {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
             </select>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mijn} onChange={(e) => setMijn(e.target.checked)} /> enkel mijn dossiers</label>
           </div>
@@ -215,8 +216,8 @@ function NieuwDossier({ data, richting, scoutId, sluit }: { data: Data; richting
           <>
             <div><label className="label" htmlFor="n-persoon">Speler die vertrekt</label>
               <select id="n-persoon" className="veld" value={w('persoon')} onChange={(e) => setV({ ...v, persoon: e.target.value })}>
-                <option value="">kies...</option>
-                {data.eigenSpelers.map((p) => <option key={p.id} value={p.id}>{zonderFictief(volledigeNaam(p))}</option>)}
+                <option value="">Kies...</option>
+                {data.eigenSpelers.map((p) => <option key={p.id} value={p.id}>{hoofdletter(String(zonderFictief(volledigeNaam(p))))}</option>)}
               </select>
             </div>
             <div><label className="label" htmlFor="n-club">Naar club (als gekend)</label><input id="n-club" className="veld" value={w('club')} onChange={(e) => setV({ ...v, club: e.target.value })} /></div>
@@ -227,7 +228,7 @@ function NieuwDossier({ data, richting, scoutId, sluit }: { data: Data; richting
         <div><label className="label" htmlFor="n-leeftijd">Categorie</label>
           <select id="n-leeftijd" className="veld" value={w('leeftijd', r === 'inkomend' ? leeftijdVoor(Number(w('jaar', scout?.geboortejaar ? String(scout.geboortejaar) : '')) || null) : '')} onChange={(e) => setV({ ...v, leeftijd: e.target.value })}>
             <option value="">–</option>
-            {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
+            {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
           </select>
         </div>
       </div>
@@ -307,7 +308,7 @@ function Stappen({ data, herlaad }: { data: Data; herlaad: () => void }) {
                 <td><input aria-label={`Naam stap ${i + 1}`} className="veld" value={x.naam} onChange={(e) => zet(x.id, { naam: e.target.value })} /></td>
                 <td>
                   <select aria-label={`Soort ${x.naam}`} className="veld" style={{ width: 130 }} value={x.soort} onChange={(e) => zet(x.id, { soort: e.target.value as Stap['soort'] })}>
-                    {STAP_SOORTEN.map((k) => <option key={k} value={k}>{k === 'open' ? 'lopend' : k === 'gewonnen' ? 'afgerond (gelukt)' : 'afgerond (niet gelukt)'}</option>)}
+                    {STAP_SOORTEN.map((k) => <option key={k} value={k}>{hoofdletter(String(k === 'open' ? 'lopend' : k === 'gewonnen' ? 'afgerond (gelukt)' : 'afgerond (niet gelukt)'))}</option>)}
                   </select>
                 </td>
                 <td><input type="checkbox" aria-label={`Akkoord nodig voor ${x.naam}`} checked={x.akkoord} onChange={(e) => zet(x.id, { akkoord: e.target.checked })} /></td>
@@ -480,7 +481,7 @@ export function RekruteringDossier() {
             {achterstallig(origineel, stap, vandaag()) && <p className="text-sm font-semibold text-rood">Deze actie is te laat.</p>}
             <div><label className="label" htmlFor="r-wie">Verantwoordelijke</label>
               <select id="r-wie" className="veld" disabled={!mag} value={d.verantwoordelijke} onChange={(e) => zet({ verantwoordelijke: e.target.value })}>
-                {[...new Map([...data.medewerkers, { email: d.verantwoordelijke, naam: naamVan(data, d.verantwoordelijke) }].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+                {[...new Map([...data.medewerkers, { email: d.verantwoordelijke, naam: naamVan(data, d.verantwoordelijke) }].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
               </select>
             </div>
           </Kaart>
@@ -491,14 +492,14 @@ export function RekruteringDossier() {
               <div><label className="label" htmlFor="r-positie">Positie</label>
                 <select id="r-positie" className="veld" disabled={!mag} value={d.positie} onChange={(e) => zet({ positie: e.target.value })}>
                   <option value="">–</option>
-                  {[...new Set([...POSITIES, d.positie].filter(Boolean))].map((p) => <option key={p} value={p}>{p}</option>)}
+                  {[...new Set([...POSITIES, d.positie].filter(Boolean))].map((p) => <option key={p} value={p}>{hoofdletter(String(p))}</option>)}
                 </select>
               </div>
               <div><label className="label" htmlFor="r-seizoen">Voor seizoen</label><input id="r-seizoen" className="veld" disabled={!mag} value={d.doelseizoen} onChange={(e) => zet({ doelseizoen: e.target.value })} /></div>
               <div><label className="label" htmlFor="r-leeftijd">Categorie</label>
                 <select id="r-leeftijd" className="veld" disabled={!mag} value={d.leeftijd} onChange={(e) => zet({ leeftijd: e.target.value })}>
                   <option value="">–</option>
-                  {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
+                  {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
                 </select>
               </div>
             </div>
@@ -531,7 +532,7 @@ export function RekruteringDossier() {
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
                 <select aria-label="Soort actie" className="veld" style={{ width: 150 }} value={nieuweActie.soort} onChange={(e) => setNieuweActie({ ...nieuweActie, soort: e.target.value as ActieSoort })}>
-                  {ACTIE_SOORTEN.map((x) => <option key={x} value={x}>{x}</option>)}
+                  {ACTIE_SOORTEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
                 </select>
                 <input aria-label="Wat gebeurde er" placeholder="Wat gebeurde er?" className="veld" style={{ flex: 1, minWidth: 160 }} value={nieuweActie.tekst} onChange={(e) => setNieuweActie({ ...nieuweActie, tekst: e.target.value })} />
               </div>

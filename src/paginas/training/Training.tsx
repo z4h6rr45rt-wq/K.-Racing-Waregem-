@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -93,7 +94,7 @@ export function Trainingen() {
           <label className="label" htmlFor="t-team">Team</label>
           <select id="t-team" value={team} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
             <option value="">Alle teams</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
       </Kaart>
@@ -610,8 +611,8 @@ export function TrainingDetail() {
                           }}
                           className="veld w-auto! py-1 text-xs"
                         >
-                          <option value="">geen onderdeel</option>
-                          {delen.map((d) => <option key={d} value={d}>{d}</option>)}
+                          <option value="">Geen onderdeel</option>
+                          {delen.map((d) => <option key={d} value={d}>{hoofdletter(String(d))}</option>)}
                         </select>
                         <span className="niet-afdrukken flex">
                           <Knop type="button" variant="stil" className="px-2" aria-label="Omhoog" onClick={() => zetPlan({ blokken: verplaats(huidig.blokken, i, i - 1) })}>↑</Knop>

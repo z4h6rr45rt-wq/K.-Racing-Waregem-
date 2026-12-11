@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -29,8 +30,8 @@ function UitTekentool({ kies }: { kies: (s: Schets) => void }) {
           if (t && window.confirm(`De schets vervangen door de tekening ${t.titel}?`)) kies(t.schets)
         }}
       >
-        <option value="">kies een tekening...</option>
-        {lijst.map((t) => <option key={t.id} value={t.id}>{t.titel}</option>)}
+        <option value="">Kies een tekening...</option>
+        {lijst.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.titel))}</option>)}
       </select>
     </label>
   )
@@ -83,14 +84,14 @@ export function Oefeningen() {
           <label className="label" htmlFor="o-cat">Categorie</label>
           <select id="o-cat" value={categorie} onChange={(e) => setCategorie(e.target.value)} className="veld">
             <option value="">Alle</option>
-            {CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}
+            {CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
           </select>
         </div>
         <div>
           <label className="label" htmlFor="o-lft">Leeftijd</label>
           <select id="o-lft" value={leeftijd} onChange={(e) => setLeeftijd(e.target.value)} className="veld">
             <option value="">Alle</option>
-            {s.leeftijden.map((l) => <option key={l.id}>{l.code}</option>)}
+            {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
           </select>
         </div>
         <span className="ml-auto text-xs text-gedempt">{lijst.length} oefening(en)</span>
@@ -271,7 +272,7 @@ export function OefeningDetail() {
               <div>
                 <label className="label" htmlFor="categorie">Categorie</label>
                 <select id="categorie" value={bewerken.categorie} onChange={(e) => zet({ categorie: e.target.value as Oefening['categorie'] })} className="veld">
-                  {CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}
+                  {CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
                 </select>
               </div>
               <div>
@@ -326,8 +327,8 @@ export function OefeningDetail() {
               <div>
                 <label className="label" htmlFor="ostatus">Status</label>
                 <select id="ostatus" value={bewerken.status} onChange={(e) => zet({ status: e.target.value as Oefening['status'] })} className="veld w-auto! min-w-40">
-                  <option value="concept">concept</option>
-                  <option value="goedgekeurd">goedgekeurd</option>
+                  <option value="concept">Concept</option>
+                  <option value="goedgekeurd">Goedgekeurd</option>
                 </select>
               </div>
             )}

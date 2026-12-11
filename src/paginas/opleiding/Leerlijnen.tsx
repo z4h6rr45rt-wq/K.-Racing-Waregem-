@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -170,13 +171,13 @@ export function Leerlijnen() {
             <div>
               <label className="label" htmlFor="ld-thema">Thema</label>
               <select id="ld-thema" value={form.thema} onChange={(e) => setForm({ ...form, thema: e.target.value as Thema })} className="veld">
-                {THEMA_CODES.map((t) => <option key={t} value={t}>{THEMAS[t].naam}</option>)}
+                {THEMA_CODES.map((t) => <option key={t} value={t}>{hoofdletter(String(THEMAS[t].naam))}</option>)}
               </select>
             </div>
             <div>
               <label className="label" htmlFor="ld-onderdeel">Onderdeel</label>
               <select id="ld-onderdeel" value={form.onderdeel} onChange={(e) => setForm({ ...form, onderdeel: e.target.value as Onderdeel })} className="veld">
-                {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
+                {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{hoofdletter(String(ONDERDELEN[o].naam))}</option>)}
               </select>
             </div>
             <div>
@@ -203,21 +204,21 @@ export function Leerlijnen() {
           <label className="label" htmlFor="ll-thema">Thema</label>
           <select id="ll-thema" value={thema} onChange={(e) => setThema(e.target.value as Thema | '')} className="veld min-w-44">
             <option value="">Alle thema's</option>
-            {THEMA_CODES.map((t) => <option key={t} value={t}>{THEMAS[t].naam}</option>)}
+            {THEMA_CODES.map((t) => <option key={t} value={t}>{hoofdletter(String(THEMAS[t].naam))}</option>)}
           </select>
         </div>
         <div>
           <label className="label" htmlFor="ll-onderdeel">Onderdeel</label>
           <select id="ll-onderdeel" value={onderdeel} onChange={(e) => setOnderdeel(e.target.value as Onderdeel | '')} className="veld min-w-40">
             <option value="">Alle onderdelen</option>
-            {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{ONDERDELEN[o].naam}</option>)}
+            {ONDERDEEL_CODES.map((o) => <option key={o} value={o}>{hoofdletter(String(ONDERDELEN[o].naam))}</option>)}
           </select>
         </div>
         {weergave === 'leeftijd' && (
           <div>
             <label className="label" htmlFor="ll-leeftijd">Leeftijd</label>
             <select id="ll-leeftijd" value={code} onChange={(e) => setCode(e.target.value)} className="veld min-w-28">
-              {codes.map((c) => <option key={c}>{c}</option>)}
+              {codes.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
             </select>
           </div>
         )}

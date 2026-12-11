@@ -304,9 +304,9 @@ function Overzicht({ data }: { data: Data }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input aria-label="Zoeken" placeholder="Zoek op naam, club, positie of tekst" className="veld" style={{ maxWidth: 320 }} value={zoek} onChange={(e) => setZoek(e.target.value)} />
         <select aria-label="Fase" className="veld" style={{ width: 200 }} value={fase} onChange={(e) => setFase(e.target.value as Fase | '' | 'alle')}>
-          <option value="">lopende opvolging</option>
-          <option value="alle">alle fiches</option>
-          {FASES.map((f) => <option key={f} value={f}>{FASE_NAAM[f]}</option>)}
+          <option value="">Lopende opvolging</option>
+          <option value="alle">Alle fiches</option>
+          {FASES.map((f) => <option key={f} value={f}>{hoofdletter(String(FASE_NAAM[f]))}</option>)}
         </select>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enkelActie} onChange={(e) => setEnkelActie(e.target.checked)} /> enkel waar iets moet gebeuren</label>
       </div>
@@ -436,8 +436,8 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
             <div><label className="label" htmlFor="o-titel">Wedstrijd of tornooi</label><input id="o-titel" className="veld" value={nieuw.titel} onChange={(e) => setNieuw({ ...nieuw, titel: e.target.value })} /></div>
             <div><label className="label" htmlFor="o-scout">Scout</label>
               <select id="o-scout" className="veld" value={nieuw.scout} onChange={(e) => setNieuw({ ...nieuw, scout: e.target.value })}>
-                <option value="">kies...</option>
-                {data.scouts.map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+                <option value="">Kies...</option>
+                {data.scouts.map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
               </select>
             </div>
             <div><label className="label" htmlFor="o-datum">Datum</label><input id="o-datum" type="date" className="veld" value={nieuw.datum} onChange={(e) => setNieuw({ ...nieuw, datum: e.target.value })} /></div>
@@ -445,7 +445,7 @@ function Opdrachten({ data, herlaad }: { data: Data; herlaad: () => void }) {
             <div><label className="label" htmlFor="o-leeftijd">Leeftijd</label>
               <select id="o-leeftijd" className="veld" value={nieuw.leeftijd} onChange={(e) => setNieuw({ ...nieuw, leeftijd: e.target.value })}>
                 <option value="">–</option>
-                {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
+                {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
               </select>
             </div>
             <div><label className="label" htmlFor="o-uitleg">Waar letten</label><input id="o-uitleg" className="veld" value={nieuw.uitleg} onChange={(e) => setNieuw({ ...nieuw, uitleg: e.target.value })} /></div>
@@ -528,8 +528,8 @@ function Shortlist({ data }: { data: Data }) {
         <div>
           <label className="label" htmlFor="sl-leeftijd">Leeftijd (seizoen {s.actiefSeizoen?.naam ?? startjaar(s)})</label>
           <select id="sl-leeftijd" className="veld" style={{ width: 160 }} value={leeftijd} onChange={(e) => setLeeftijd(e.target.value)}>
-            <option value="">alle</option>
-            {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{l.code}</option>)}
+            <option value="">Alle</option>
+            {s.leeftijden.map((l) => <option key={l.id} value={l.code}>{hoofdletter(String(l.code))}</option>)}
           </select>
         </div>
         <p className="text-sm text-gedempt">Spelers met status <b>prioriteit</b> of <b>interessant</b>, per positie.</p>
@@ -671,7 +671,7 @@ export function Snelverslag() {
         <Kaart className="space-y-3">
           <label className="label" htmlFor="v-speler">Speler</label>
           <select id="v-speler" className="veld" value={gekozen} onChange={(e) => setKeuze(e.target.value)}>
-            <option value="">kies...</option>
+            <option value="">Kies...</option>
             {(kandidaten.length ? kandidaten : []).map((sp) => <option key={sp.id} value={sp.id}>{zonderFictief(sp.naam)} · {sp.club} (opdracht)</option>)}
             {data.spelers.filter((sp) => !kandidaten.includes(sp)).map((sp) => <option key={sp.id} value={sp.id}>{zonderFictief(sp.naam)} · {sp.club}</option>)}
             <option value="nieuw">+ nieuwe speler</option>
@@ -830,7 +830,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           <div><label className="label" htmlFor="f-team">Testen of spelen bij</label>
             <select id="f-team" className="veld" disabled={uit} value={f.doelTeamId} onChange={(e) => zet({ doelTeamId: e.target.value })}>
               <option value="">–</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+              {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
             </select>
           </div>
         </div>
@@ -961,7 +961,7 @@ export function NieuweFiche() {
             <div><label className="label" htmlFor="o-datum">Tegen</label><input id="o-datum" type="date" className="veld" value={f.volgendeDatum} onChange={(e) => zet({ volgendeDatum: e.target.value })} /></div>
             <div><label className="label" htmlFor="o-wie">Wie</label>
               <select id="o-wie" className="veld" value={f.verantwoordelijke} onChange={(e) => zet({ verantwoordelijke: e.target.value })}>
-                {mensen.map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+                {mensen.map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
               </select>
             </div>
           </div>
@@ -1158,7 +1158,7 @@ function Opvolging({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; herla
           {sp.volgendeDatum && sp.volgendeDatum < dag && sp.fase !== 'gestopt' && <p className="text-sm font-semibold text-rood">De volgende actie is te laat.</p>}
           <div><label className="label" htmlFor="o-wie">Wie</label>
             <select id="o-wie" className="veld" disabled={!mag} value={w.verantwoordelijke} onChange={(e) => setO({ ...w, verantwoordelijke: e.target.value })}>
-              {mensen.map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+              {mensen.map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
             </select>
           </div>
           {mag && <Knop variant="secundair" onClick={opvolgingOpslaan} disabled={actie.bezig || !o}>Opvolging opslaan</Knop>}
@@ -1332,7 +1332,7 @@ function Testtrainingen({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; 
             <div><label className="label" htmlFor="t-team">Team</label>
               <select id="t-team" className="veld" value={p.teamId} onChange={(e) => setP({ ...p, teamId: e.target.value, activiteitId: '', trainers: null })}>
                 <option value="">–</option>
-                {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
               </select>
             </div>
             <div className="lg:col-span-3"><label className="label" htmlFor="t-training">Training uit de planning</label>
@@ -1340,7 +1340,7 @@ function Testtrainingen({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; 
                 const a = data.activiteiten.find((x) => x.id === e.target.value)
                 setP(a ? { ...p, activiteitId: a.id, datum: a.datum, start: a.start, plaats: a.locatie } : { ...p, activiteitId: '' })
               }}>
-                <option value="">{trainingen.length ? 'kies een training of vul de datum zelf in' : 'geen trainingen in de planning: vul de datum zelf in'}</option>
+                <option value="">{hoofdletter(String(trainingen.length ? 'kies een training of vul de datum zelf in' : 'geen trainingen in de planning: vul de datum zelf in'))}</option>
                 {trainingen.map((a) => <option key={a.id} value={a.id}>{datumNl(a.datum)} {a.start} · {a.titel}{a.locatie && ` · ${a.locatie}`}</option>)}
               </select>
             </div>

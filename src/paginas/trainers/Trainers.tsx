@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -259,7 +260,7 @@ function Dossier({ email }: { email: string }) {
               <div className="sm:col-span-2"><label className="label" htmlFor="d-diploma">Diploma</label>
                 <select id="d-diploma" className="veld" value={dip.diplomaId} onChange={(e) => setDip({ ...dip, diplomaId: e.target.value })}>
                   <option value="">Kies...</option>
-                  {diplomaKeuzes.filter((k) => k.actief || k.id === dip.diplomaId).map((k) => <option key={k.id} value={k.id}>{k.naam}</option>)}
+                  {diplomaKeuzes.filter((k) => k.actief || k.id === dip.diplomaId).map((k) => <option key={k.id} value={k.id}>{hoofdletter(String(k.naam))}</option>)}
                 </select>
               </div>
               <div><label className="label" htmlFor="d-behaald">Behaald op</label><input id="d-behaald" type="date" className="veld" value={dip.behaald} onChange={(e) => setDip({ ...dip, behaald: e.target.value })} /></div>
@@ -458,7 +459,7 @@ function BezoekFormulier({ data, bezoek, herlaad }: { data: Data; bezoek: Bezoek
         <div><label className="label" htmlFor="bz-team">Team</label>
           <select id="bz-team" className="veld" value={b.teamId} onChange={(e) => setB({ ...b, teamId: e.target.value })}>
             <option value="">-</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
       </Kaart>
@@ -479,7 +480,7 @@ function BezoekFormulier({ data, bezoek, herlaad }: { data: Data; bezoek: Bezoek
                 <div role="radiogroup" aria-label={`Beoordeling ${titel}`} className="flex overflow-hidden rounded-xl border border-rand text-sm">
                   {([['', 'Niet bekeken'], ...Object.entries(BEOORDELINGEN)] as [Beoordeling, string][]).map(([v, n]) => (
                     <button key={v || 'geen'} type="button" role="radio" aria-checked={p.beoordeling === v} onClick={() => zetPunt(p.puntId, { beoordeling: v })} className={cn('px-3 py-1.5', p.beoordeling === v ? 'bg-inkt font-semibold text-white' : 'bg-kaart hover:bg-papier')}>
-                      {n}
+                      {hoofdletter(n)}
                     </button>
                   ))}
                 </div>

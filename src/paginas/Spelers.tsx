@@ -1,3 +1,4 @@
+import { hoofdletter } from '../data/tekst'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
@@ -283,8 +284,8 @@ export function Spelers() {
             <div>
               <label className="label" htmlFor="n-team">Team {zonderTeamMag && <span className="font-normal text-gedempt">(optioneel)</span>}</label>
               <select id="n-team" name="team" required={!zonderTeamMag} defaultValue={aanmaakTeams.some((t) => t.id === team) ? team : ''} className="veld">
-                <option value="" disabled={!zonderTeamMag}>{zonderTeamMag ? 'Nog geen team' : 'Kies...'}</option>
-                {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                <option value="" disabled={!zonderTeamMag}>{hoofdletter(String(zonderTeamMag ? 'Nog geen team' : 'Kies...'))}</option>
+                {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
               </select>
             </div>
             <div>
@@ -338,7 +339,7 @@ export function Spelers() {
           <label className="label" htmlFor="team">Team</label>
           <select id="team" value={team} onChange={(e) => setTeam(e.target.value)} className="veld min-w-40">
             <option value="">Alle teams</option>
-            {teams.map(([id, naam]) => <option key={id} value={id}>{naam}</option>)}
+            {teams.map(([id, naam]) => <option key={id} value={id}>{hoofdletter(String(naam))}</option>)}
           </select>
         </div>
         <div>
@@ -366,7 +367,7 @@ export function Spelers() {
                     <label className="label" htmlFor="sel-team">Naar team</label>
                     <select id="sel-team" className="veld py-2" value={doel} onChange={(e) => setDoel(e.target.value)}>
                       <option value="">Kies...</option>
-                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
                     </select>
                   </span>
                   {gekozen.some(magUitTeam) && <Knop variant="secundair" disabled={actie.bezig} onClick={() => naarTeam(true)}>Verplaatsen</Knop>}
@@ -457,7 +458,7 @@ export function Spelers() {
                   <span className="flex items-center gap-2">
                     <select aria-label={`Team voor ${volledigeNaam(p)}`} className="veld py-1.5" value={inTeam[p.id] ?? ''} onChange={(e) => setInTeam({ ...inTeam, [p.id]: e.target.value })}>
                       <option value="">Kies team...</option>
-                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                      {aanmaakTeams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
                     </select>
                     <Knop variant="secundair" disabled={actie.bezig || !inTeam[p.id]} onClick={() => zetInTeam(p)}>In team zetten</Knop>
                   </span>

@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icoon, type IcoonNaam } from '../../iconen'
@@ -220,7 +221,7 @@ export function Structuur() {
                 <div>
                   <label className="label text-gedempt" htmlFor="seizoen">Seizoen</label>
                   <select id="seizoen" value={seizoenId} onChange={(e) => setGekozen(e.target.value)} className="veld min-w-40 text-base font-semibold">
-                    {seizoenen.map((x) => <option key={x.id} value={x.id}>{x.naam}</option>)}
+                    {seizoenen.map((x) => <option key={x.id} value={x.id}>{hoofdletter(String(x.naam))}</option>)}
                   </select>
                 </div>
                 {seizoen && (
@@ -511,22 +512,22 @@ function TeamVelden({ leeftijden, niveaus, team }: { leeftijden: Leeftijd[]; niv
         <label className="label" htmlFor={id('leeftijd')}>Leeftijd</label>
         <select id={id('leeftijd')} name="leeftijd" defaultValue={team?.leeftijdId ?? ''} className="veld">
           <option value="">-</option>
-          {leeftijden.map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}
+          {leeftijden.map((l) => <option key={l.id} value={l.id}>{hoofdletter(String(l.code))}</option>)}
         </select>
       </div>
       <div className="min-w-36 flex-1">
         <label className="label" htmlFor={id('soort')}>Soort</label>
         <select id={id('soort')} name="soort" defaultValue={team?.soort ?? 'wedstrijdteam'} className="veld">
-          <option value="wedstrijdteam">wedstrijdteam</option>
-          <option value="trainingsgroep">trainingsgroep</option>
-          <option value="keepersgroep">keepersgroep</option>
+          <option value="wedstrijdteam">Wedstrijdteam</option>
+          <option value="trainingsgroep">Trainingsgroep</option>
+          <option value="keepersgroep">Keepersgroep</option>
         </select>
       </div>
       <div className="min-w-36 flex-1">
         <label className="label" htmlFor={id('niveau')}>Niveau</label>
         <select id={id('niveau')} name="niveau" defaultValue={team?.niveau ?? ''} className="veld">
           <option value="">-</option>
-          {niveaus.map((n) => <option key={n} value={n}>{n}</option>)}
+          {niveaus.map((n) => <option key={n} value={n}>{hoofdletter(String(n))}</option>)}
         </select>
       </div>
     </>

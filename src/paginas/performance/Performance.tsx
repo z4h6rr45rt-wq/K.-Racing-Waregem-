@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -110,7 +111,7 @@ export function Performance() {
           <div className="ml-auto">
             <label className="label" htmlFor="p-team">Team</label>
             <select id="p-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+              {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
             </select>
           </div>
         )}
@@ -297,7 +298,7 @@ function BelastingOverzicht({ data, teamId, magInvoeren, magWeg, herlaad }: { da
                     setInvoer({ ...invoer, waarden: w })
                   }}>
                     <option value="">–</option>
-                    {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+                    {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{hoofdletter(String(i))}</option>)}
                   </select>
                 </li>
               ))}
@@ -309,9 +310,9 @@ function BelastingOverzicht({ data, teamId, magInvoeren, magWeg, herlaad }: { da
             <div>
               <label className="label" htmlFor="b-sessie">RPE invoeren voor</label>
               <select id="b-sessie" className="veld min-w-64" value="" onChange={(e) => e.target.value && start(e.target.value === 'vrij' ? '' : e.target.value)}>
-                <option value="">kies een sessie...</option>
+                <option value="">Kies een sessie...</option>
                 {recent.map((a) => <option key={a.id} value={a.id}>{datumNl(a.datum)} · {a.titel}</option>)}
-                <option value="vrij">andere sessie</option>
+                <option value="vrij">Andere sessie</option>
               </select>
             </div>
           </div>
@@ -407,17 +408,17 @@ function Catalogus({ tests, gebruikt, herlaad }: { tests: Test[]; gebruikt: Set<
         <Kaart className="grid gap-3 sm:grid-cols-3" aria-label="Test bewerken">
           <div><label className="label" htmlFor="t-naam">Naam</label><input id="t-naam" className="veld" value={bewerk.naam} onChange={(e) => setBewerk({ ...bewerk, naam: e.target.value })} /></div>
           <div><label className="label" htmlFor="t-cat">Categorie</label>
-            <select id="t-cat" className="veld" value={bewerk.categorie} onChange={(e) => setBewerk({ ...bewerk, categorie: e.target.value as Test['categorie'] })}>{CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}</select></div>
+            <select id="t-cat" className="veld" value={bewerk.categorie} onChange={(e) => setBewerk({ ...bewerk, categorie: e.target.value as Test['categorie'] })}>{CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}</select></div>
           <div><label className="label" htmlFor="t-eenheid">Eenheid</label><input id="t-eenheid" className="veld" value={bewerk.eenheid} onChange={(e) => setBewerk({ ...bewerk, eenheid: e.target.value })} /></div>
           <div><label className="label" htmlFor="t-richting">Beter is</label>
-            <select id="t-richting" className="veld" value={bewerk.hogerBeter ? 'hoger' : 'lager'} onChange={(e) => setBewerk({ ...bewerk, hogerBeter: e.target.value === 'hoger' })}><option value="lager">lager (tijd)</option><option value="hoger">hoger (afstand, aantal)</option></select></div>
+            <select id="t-richting" className="veld" value={bewerk.hogerBeter ? 'hoger' : 'lager'} onChange={(e) => setBewerk({ ...bewerk, hogerBeter: e.target.value === 'hoger' })}><option value="lager">Lager (tijd)</option><option value="hoger">Hoger (afstand, aantal)</option></select></div>
           <div><label className="label" htmlFor="t-pog">Pogingen</label>
-            <select id="t-pog" className="veld" value={bewerk.pogingen} onChange={(e) => setBewerk({ ...bewerk, pogingen: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></div>
+            <select id="t-pog" className="veld" value={bewerk.pogingen} onChange={(e) => setBewerk({ ...bewerk, pogingen: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{hoofdletter(String(n))}</option>)}</select></div>
           <div><label className="label" htmlFor="t-telt">Telt</label>
-            <select id="t-telt" className="veld" value={bewerk.telt} onChange={(e) => setBewerk({ ...bewerk, telt: e.target.value as Test['telt'] })}><option value="beste">beste poging</option><option value="gemiddelde">gemiddelde</option></select></div>
+            <select id="t-telt" className="veld" value={bewerk.telt} onChange={(e) => setBewerk({ ...bewerk, telt: e.target.value as Test['telt'] })}><option value="beste">Beste poging</option><option value="gemiddelde">Gemiddelde</option></select></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="t-uitleg">Uitleg (protocol)</label><input id="t-uitleg" className="veld" value={bewerk.uitleg} onChange={(e) => setBewerk({ ...bewerk, uitleg: e.target.value })} /></div>
           <div><label className="label" htmlFor="t-dec">Decimalen</label>
-            <select id="t-dec" className="veld" value={bewerk.decimalen} onChange={(e) => setBewerk({ ...bewerk, decimalen: Number(e.target.value) })}>{[0, 1, 2, 3].map((n) => <option key={n}>{n}</option>)}</select></div>
+            <select id="t-dec" className="veld" value={bewerk.decimalen} onChange={(e) => setBewerk({ ...bewerk, decimalen: Number(e.target.value) })}>{[0, 1, 2, 3].map((n) => <option key={n} value={n}>{hoofdletter(String(n))}</option>)}</select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={bewerk.actief} onChange={(e) => setBewerk({ ...bewerk, actief: e.target.checked })} /> Actief</label>
           <div className="flex flex-wrap gap-2 sm:col-span-2 sm:justify-end">
             {bewerk.id && (gebruikt.has(bewerk.id) ? (

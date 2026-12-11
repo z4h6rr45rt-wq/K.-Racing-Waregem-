@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useEffect, useState } from 'react'
 import { useSessie } from '../../sessie'
 import { CATEGORIEEN, type Categorie, type Oefening } from '../../data/training'
@@ -84,7 +85,7 @@ export function TekenPaneel(p: {
             <div>
               <label className="label" htmlFor="tp-cat">Categorie</label>
               <select id="tp-cat" value={categorie} onChange={(e) => setCategorie(e.target.value as Categorie)} className="veld">
-                {CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}
+                {CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
               </select>
             </div>
             <div>

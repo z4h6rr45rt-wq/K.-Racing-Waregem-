@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -176,7 +177,7 @@ export function MateriaalPagina() {
               <Kaart className="mb-4 grid gap-3 border-geel sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label={bewerk.id ? 'Materiaal aanpassen' : 'Nieuw materiaal'}>
                 <div><label className="label" htmlFor="m-naam">Naam</label><input id="m-naam" className="veld" value={bewerk.naam} onChange={(e) => setBewerk({ ...bewerk, naam: e.target.value })} placeholder="bv. Ballen maat 4" /></div>
                 <div><label className="label" htmlFor="m-cat">Categorie</label>
-                  <select id="m-cat" className="veld" value={bewerk.categorie} onChange={(e) => setBewerk({ ...bewerk, categorie: e.target.value as Categorie })}>{CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}</select>
+                  <select id="m-cat" className="veld" value={bewerk.categorie} onChange={(e) => setBewerk({ ...bewerk, categorie: e.target.value as Categorie })}>{CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}</select>
                 </div>
                 <div><label className="label" htmlFor="m-locatie">Ligt in</label><input id="m-locatie" className="veld" value={bewerk.locatie} onChange={(e) => setBewerk({ ...bewerk, locatie: e.target.value })} placeholder="bv. Materiaalkot 1" /></div>
                 <div><label className="label" htmlFor="m-aantal">Aantal (bruikbaar)</label><input id="m-aantal" inputMode="numeric" className="veld" value={bewerk.aantal} onChange={(e) => setBewerk({ ...bewerk, aantal: e.target.value })} /></div>
@@ -191,7 +192,7 @@ export function MateriaalPagina() {
                 <div><label className="label" htmlFor="u-team">Aan team</label>
                   <select id="u-team" className="veld" value={uitlenen.teamId} onChange={(e) => setUitlenen({ ...uitlenen, teamId: e.target.value })}>
                     <option value="">Ander (vul in)</option>
-                    {seizoensTeams(s).map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                    {seizoensTeams(s).map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
                   </select>
                 </div>
                 {!uitlenen.teamId && <div><label className="label" htmlFor="u-aan">Aan wie</label><input id="u-aan" className="veld" value={uitlenen.aan} onChange={(e) => setUitlenen({ ...uitlenen, aan: e.target.value })} placeholder="bv. jeugdkamp" /></div>}
@@ -202,7 +203,7 @@ export function MateriaalPagina() {
             )}
             <Kaart className="mb-4 flex flex-wrap items-end gap-3">
               <div><label className="label" htmlFor="m-filter">Categorie</label>
-                <select id="m-filter" className="veld" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Alle</option>{CATEGORIEEN.map((c) => <option key={c}>{c}</option>)}</select>
+                <select id="m-filter" className="veld" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Alle</option>{CATEGORIEEN.map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}</select>
               </div>
               <div><label className="label" htmlFor="m-zoek">Zoeken</label><input id="m-zoek" className="veld" value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Naam of plaats..." /></div>
             </Kaart>
@@ -334,7 +335,7 @@ export function DefectenPagina() {
               <Kaart className="mb-4 grid gap-3 border-geel sm:grid-cols-2" role="group" aria-label={melden.id ? 'Melding aanpassen' : 'Nieuwe melding'}>
                 <div className="sm:col-span-2"><label className="label" htmlFor="d-titel">Wat is er stuk?</label><input id="d-titel" className="veld" value={melden.titel} onChange={(e) => setMelden({ ...melden, titel: e.target.value })} placeholder="bv. Net van het kleine doel gescheurd" /></div>
                 <div><label className="label" htmlFor="d-plaats">Soort</label>
-                  <select id="d-plaats" className="veld" value={melden.plaats} onChange={(e) => setMelden({ ...melden, plaats: e.target.value as Plaats })}>{PLAATSEN.map((p) => <option key={p}>{p}</option>)}</select>
+                  <select id="d-plaats" className="veld" value={melden.plaats} onChange={(e) => setMelden({ ...melden, plaats: e.target.value as Plaats })}>{PLAATSEN.map((p) => <option key={p} value={p}>{hoofdletter(String(p))}</option>)}</select>
                 </div>
                 <div><label className="label" htmlFor="d-locatie">Waar?</label>
                   <input id="d-locatie" list="d-plaatsen" className="veld" value={melden.locatie} onChange={(e) => setMelden({ ...melden, locatie: e.target.value })} placeholder="bv. Terrein 2" />
@@ -370,7 +371,7 @@ export function DefectenPagina() {
                       </div>
                       {afhandelen?.id === d.id ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <select aria-label={`Status ${d.titel}`} className="veld w-auto!" value={afhandelen.status} onChange={(e) => setAfhandelen({ ...afhandelen, status: e.target.value as DefectStatus })}>{DEFECT_STATUSSEN.map((x) => <option key={x}>{x}</option>)}</select>
+                          <select aria-label={`Status ${d.titel}`} className="veld w-auto!" value={afhandelen.status} onChange={(e) => setAfhandelen({ ...afhandelen, status: e.target.value as DefectStatus })}>{DEFECT_STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}</select>
                           <input aria-label={`Wat is er gedaan: ${d.titel}`} placeholder="Wat is er gedaan?" className="veld min-w-64 flex-1" value={afhandelen.oplossing} onChange={(e) => setAfhandelen({ ...afhandelen, oplossing: e.target.value })} />
                           <Knop onClick={() => bewaarAfhandeling(d)} disabled={actie.bezig}>Opslaan</Knop>
                           <Knop variant="stil" onClick={() => setAfhandelen(null)}>Annuleren</Knop>
@@ -470,7 +471,7 @@ export function AanvragenPagina() {
                 <div><label className="label" htmlFor="a-mat">Materiaal</label>
                   <select id="a-mat" className="veld" value={nieuw.materiaalId} onChange={(e) => setNieuw({ ...nieuw, materiaalId: e.target.value })}>
                     <option value="">Iets anders (nieuw)</option>
-                    {data.materiaal.map((m) => <option key={m.id} value={m.id}>{m.naam}</option>)}
+                    {data.materiaal.map((m) => <option key={m.id} value={m.id}>{hoofdletter(String(m.naam))}</option>)}
                   </select>
                 </div>
                 {!nieuw.materiaalId && <div><label className="label" htmlFor="a-titel">Wat heeft u nodig?</label><input id="a-titel" className="veld" value={nieuw.titel} onChange={(e) => setNieuw({ ...nieuw, titel: e.target.value })} /></div>}
@@ -478,7 +479,7 @@ export function AanvragenPagina() {
                 <div><label className="label" htmlFor="a-team">Voor team</label>
                   <select id="a-team" className="veld" value={nieuw.teamId} onChange={(e) => setNieuw({ ...nieuw, teamId: e.target.value })}>
                     <option value="">Geen team (club)</option>
-                    {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                    {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
                   </select>
                 </div>
                 <div><label className="label" htmlFor="a-tegen">Nodig tegen <span className="font-normal text-gedempt">(optioneel)</span></label><input id="a-tegen" type="date" className="veld" value={nieuw.tegen} onChange={(e) => setNieuw({ ...nieuw, tegen: e.target.value })} /></div>
@@ -599,13 +600,13 @@ export function OnderhoudPagina() {
                 <div className="sm:col-span-2"><label className="label" htmlFor="o-locatie">Waar</label><input id="o-locatie" className="veld" value={bewerk.locatie} onChange={(e) => setBewerk({ ...bewerk, locatie: e.target.value })} /></div>
                 <div><label className="label" htmlFor="o-om">Om de</label><input id="o-om" inputMode="numeric" className="veld" value={bewerk.om} onChange={(e) => setBewerk({ ...bewerk, om: e.target.value })} /></div>
                 <div><label className="label" htmlFor="o-eenheid">Eenheid</label>
-                  <select id="o-eenheid" className="veld" value={bewerk.eenheid} onChange={(e) => setBewerk({ ...bewerk, eenheid: e.target.value as Eenheid })}>{EENHEDEN.map((x) => <option key={x}>{x}</option>)}</select>
+                  <select id="o-eenheid" className="veld" value={bewerk.eenheid} onChange={(e) => setBewerk({ ...bewerk, eenheid: e.target.value as Eenheid })}>{EENHEDEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}</select>
                 </div>
                 <div><label className="label" htmlFor="o-volgende">Volgende keer</label><input id="o-volgende" type="date" className="veld" value={bewerk.volgende} onChange={(e) => setBewerk({ ...bewerk, volgende: e.target.value })} /></div>
                 <div><label className="label" htmlFor="o-wie">Verantwoordelijke</label>
                   <select id="o-wie" className="veld" value={bewerk.verantwoordelijke} onChange={(e) => setBewerk({ ...bewerk, verantwoordelijke: e.target.value })}>
                     <option value="">-</option>
-                    {[...new Map([...staf, ...(bewerk.verantwoordelijke ? [{ email: bewerk.verantwoordelijke, naam: data.staf.naamVan(bewerk.verantwoordelijke) }] : [])].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+                    {[...new Map([...staf, ...(bewerk.verantwoordelijke ? [{ email: bewerk.verantwoordelijke, naam: data.staf.naamVan(bewerk.verantwoordelijke) }] : [])].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
                   </select>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-4"><label className="label" htmlFor="o-notitie">Hoe (werkwijze, contact firma...)</label><input id="o-notitie" className="veld" value={bewerk.notitie} onChange={(e) => setBewerk({ ...bewerk, notitie: e.target.value })} /></div>

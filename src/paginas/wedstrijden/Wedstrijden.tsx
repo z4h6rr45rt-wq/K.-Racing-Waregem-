@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -103,7 +104,7 @@ export function Wedstrijden() {
           <label className="label" htmlFor="w-team">Team</label>
           <select id="w-team" value={weergave === 'minuten' ? minutenTeam : team} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
             {weergave !== 'minuten' && <option value="">Alle teams</option>}
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
       </Kaart>
@@ -459,8 +460,8 @@ function Selectie({
                   onChange={(e) => zetStatus(p.id, e.target.value)}
                   className={cn('veld w-44! py-1.5', w === 'geselecteerd' && 'border-emerald-500/50 bg-emerald-500/5 font-semibold text-tekst')}
                 >
-                  <option value="geselecteerd">geselecteerd</option>
-                  {AFWEZIG.map((x) => <option key={x} value={x}>{x}</option>)}
+                  <option value="geselecteerd">Geselecteerd</option>
+                  {AFWEZIG.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
                 </select>
               </li>
             )
@@ -526,7 +527,7 @@ function Opstelling({ f, zet, opVeld, naam, mag }: { f: Concept; zet: (v: Partia
           <div>
             <label className="label" htmlFor="formatie">Formatie</label>
             <select id="formatie" value={FORMATIES[opVeld].includes(f.formatie) ? f.formatie : FORMATIES[opVeld][0]} disabled={!mag} onChange={(e) => zet({ formatie: e.target.value, opstelling: {} })} className="veld w-32">
-              {FORMATIES[opVeld].map((x) => <option key={x} value={x}>{x}</option>)}
+              {FORMATIES[opVeld].map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
             </select>
           </div>
           {mag && geplaatst.size > 0 && <Knop variant="stil" onClick={() => zet({ opstelling: {} })}>Opstelling wissen</Knop>}
@@ -554,7 +555,7 @@ function Opstelling({ f, zet, opVeld, naam, mag }: { f: Concept; zet: (v: Partia
                   className="w-full truncate rounded-lg bg-black/45 px-1.5 py-1 text-center text-xs text-white outline-none focus:ring-2 focus:ring-white"
                 >
                   <option value="">{p.label} – kies…</option>
-                  {f.selectie.filter((x) => x === pid || !geplaatst.has(x)).map((x) => <option key={x} value={x}>{naam(x).replace(/ \(fictief\)$/, '')}</option>)}
+                  {f.selectie.filter((x) => x === pid || !geplaatst.has(x)).map((x) => <option key={x} value={x}>{hoofdletter(String(naam(x).replace(/ \(fictief\)$/, '')))}</option>)}
                 </select>
               </div>
             )
@@ -615,8 +616,8 @@ function Verloop({
     <div>
       <label className="label" htmlFor={id}>{label}</label>
       <select id={id} value={waarde} onChange={(e) => zetW(e.target.value)} className="veld min-w-48">
-        <option value="">{leegTekst}</option>
-        {lijst.map((p) => <option key={p} value={p}>{naam(p)}</option>)}
+        <option value="">{hoofdletter(String(leegTekst))}</option>
+        {lijst.map((p) => <option key={p} value={p}>{hoofdletter(String(naam(p)))}</option>)}
       </select>
     </div>
   )
@@ -675,7 +676,7 @@ function Verloop({
             <div>
               <label className="label" htmlFor="g-soort">Wat</label>
               <select id="g-soort" value={nieuw.soort} onChange={(e) => setNieuw({ ...nieuw, soort: e.target.value as SoortGebeurtenis, inId: '', assistId: '' })} className="veld w-36">
-                {(Object.keys(GEBEURTENIS_NAAM) as SoortGebeurtenis[]).map((x) => <option key={x} value={x}>{GEBEURTENIS_NAAM[x]}</option>)}
+                {(Object.keys(GEBEURTENIS_NAAM) as SoortGebeurtenis[]).map((x) => <option key={x} value={x}>{hoofdletter(String(GEBEURTENIS_NAAM[x]))}</option>)}
               </select>
             </div>
             {kies('g-speler', nieuw.soort === 'wissel' ? 'Eruit' : 'Speler', nieuw.persoonId, (v) => setNieuw({ ...nieuw, persoonId: v }), f.selectie)}

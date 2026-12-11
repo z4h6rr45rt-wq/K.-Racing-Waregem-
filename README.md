@@ -59,6 +59,10 @@ De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier 
 - **Naar agenda (.ics):** de komende 26 weken (gefilterd op team) als bestand voor Outlook, Google Agenda of gsm. Recht *Exporteren* nodig (standaard TVJO en clubadministratie).
 - De module staat bij een nieuwe inrichting **uit** (fase 2). Aanzetten: Administration Center → Modules. In de demo staat ze aan.
 
+## Schrijfwijze
+
+Keuzes in lijsten en knoppen, en labels (bv. *Gedaan*, *Te laat*) beginnen overal met een hoofdletter. Dat is enkel de weergave: de bewaarde waarden blijven dezelfde, zodat bestaande gegevens, filters en imports gewoon blijven werken.
+
 ## Op de iPhone (snelkoppeling op het beginscherm)
 
 - **Updates:** een webapp op het beginscherm heeft geen vernieuwknop en blijft in het geheugen. De app kijkt daarom zelf (bij openen en elke 10 minuten) of er een nieuwe versie online staat en toont dan onderaan *Er is een nieuwe versie van de app* met een knop **Vernieuwen**. Lukt dat niet: veeg de app helemaal weg in de appkiezer en open ze opnieuw.

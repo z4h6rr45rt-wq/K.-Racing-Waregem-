@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../../data/tekst'
 import { useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
 import {
   ELEMENTEN,
@@ -424,15 +425,15 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
         <div className="space-y-1.5">
           <p className="text-xs text-gedempt">Plaats een volledig team in een systeem. De volgende keer komt de tegenstander aan de andere kant.</p>
           <select aria-label="Systeem" value={systeem} onChange={(e) => setSysteem(e.target.value)} className="veld py-1 text-xs">
-            {Object.keys(OPSTELLINGEN).map((x) => <option key={x}>{x}</option>)}
+            {Object.keys(OPSTELLINGEN).map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
           </select>
           <div className="flex gap-1">
             <select aria-label="Ploegkleur" value={ploegKleur} onChange={(e) => setPloegKleur(e.target.value as Kleur)} className="veld py-1 text-xs">
-              {KLEURNAMEN.map((x) => <option key={x}>{x}</option>)}
+              {KLEURNAMEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
             </select>
             <select aria-label="Kant" value={kant} onChange={(e) => setKant(e.target.value as 'a' | 'b')} className="veld py-1 text-xs">
-              <option value="a">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'onder' : 'links'}</option>
-              <option value="b">{waarde.veld === 'half' || waarde.veld === 'kwart' ? 'boven' : 'rechts'}</option>
+              <option value="a">{hoofdletter(String(waarde.veld === 'half' || waarde.veld === 'kwart' ? 'onder' : 'links'))}</option>
+              <option value="b">{hoofdletter(String(waarde.veld === 'half' || waarde.veld === 'kwart' ? 'boven' : 'rechts'))}</option>
             </select>
           </div>
           <Knop
@@ -485,7 +486,7 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
               onChange={(e) => zet({ ...waarde, veld: e.target.value as Veld })}
               className="veld w-auto! py-1 text-xs"
             >
-              {Object.entries(VELDEN).map(([v, naam]) => <option key={v} value={v}>{naam}</option>)}
+              {Object.entries(VELDEN).map(([v, naam]) => <option key={v} value={v}>{hoofdletter(String(naam))}</option>)}
             </select>
           </label>
           <span className="ml-auto flex items-center gap-0.5">
@@ -742,13 +743,13 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
                     <div>
                       <label className="label" htmlFor="s-vulling">Vulling</label>
                       <select id="s-vulling" value={gekozen.f ?? 'vlak'} onChange={(e) => eig({ f: e.target.value as Vulling })} className="veld py-1 text-xs">
-                        {Object.entries(VULLINGEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                        {Object.entries(VULLINGEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
                       </select>
                     </div>
                     <div>
                       <label className="label" htmlFor="s-rand">Rand</label>
                       <select id="s-rand" value={gekozen.rs ?? 'stippel'} onChange={(e) => eig({ rs: e.target.value as Rand })} className="veld py-1 text-xs">
-                        {Object.entries(RANDEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                        {Object.entries(RANDEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
                       </select>
                     </div>
                   </div>

@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -22,7 +23,7 @@ function Keuze<T extends string>({ label, opties, waarde, kies }: { label: strin
     <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-xl border border-rand text-sm">
       {opties.map(([v, naam]) => (
         <button key={v} type="button" role="radio" aria-checked={waarde === v} onClick={() => kies(v)} className={cn('px-3 py-2', waarde === v ? 'bg-inkt font-semibold text-white' : 'bg-kaart hover:bg-papier')}>
-          {naam}
+          {hoofdletter(naam)}
         </button>
       ))}
     </div>
@@ -52,8 +53,8 @@ export function Tekentool() {
         <div>
           <label className="label" htmlFor="tk-soort">Soort</label>
           <select id="tk-soort" className="veld min-w-44" value={f.soort} onChange={(e) => setF({ ...f, soort: e.target.value as Soort | '' })}>
-            <option value="">alle soorten</option>
-            {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+            <option value="">Alle soorten</option>
+            {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
           </select>
         </div>
         <div className="min-w-52 flex-1">
@@ -187,7 +188,7 @@ export function TekeningDetail() {
               <div>
                 <label className="label" htmlFor="tk-soort-t">Soort</label>
                 <select id="tk-soort-t" className="veld" value={huidig.soort} onChange={(e) => zet({ soort: e.target.value as Soort })}>
-                  {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
                 </select>
               </div>
               <Keuze label="Zichtbaar voor" opties={[['ja', 'Gedeeld met de staf'], ['nee', 'Enkel ik']]} waarde={huidig.gedeeld ? 'ja' : 'nee'} kies={(v) => zet({ gedeeld: v === 'ja' })} />

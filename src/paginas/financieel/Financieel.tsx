@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -79,7 +80,7 @@ function MaandKeuze({ maand, kies, maanden, b }: { maand: string; kies: (m: stri
       <div>
         <label className="label" htmlFor="f-maand">Maand</label>
         <select id="f-maand" className="veld" value={maand} onChange={(e) => kies(e.target.value)}>
-          {maanden.map((m) => <option key={m} value={m}>{maandNaam(m)}</option>)}
+          {maanden.map((m) => <option key={m} value={m}>{hoofdletter(String(maandNaam(m)))}</option>)}
         </select>
       </div>
       <span className="pb-2.5">{status}</span>
@@ -228,7 +229,7 @@ export function MijnPrestaties() {
           <div className="grid gap-2 sm:grid-cols-[auto_auto_1fr_auto]">
             <input aria-label="Datum prestatie" type="date" min={`${maand}-01`} max={nu} className="veld" value={extra.datum} onChange={(e) => setExtra({ ...extra, datum: e.target.value })} />
             <select aria-label="Soort prestatie" className="veld" value={extra.soort} onChange={(e) => setExtra({ ...extra, soort: e.target.value as PrestatieSoort })}>
-              {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+              {Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
             </select>
             <input aria-label="Wat deed u?" placeholder="Wat deed u?" className="veld" value={extra.omschrijving} onChange={(e) => setExtra({ ...extra, omschrijving: e.target.value })} />
             <Knop onClick={toevoegen} disabled={actie.bezig}>Prestatie toevoegen</Knop>

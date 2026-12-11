@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -88,7 +89,7 @@ export function Evaluaties() {
           <div className="ml-auto">
             <label className="label" htmlFor="e-team">Team</label>
             <select id="e-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+              {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
             </select>
           </div>
         )}
@@ -287,8 +288,8 @@ export function EvaluatieDetail() {
             <div>
               <label className="label" htmlFor="ev-form">Formulier</label>
               <select id="ev-form" className="veld" disabled={!bewerkbaar || Object.keys(huidig.scores).length > 0} value={huidig.formulierId} onChange={(x) => zet({ formulierId: x.target.value })}>
-                {!f && <option value="">kies...</option>}
-                {[...keuzes, ...(f && !keuzes.includes(f) ? [f] : [])].map((x) => <option key={x.id} value={x.id}>{x.naam}</option>)}
+                {!f && <option value="">Kies...</option>}
+                {[...keuzes, ...(f && !keuzes.includes(f) ? [f] : [])].map((x) => <option key={x.id} value={x.id}>{hoofdletter(String(x.naam))}</option>)}
               </select>
             </div>
           </Kaart>
@@ -550,7 +551,7 @@ export function FormulierDetail() {
             {f.criteria.map((c, i) => (
               <li key={c.id} className="grid gap-2 rounded-xl border border-rand p-2 sm:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <select aria-label={`Criterium ${i + 1} rubriek`} className="veld" value={c.rubriek} onChange={(x) => zetCrit(i, { rubriek: x.target.value as typeof c.rubriek })}>
-                  {RUBRIEKEN.map((r) => <option key={r} value={r}>{RUBRIEK_NAAM[r]}</option>)}
+                  {RUBRIEKEN.map((r) => <option key={r} value={r}>{hoofdletter(String(RUBRIEK_NAAM[r]))}</option>)}
                 </select>
                 <input aria-label={`Criterium ${i + 1} titel`} className="veld" value={c.titel} onChange={(x) => zetCrit(i, { titel: x.target.value })} />
                 <input aria-label={`Criterium ${i + 1} uitleg`} className="veld" placeholder="uitleg (optioneel)" value={c.uitleg} onChange={(x) => zetCrit(i, { uitleg: x.target.value })} />
@@ -570,9 +571,9 @@ export function FormulierDetail() {
           <div>
             <label className="label" htmlFor="f-voor">Voor</label>
             <select id="f-voor" className="veld" value={f.doelgroep} onChange={(x) => zet({ doelgroep: x.target.value as Formulier['doelgroep'] })}>
-              <option value="alle">alle spelers</option>
-              <option value="veldspelers">veldspelers</option>
-              <option value="keepers">keepers</option>
+              <option value="alle">Alle spelers</option>
+              <option value="veldspelers">Veldspelers</option>
+              <option value="keepers">Keepers</option>
             </select>
           </div>
           <fieldset>
@@ -595,7 +596,7 @@ export function FormulierDetail() {
               const max = Number(x.target.value)
               zet({ schaal: { max, labels: Array.from({ length: max }, (_, i) => f.schaal.labels[i] ?? String(i + 1)) } })
             }}>
-              {[3, 4, 5, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+              {[3, 4, 5, 10].map((n) => <option key={n} value={n}>{hoofdletter(String(n))}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-2">

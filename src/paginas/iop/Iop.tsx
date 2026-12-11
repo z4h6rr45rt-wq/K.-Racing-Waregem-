@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -84,7 +85,7 @@ export function Iops() {
         <div className="ml-auto">
           <label className="label" htmlFor="i-team">Team</label>
           <select id="i-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
       </Kaart>
@@ -262,14 +263,14 @@ export function IopDetail() {
                       onClick={() => zetDoel(i, { status: x })}
                       className={cn('rounded-full border px-3 py-1 text-xs font-semibold', d.status === x ? STATUS_STIJL[x] + ' ring-2 ring-inkt/20' : 'border-rand text-gedempt', !magBewerken && d.status !== x && 'opacity-50')}
                     >
-                      {x}
+                      {hoofdletter(x)}
                     </button>
                   ))}
                 </div>
                 {magBewerken ? (
                   <div className="mt-3 grid gap-2 md:grid-cols-[160px_160px_minmax(0,1fr)]">
                     <select aria-label={`Doel ${i + 1} rubriek`} className="veld" value={d.rubriek} onChange={(x) => zetDoel(i, { rubriek: x.target.value as Doel['rubriek'] })}>
-                      {RUBRIEKEN.map((rb) => <option key={rb} value={rb}>{RUBRIEK_NAAM[rb]}</option>)}
+                      {RUBRIEKEN.map((rb) => <option key={rb} value={rb}>{hoofdletter(String(RUBRIEK_NAAM[rb]))}</option>)}
                     </select>
                     <input aria-label={`Doel ${i + 1} deadline`} type="date" className="veld" value={d.deadline} onChange={(x) => zetDoel(i, { deadline: x.target.value })} />
                     <input aria-label={`Doel ${i + 1} toelichting`} className="veld" placeholder="Wat willen we zien?" value={d.toelichting} onChange={(x) => zetDoel(i, { toelichting: x.target.value })} />
@@ -310,7 +311,7 @@ export function IopDetail() {
                   <option value="">+ Doel uit het jaarplan {code}...</option>
                   {uitJaarplan.map((g) => (
                     <optgroup key={g.vak} label={g.naam}>
-                      {g.doelen.map((d) => <option key={d.titel} value={d.titel}>{d.titel}</option>)}
+                      {g.doelen.map((d) => <option key={d.titel} value={d.titel}>{hoofdletter(String(d.titel))}</option>)}
                     </optgroup>
                   ))}
                 </select>
@@ -354,7 +355,7 @@ export function IopDetail() {
                 <textarea aria-label="Nieuwe opvolging" rows={2} className="veld" placeholder="Wat zag je, wat spraken jullie af?" value={notitie.tekst} onChange={(x) => setNotitie({ ...notitie, tekst: x.target.value })} />
                 <div className="grid grid-cols-2 gap-2">
                   <select aria-label="Over doel" className="veld" value={notitie.doelId} onChange={(x) => setNotitie({ ...notitie, doelId: x.target.value })}>
-                    <option value="">algemeen</option>
+                    <option value="">Algemeen</option>
                     {iop.doelen.map((d, i) => <option key={d.id} value={d.id}>{i + 1}. {d.titel}</option>)}
                   </select>
                   <input aria-label="Datum opvolging" type="date" className="veld" value={notitie.datum} onChange={(x) => setNotitie({ ...notitie, datum: x.target.value })} />

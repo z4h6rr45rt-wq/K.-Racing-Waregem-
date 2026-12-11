@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -81,7 +82,7 @@ export function Video() {
         <div className="ml-auto">
           <label className="label" htmlFor="v-team">Team</label>
           <select id="v-team" className="veld min-w-36" value={teamId} onChange={(e) => setTeam(e.target.value)}>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
           </select>
         </div>
       </Kaart>
@@ -222,7 +223,7 @@ export function VideoAnalyse() {
                 <div role="radiogroup" aria-label="Tag" className="flex flex-wrap gap-1.5">
                   {TAGS.map((t) => (
                     <button key={t} type="button" role="radio" aria-checked={nieuw.tag === t} onClick={() => setNieuw({ ...nieuw, tag: t })}
-                      className={cn('rounded-full border px-2.5 py-1 text-xs font-semibold', nieuw.tag === t ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}>{t}</button>
+                      className={cn('rounded-full border px-2.5 py-1 text-xs font-semibold', nieuw.tag === t ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}>{hoofdletter(t)}</button>
                   ))}
                 </div>
               </div>
@@ -265,12 +266,12 @@ export function VideoAnalyse() {
           <div className="flex flex-wrap items-center gap-2 px-5 pt-5 md:px-6">
             <h2 className="mr-auto font-semibold">Momenten ({o.momenten.length})</h2>
             <select aria-label="Filter tag" className="veld" style={{ width: 150 }} value={filterTag} onChange={(e) => setFilterTag(e.target.value as Tag | '')}>
-              <option value="">alle tags</option>
+              <option value="">Alle tags</option>
               {perTag(o.momenten).map(([t, n]) => <option key={t} value={t}>{t} ({n})</option>)}
             </select>
             <select aria-label="Filter speler" className="veld" style={{ width: 170 }} value={filterSpeler} onChange={(e) => setFilterSpeler(e.target.value)}>
-              <option value="">alle spelers</option>
-              {inMomenten.map((p) => <option key={p} value={p}>{naam(data, p)}</option>)}
+              <option value="">Alle spelers</option>
+              {inMomenten.map((p) => <option key={p} value={p}>{hoofdletter(String(naam(data, p)))}</option>)}
             </select>
           </div>
           {zichtbaar.length === 0 ? <p className="p-5 text-sm text-gedempt">Geen momenten.</p> : (

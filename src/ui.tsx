@@ -1,3 +1,4 @@
+import { hoofdletter } from './data/tekst'
 import { clsx } from 'clsx'
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 
@@ -35,7 +36,7 @@ export function Badge({ kleur = 'grijs', children }: { kleur?: 'grijs' | 'rood' 
     geel: 'bg-geel/25 text-yellow-800 dark:text-geel',
     groen: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   }[kleur]
-  return <span className={cn('inline-block shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', k)}>{children}</span>
+  return <span className={cn('inline-block shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', k)}>{typeof children === 'string' ? hoofdletter(children) : children}</span>
 }
 
 export function PaginaKop({ titel, uitleg, children }: { titel: string; uitleg?: string; children?: ReactNode }) {

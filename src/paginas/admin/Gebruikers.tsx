@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -206,7 +207,7 @@ export function GebruikerDetail() {
                 <label className="label" htmlFor="rol">Rol</label>
                 <select id="rol" name="rol" required className="veld" defaultValue="">
                   <option value="" disabled>Kies...</option>
-                  {toekenbaar.map((x) => <option key={x.id} value={x.id}>{x.naam}</option>)}
+                  {toekenbaar.map((x) => <option key={x.id} value={x.id}>{hoofdletter(String(x.naam))}</option>)}
                 </select>
               </div>
               <div>
@@ -221,7 +222,7 @@ export function GebruikerDetail() {
                 <div>
                   <label className="label" htmlFor="team">Team</label>
                   <select id="team" name="team" required className="veld">
-                    {seizoenTeams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+                    {seizoenTeams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
                   </select>
                 </div>
               )}
@@ -229,7 +230,7 @@ export function GebruikerDetail() {
                 <div>
                   <label className="label" htmlFor="leeftijd">Leeftijdscategorie</label>
                   <select id="leeftijd" name="leeftijd" required className="veld">
-                    {s.leeftijden.map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}
+                    {s.leeftijden.map((l) => <option key={l.id} value={l.id}>{hoofdletter(String(l.code))}</option>)}
                   </select>
                 </div>
               )}

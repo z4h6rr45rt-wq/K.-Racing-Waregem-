@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -246,7 +247,7 @@ export function JaarplanDetail() {
             <label className="label" htmlFor="kopie">Kopieer van andere leeftijd</label>
             <select id="kopie" value={kopie} onChange={(e) => setKopie(e.target.value)} className="veld min-w-40">
               <option value="">Kies...</option>
-              {anderePlannen.map((p) => <option key={p.id} value={p.id}>{s.leeftijden.find((x) => x.id === p.leeftijdId)?.code}</option>)}
+              {anderePlannen.map((p) => <option key={p.id} value={p.id}>{hoofdletter(String(s.leeftijden.find((x) => x.id === p.leeftijdId)?.code))}</option>)}
             </select>
           </div>
           <Knop variant="secundair" disabled={!kopie} onClick={kopieer}>Overnemen</Knop>
@@ -379,7 +380,7 @@ function PeriodeForm({ p, zet, doelen }: { p: Periode; zet: (v: Partial<Periode>
           <label className="label" htmlFor={veld('thema')}>Hoofdthema</label>
           <select id={veld('thema')} value={p.thema} onChange={(e) => zet({ thema: e.target.value as Thema | '' })} className="veld" disabled={p.rust}>
             <option value="">-</option>
-            {THEMA_CODES.map((t) => <option key={t} value={t}>{THEMAS[t].naam}</option>)}
+            {THEMA_CODES.map((t) => <option key={t} value={t}>{hoofdletter(String(THEMAS[t].naam))}</option>)}
           </select>
         </div>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">

@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -98,7 +99,7 @@ export function Communicatie() {
         <div role="radiogroup" aria-label="Weergave" className="mb-4 inline-flex overflow-hidden rounded-xl border border-rand text-sm">
           {keuzes.map(([k, t]) => (
             <button key={k} type="button" role="radio" aria-checked={weergave === k} onClick={() => setWeergave(k)} className={cn('px-3 py-2 font-medium', weergave === k ? 'bg-inkt text-white' : 'bg-kaart hover:bg-papier')}>
-              {t}
+              {hoofdletter(t)}
             </button>
           ))}
         </div>
@@ -205,7 +206,7 @@ function Formulier({ m, knop, bewaar }: { m?: Mededeling; knop: string; bewaar: 
             .map(([k, t]) => (
               <button key={k} type="button" role="radio" aria-checked={v.soort === k} onClick={() => setV({ ...v, soort: k })}
                 className={cn('rounded-full border px-3 py-1 text-sm font-semibold', v.soort === k ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}>
-                {t}
+                {hoofdletter(t)}
               </button>
             ))}
         </div>

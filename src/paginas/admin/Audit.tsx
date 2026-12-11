@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
@@ -43,14 +44,14 @@ export function Audit() {
           <label className="label" htmlFor="flijst">Lijst</label>
           <select id="flijst" value={lijst} onChange={(e) => setLijst(e.target.value)} className="veld">
             <option value="">Alle</option>
-            {lijsten.map((l) => <option key={l}>{l}</option>)}
+            {lijsten.map((l) => <option key={l} value={l}>{hoofdletter(String(l))}</option>)}
           </select>
         </div>
         <div>
           <label className="label" htmlFor="factie">Actie</label>
           <select id="factie" value={actie} onChange={(e) => setActie(e.target.value)} className="veld">
             <option value="">Alle</option>
-            {acties.map((l) => <option key={l}>{l}</option>)}
+            {acties.map((l) => <option key={l} value={l}>{hoofdletter(String(l))}</option>)}
           </select>
         </div>
         <div>

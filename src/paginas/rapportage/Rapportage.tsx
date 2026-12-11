@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -91,7 +92,7 @@ function usePeriode(s: Sessie) {
             onClick={() => zet(v === 'eigen' ? { periode: v, van: periode.van, tot: periode.tot } : { periode: v })}
             className={cn('px-3 py-2', geldig === v ? 'bg-inkt font-semibold text-white' : 'bg-kaart hover:bg-papier')}
           >
-            {n}
+            {hoofdletter(n)}
           </button>
         ))}
       </div>
@@ -208,7 +209,7 @@ export function TeamRapport() {
           <div>
             <label className="label" htmlFor="r-team">Team</label>
             <select id="r-team" className="veld" value={id} onChange={(e) => nav(`/rapportage/team/${e.target.value}?${query}`)}>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+              {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
             </select>
           </div>
         )}
@@ -242,7 +243,7 @@ export function TeamRapport() {
                 <div>
                   <label className="label" htmlFor="r-sorteer">Sorteren op</label>
                   <select id="r-sorteer" className="veld" value={op} onChange={(e) => setOp(e.target.value as Sortering)}>
-                    {(Object.entries(SORTERINGEN) as [Sortering, string][]).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                    {(Object.entries(SORTERINGEN) as [Sortering, string][]).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}
                   </select>
                 </div>
                 {s.heeft(M, 'E', id) && <Knop variant="secundair" onClick={exporteer}>Exporteren (CSV)</Knop>}

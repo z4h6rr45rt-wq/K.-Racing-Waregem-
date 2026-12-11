@@ -87,7 +87,7 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
                     <label className="label" htmlFor={pid('categorie')}>Categorie</label>
                     <select id={pid('categorie')} name={naam('categorie')} defaultValue={p?.categorie ?? ''} disabled={uit} className="veld">
                       <option value="">–</option>
-                      {[...new Set([...CATEGORIEEN, p?.categorie ?? ''].filter(Boolean))].map((c) => <option key={c} value={c}>{c}</option>)}
+                      {[...new Set([...CATEGORIEEN, p?.categorie ?? ''].filter(Boolean))].map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
                     </select>
                   </div>
                   {cel('trainer', 'Trainer')}

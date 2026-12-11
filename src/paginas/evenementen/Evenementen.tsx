@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
@@ -58,7 +59,7 @@ function Keuze<T extends string>({ label, opties, waarde, kies }: { label: strin
     <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-xl border border-rand text-sm">
       {opties.map(([v, naam]) => (
         <button key={v} type="button" role="radio" aria-checked={waarde === v} onClick={() => kies(v)} className={cn('px-3 py-2', waarde === v ? 'bg-inkt font-semibold text-white' : 'bg-kaart hover:bg-papier')}>
-          {naam}
+          {hoofdletter(naam)}
         </button>
       ))}
     </div>
@@ -200,10 +201,10 @@ function EvenementFormulier({ begin, nieuw, staf, opslaan, bezig }: {
       <Kaart className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2"><label className="label" htmlFor="ev-titel">Titel</label><input id="ev-titel" className="veld" value={c.titel} onChange={(e) => zet({ titel: e.target.value })} placeholder="bv. Jeugdtornooi U10-U13" /></div>
         <div><label className="label" htmlFor="ev-soort">Soort</label>
-          <select id="ev-soort" className="veld" value={c.soort} onChange={(e) => zet({ soort: e.target.value as Soort })}>{Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          <select id="ev-soort" className="veld" value={c.soort} onChange={(e) => zet({ soort: e.target.value as Soort })}>{Object.entries(SOORTEN).map(([v, n]) => <option key={v} value={v}>{hoofdletter(String(n))}</option>)}</select>
         </div>
         <div><label className="label" htmlFor="ev-status">Status</label>
-          <select id="ev-status" className="veld" value={c.status} onChange={(e) => zet({ status: e.target.value as Status })}>{STATUSSEN.map((x) => <option key={x}>{x}</option>)}</select>
+          <select id="ev-status" className="veld" value={c.status} onChange={(e) => zet({ status: e.target.value as Status })}>{STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}</select>
         </div>
         <div><label className="label" htmlFor="ev-datum">Datum</label><input id="ev-datum" type="date" className="veld" value={c.datum} onChange={(e) => zet({ datum: e.target.value })} /></div>
         <div><label className="label" htmlFor="ev-tot">Tot en met (meerdaags)</label><input id="ev-tot" type="date" className="veld" value={c.einddatum} onChange={(e) => zet({ einddatum: e.target.value })} /></div>
@@ -212,7 +213,7 @@ function EvenementFormulier({ begin, nieuw, staf, opslaan, bezig }: {
         <div className="sm:col-span-2"><label className="label" htmlFor="ev-locatie">Locatie</label><input id="ev-locatie" className="veld" value={c.locatie} onChange={(e) => zet({ locatie: e.target.value })} /></div>
         <div className="sm:col-span-2"><label className="label" htmlFor="ev-org">Organisator</label>
           <select id="ev-org" className="veld" value={c.organisator} onChange={(e) => zet({ organisator: e.target.value })}>
-            {[...new Map([...staf, { email: c.organisator, naam: c.organisator }].filter((x) => x.email).map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+            {[...new Map([...staf, { email: c.organisator, naam: c.organisator }].filter((x) => x.email).map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
           </select>
         </div>
         <div className="sm:col-span-2 lg:col-span-4"><label className="label" htmlFor="ev-omschrijving">Omschrijving</label><textarea id="ev-omschrijving" rows={3} className="veld" value={c.omschrijving} onChange={(e) => zet({ omschrijving: e.target.value })} /></div>
@@ -404,11 +405,11 @@ export function EvenementDetail() {
         {nieuweTaak && (
           <div className="niet-afdrukken mx-5 mb-4 grid gap-2 rounded-xl border border-rand p-3 sm:grid-cols-[2fr_1fr_1fr_1.5fr_auto] md:mx-6" role="group" aria-label="Taak toevoegen">
             <input aria-label="Nieuwe taak" placeholder="Wat moet er gebeuren?" className="veld" value={nieuweTaak.titel} onChange={(x) => setNieuweTaak({ ...nieuweTaak, titel: x.target.value })} />
-            <select aria-label="Fase nieuwe taak" className="veld" value={nieuweTaak.fase} onChange={(x) => setNieuweTaak({ ...nieuweTaak, fase: x.target.value as Fase })}>{FASEN.map((f) => <option key={f}>{f}</option>)}</select>
+            <select aria-label="Fase nieuwe taak" className="veld" value={nieuweTaak.fase} onChange={(x) => setNieuweTaak({ ...nieuweTaak, fase: x.target.value as Fase })}>{FASEN.map((f) => <option key={f} value={f}>{hoofdletter(String(f))}</option>)}</select>
             <input aria-label="Deadline nieuwe taak" type="date" className="veld" value={nieuweTaak.deadline} onChange={(x) => setNieuweTaak({ ...nieuweTaak, deadline: x.target.value })} />
             <select aria-label="Verantwoordelijke nieuwe taak" className="veld" value={nieuweTaak.verantwoordelijke} onChange={(x) => setNieuweTaak({ ...nieuweTaak, verantwoordelijke: x.target.value })}>
-              <option value="">nog op te nemen</option>
-              {staf.map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+              <option value="">Nog op te nemen</option>
+              {staf.map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
             </select>
             <div className="flex gap-1"><Knop onClick={taakToevoegen} disabled={actie.bezig}>Toevoegen</Knop><Knop variant="stil" onClick={() => setNieuweTaak(null)}>Sluiten</Knop></div>
           </div>
@@ -421,13 +422,13 @@ export function EvenementDetail() {
                 taakBewerk?.id === t.id ? (
                   <li key={t.id} className="grid gap-2 px-5 py-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr_1fr] md:px-6" aria-label={`Taak ${t.titel} aanpassen`}>
                     <input aria-label="Taak" className="veld" value={taakBewerk.titel} onChange={(x) => setTaakBewerk({ ...taakBewerk, titel: x.target.value })} />
-                    <select aria-label="Fase" className="veld" value={taakBewerk.fase} onChange={(x) => setTaakBewerk({ ...taakBewerk, fase: x.target.value as Fase })}>{FASEN.map((f) => <option key={f}>{f}</option>)}</select>
+                    <select aria-label="Fase" className="veld" value={taakBewerk.fase} onChange={(x) => setTaakBewerk({ ...taakBewerk, fase: x.target.value as Fase })}>{FASEN.map((f) => <option key={f} value={f}>{hoofdletter(String(f))}</option>)}</select>
                     <input aria-label="Deadline" type="date" className="veld" value={taakBewerk.deadline} onChange={(x) => setTaakBewerk({ ...taakBewerk, deadline: x.target.value })} />
                     <select aria-label="Verantwoordelijke" className="veld" value={taakBewerk.verantwoordelijke} onChange={(x) => setTaakBewerk({ ...taakBewerk, verantwoordelijke: x.target.value })}>
-                      <option value="">nog op te nemen</option>
-                      {[...new Map([...staf, ...(t.verantwoordelijke ? [{ email: t.verantwoordelijke, naam: naamVan(t.verantwoordelijke) }] : [])].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{x.naam}</option>)}
+                      <option value="">Nog op te nemen</option>
+                      {[...new Map([...staf, ...(t.verantwoordelijke ? [{ email: t.verantwoordelijke, naam: naamVan(t.verantwoordelijke) }] : [])].map((x) => [x.email.toLowerCase(), x])).values()].map((x) => <option key={x.email} value={x.email}>{hoofdletter(String(x.naam))}</option>)}
                     </select>
-                    <select aria-label="Status" className="veld" value={taakBewerk.status} onChange={(x) => setTaakBewerk({ ...taakBewerk, status: x.target.value as TaakStatus })}>{TAAK_STATUSSEN.map((x) => <option key={x}>{x}</option>)}</select>
+                    <select aria-label="Status" className="veld" value={taakBewerk.status} onChange={(x) => setTaakBewerk({ ...taakBewerk, status: x.target.value as TaakStatus })}>{TAAK_STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}</select>
                     <input aria-label="Notitie" placeholder="Notitie" className="veld sm:col-span-2 lg:col-span-4" value={taakBewerk.notitie} onChange={(x) => setTaakBewerk({ ...taakBewerk, notitie: x.target.value })} />
                     <div className="flex gap-1"><Knop onClick={taakOpslaan} disabled={actie.bezig}>Opslaan</Knop><Knop variant="stil" onClick={() => setTaakBewerk(null)}>Annuleren</Knop></div>
                   </li>
@@ -446,7 +447,7 @@ export function EvenementDetail() {
                     )}
                     {magTaakBijwerken(t, e, r) && isLopend(e) ? (
                       <select aria-label={`Status ${t.titel}`} className="veld w-auto! py-1 text-xs" value={t.status} onChange={(x) => void taakWijzig(t, { Status: x.target.value }, `${t.titel}: ${x.target.value}.`)}>
-                        {TAAK_STATUSSEN.map((x) => <option key={x}>{x}</option>)}
+                        {TAAK_STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
                       </select>
                     ) : (
                       <Badge kleur={TAAK_KLEUR[t.status]}>{t.status}</Badge>

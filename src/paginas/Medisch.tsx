@@ -1,3 +1,4 @@
+import { hoofdletter } from '../data/tekst'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSessie } from '../sessie'
@@ -156,7 +157,7 @@ function NieuweRegistratie({ data, herlaad }: { data: Data; herlaad: () => void 
   const kies = (naam: string, label: string, opties: readonly string[]) => (
     <div>
       <label className="label" htmlFor={naam}>{label}</label>
-      <select id={naam} name={naam} className="veld">{opties.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+      <select id={naam} name={naam} className="veld">{opties.map((o) => <option key={o} value={o}>{hoofdletter(String(o))}</option>)}</select>
     </div>
   )
   return (
@@ -250,8 +251,8 @@ function Cijfers({ data }: { data: Data }) {
     <>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <select aria-label="Team" className="veld" style={{ width: 160 }} value={team} onChange={(e) => setTeam(e.target.value)}>
-          <option value="">alle teams</option>
-          {teams.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+          <option value="">Alle teams</option>
+          {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
         </select>
         <p className="text-sm text-gedempt">Seizoen {seizoen?.naam}: <b>{c.aantal}</b> registraties, <b>{c.lopend}</b> lopend, gemiddeld <b>{c.gemiddeldeDagen ?? '–'}</b> dagen afwezig.</p>
       </div>
@@ -365,7 +366,7 @@ export function MedischDetail() {
             {([['soort', 'Soort', SOORTEN], ['context', 'Ontstaan', CONTEXTEN], ['lichaamsdeel', 'Lichaamsdeel', LICHAAMSDELEN]] as const).map(([k, label, opties]) => (
               <div key={k}><label className="label" htmlFor={`m-${k}`}>{label}</label>
                 <select id={`m-${k}`} className="veld" disabled={!mag} value={b[k]} onChange={(e) => zet({ [k]: e.target.value })}>
-                  {[...new Set([...opties, b[k]].filter(Boolean))].map((o) => <option key={o} value={o}>{o}</option>)}
+                  {[...new Set([...opties, b[k]].filter(Boolean))].map((o) => <option key={o} value={o}>{hoofdletter(String(o))}</option>)}
                 </select>
               </div>
             ))}

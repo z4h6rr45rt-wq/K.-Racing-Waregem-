@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
@@ -66,7 +67,7 @@ function Keuzeknoppen<T extends string>({ label, opties, waarde, kies }: { label
       {opties.map(([k, t]) => (
         <button key={k} type="button" role="radio" aria-checked={waarde === k} onClick={() => kies(k)}
           className={cn('rounded-full border px-3 py-1 text-sm font-semibold', waarde === k ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}>
-          {t}
+          {hoofdletter(t)}
         </button>
       ))}
     </div>
@@ -301,7 +302,7 @@ function Bouwer({ f, data, herlaad, weg }: { f: Formulier; data: Data; herlaad: 
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <select aria-label={`Soort vraag ${i + 1}`} className="veld" style={{ width: 190 }} disabled={bestaand} value={q.soort} onChange={(e) => zetVraag(i, { soort: e.target.value as Vraagsoort })}>
-                      {VRAAGSOORTEN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                      {VRAAGSOORTEN.map(([k, t]) => <option key={k} value={k}>{hoofdletter(String(t))}</option>)}
                     </select>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.verplicht} onChange={(e) => zetVraag(i, { verplicht: e.target.checked })} />Verplicht</label>
                     <span className="ml-auto flex gap-1">
@@ -589,7 +590,7 @@ export function FormulierResultaten() {
                           <span className="block text-xs text-gedempt">{tijdKort(i.ingediend)}</span>
                         </button>
                         <select aria-label={`Status inzending ${data.naamVan(i.email)} ${tijdKort(i.ingediend)}`} className="veld" style={{ width: 160 }} value={i.status} onChange={(e) => zetStatus(i, e.target.value as InzendingStatus)}>
-                          {INZENDING_STATUSSEN.map((x) => <option key={x}>{x}</option>)}
+                          {INZENDING_STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(String(x))}</option>)}
                         </select>
                       </div>
                       {open === i.id && <Inzendingdetail f={f} i={i} bewaar={(notitie) => zetStatus(i, i.status, notitie)} />}

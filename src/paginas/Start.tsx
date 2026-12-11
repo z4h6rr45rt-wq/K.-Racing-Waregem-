@@ -1,3 +1,4 @@
+import { hoofdletter } from '../data/tekst'
 import { Link } from 'react-router-dom'
 import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
@@ -108,10 +109,10 @@ export function Start() {
                   {week.map((a) => {
                     const voorbij = a.datum < nuIso || (a.datum === nuIso && minuten(a.einde) <= nuMin)
                     const status =
-                      a.status === 'afgelast' ? ['afgelast', 'bg-rood/10 text-rood'] :
-                      a.datum === nuIso && !voorbij ? ['vandaag', 'bg-rood text-white'] :
-                      voorbij ? ['gedaan', 'bg-emerald-50 text-emerald-800'] :
-                      [a.soort, 'bg-papier text-[#3d3d44]']
+                      a.status === 'afgelast' ? ['Afgelast', 'bg-rood/10 text-rood'] :
+                      a.datum === nuIso && !voorbij ? ['Vandaag', 'bg-rood text-white'] :
+                      voorbij ? ['Gedaan', 'bg-emerald-50 text-emerald-800'] :
+                      [hoofdletter(a.soort), 'bg-papier text-[#3d3d44]']
                     const inhoud = (
                       <>
                         <div className="w-11 shrink-0 text-center">
