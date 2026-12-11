@@ -120,7 +120,11 @@ try {
   await page.reload()
   await page.getByRole('button', { name: 'Gedeelde map (actie nodig)' }).click()
   check((await page.getByText(/Dit toestel wisselde nog niets uit/).count()) === 1 && (await page.getByRole('button', { name: 'Gedeelde map (actie nodig)' }).innerText()).includes('Nog niet gedeeld'), 'gedeelde map: nieuw toestel krijgt de raad eerst op te halen')
-  const [deel] = await Promise.all([page.waitForEvent('download'), page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()])
+  await page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()
+  await page.getByRole('alertdialog', { name: 'Toch opslaan?' }).getByRole('button', { name: 'Annuleren' }).click()
+  check(!(await page.getByRole('alertdialog').count()), 'gedeelde map: nieuw toestel vraagt eerst bevestiging in het paneel; annuleren slaat niets op')
+  await page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()
+  const [deel] = await Promise.all([page.waitForEvent('download'), page.getByRole('alertdialog', { name: 'Toch opslaan?' }).getByRole('button', { name: 'Ja, opslaan' }).click()])
   const deelPad = join(mkdtempSync(join(tmpdir(), 'racone-')), deel.suggestedFilename())
   await deel.saveAs(deelPad)
   await page.getByRole('button', { name: 'Gedeelde map', exact: true }).waitFor()
@@ -145,14 +149,22 @@ try {
   // Automatisch synchroniseren (computer): bestand gekozen via de bestandskiezer, hier nagebootst met de privé-opslag van de browser
   await page.addInitScript(() => {
     const greep = async () => (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json', { create: true })
-    window.showSaveFilePicker = greep
+    // zoals de echte browser: de bestandskiezer opent enkel na een klik (gebruikersactie)
+    window.showSaveFilePicker = async () => {
+      if (!navigator.userActivation.isActive) throw new DOMException("Failed to execute 'showSaveFilePicker' on 'Window': Must be handling a user gesture to show a file picker.", 'SecurityError')
+      return greep()
+    }
     window.showOpenFilePicker = async () => [await greep()]
   })
   const leesBestand = () => page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('racone-gegevens.json')).getFile()).text())
+  // als nieuw toestel beginnen: na de bevestiging in het paneel moet de bestandskiezer nog openen
+  await page.evaluate(() => localStorage.removeItem('racone-deel-gesynct|racone-leeg-v1'))
   await page.reload()
   await page.getByRole('button', { name: /^Gedeelde map/ }).click()
   await page.getByRole('region', { name: 'Gedeelde map' }).getByRole('button', { name: 'Opslaan' }).click()
-  await page.getByText(/Vanaf nu synchroniseert de app automatisch/).waitFor()
+  await page.getByRole('alertdialog', { name: 'Toch opslaan?' }).getByRole('button', { name: 'Ja, opslaan' }).click()
+  await page.getByText(/Vanaf nu synchroniseert de app automatisch|Opslaan lukte niet/).waitFor()
+  check(!(await page.getByText(/Opslaan lukte niet/).count()), 'gedeelde map: bestandskiezer opent na de bevestiging (geen "user gesture"-fout)')
   check(JSON.parse(await leesBestand()).app === 'racone', 'automatisch: bestand gekozen en opgeslagen')
   await page.evaluate(() => {
     const d = JSON.parse(localStorage.getItem('racone-leeg-v1'))

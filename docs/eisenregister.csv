@@ -175,3 +175,4 @@ E173;Clubadministratie maakt medewerkers aan en koppelt ze als trainer of afgeva
 E174;Teamafgevaardigde standaard enkel leesrechten (nieuwe inrichting; bestaande installaties passen de rol zelf aan);gebruiker;Administration Center;1;getest;e2e demo
 E175;Nieuwe medewerker: ook clubbrede functies (materiaalmeester, verzorger enkel door Super Administrator, TVJO, sportief coördinator, jeugdcoördinator, bestuurslid);gebruiker;Administration Center;1;getest;unit + e2e demo
 E176;Seizoenen en teams: kolom Stafleden met de aan het team gekoppelde medewerkers en hun functie;gebruiker;Administration Center;1;getest;unit + e2e demo
+E177;Gedeelde map: bevestiging bij een nieuw toestel in het paneel i.p.v. een venster (de bestandskiezer gaf anders de fout Must be handling a user gesture);gebruiker;Gedeelde map;1;getest;e2e leeg

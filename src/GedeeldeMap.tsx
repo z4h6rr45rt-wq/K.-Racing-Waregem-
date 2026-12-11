@@ -42,6 +42,9 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
   // Automatisch: een onthouden bestand waarvoor de browser toestemming gaf (computer, Chrome of Edge)
   const [auto, setAuto] = useState<'aan' | 'toestemming' | 'uit'>('uit')
   const [conflict, setConflict] = useState(false)
+  // Nieuw toestel: bevestigen in het paneel zelf. Een venster (confirm) vóór de bestandskiezer laat de browser
+  // de kiezer niet meer openen ("Must be handling a user gesture").
+  const [bevestig, setBevestig] = useState(false)
 
   const kijk = useCallback(
     async (ophalenMag = false) => {
@@ -116,19 +119,14 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
     } else setMelding('Zonder toestemming kan de app niet automatisch synchroniseren.')
   }
 
-  async function opslaan() {
+  async function opslaan(bevestigd = false) {
     setMelding(null)
     const tekst = DemoStore.backupUitOpslag(sleutel)
     if (!tekst) return setMelding('Er staan nog geen gegevens in de app om op te slaan.')
     const gemaakt = gemaaktVan(tekst)!
     // Nieuw toestel: niet per ongeluk de gegevens van de anderen overschrijven met een (bijna) lege omgeving
-    if (
-      !leesGesynct(sleutel) &&
-      !window.confirm(
-        `Dit toestel haalde nog nooit gegevens op uit de gedeelde map. Staat daar al ${DEEL_NAAM} van een ander toestel, dan overschrijf je die met wat hier staat. Kies dan Annuleren en eerst Ophalen.\n\nToch opslaan (bv. omdat dit het eerste toestel is)?`,
-      )
-    )
-      return
+    if (!leesGesynct(sleutel) && !bevestigd) return setBevestig(true)
+    setBevestig(false)
     setBezig(true)
     try {
       let g = greep
@@ -245,6 +243,18 @@ export function GedeeldeMap({ sleutel }: { sleutel: string }) {
             })()}
             {greep && ` Bestand: ${greep.name}.`}
           </p>
+          {bevestig && (
+            <div role="alertdialog" aria-label="Toch opslaan?" className="mb-3 rounded-lg border border-rood/40 bg-[#FDE2E2] p-2 text-xs">
+              <p className="mb-2">
+                Dit toestel haalde nog nooit gegevens op uit de gedeelde map. Staat daar al <code>{DEEL_NAAM}</code> van een ander toestel, dan overschrijf je die met wat hier staat: kies dan
+                eerst <strong>Ophalen</strong>. Is dit het eerste toestel, kies dan <strong>Ja, opslaan</strong>.
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setBevestig(false)} className="flex-1 rounded-lg border border-rand bg-kaart px-2 py-1.5 font-semibold">Annuleren</button>
+                <button type="button" disabled={bezig} onClick={() => void opslaan(true)} className="flex-1 rounded-lg bg-rood px-2 py-1.5 font-semibold text-white">Ja, opslaan</button>
+              </div>
+            </div>
+          )}
           <div className="flex gap-2">
             <button type="button" disabled={bezig} onClick={() => void ophalen()} className="flex-1 rounded-xl border border-rand px-3 py-2 font-semibold">
               Ophalen
