@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clubToekenning, isClubfunctie, isTeamfunctie, teamToekenningen } from './medewerkers'
+import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, teamToekenningen } from './medewerkers'
 
 describe('medewerkers aan teams koppelen', () => {
   const p = { id: 'p1', email: 'trainer@voorbeeld.test' }
@@ -29,5 +29,19 @@ describe('medewerkers aan teams koppelen', () => {
     expect(clubToekenning(p, 'r9', [{ persoonId: 'p1', rolId: 'r9', teamId: 't1', leeftijdId: '' }])).toHaveLength(1)
     expect(['tvjo', 'bestuurslid', 'materiaalverantwoordelijke', 'medisch', 'sportief_coordinator', 'jeugdcoordinator'].every(isClubfunctie)).toBe(true)
     expect(isClubfunctie('super_admin')).toBe(false)
+  })
+
+  it('stafleden per team: trainers eerst, afgevaardigde daarna, geen gearchiveerde of clubbrede', () => {
+    const rollen = [{ id: 'ra', code: 'teamafgevaardigde', naam: 'Teamafgevaardigde' }, { id: 'rh', code: 'hoofdtrainer', naam: 'Hoofdtrainer' }, { id: 'rt', code: 'tvjo', naam: 'TVJO' }]
+    const pers = (id: string, voornaam: string, gearchiveerd = false) => ({ id, voornaam, achternaam: 'Test', email: `${id}@voorbeeld.test`, gearchiveerd })
+    const personen = [pers('a', 'Piet'), pers('b', 'Kris'), pers('c', 'Oud', true), pers('d', 'Tom')]
+    const toek = [
+      { persoonId: 'a', rolId: 'ra', teamId: 't1' }, { persoonId: 'b', rolId: 'rh', teamId: 't1' }, { persoonId: 'c', rolId: 'rh', teamId: 't1' },
+      { persoonId: 'd', rolId: 'rt', teamId: null }, { persoonId: 'b', rolId: 'rh', teamId: 't2' }, { persoonId: 'b', rolId: 'rh', teamId: 't2' },
+    ]
+    const m = stafPerTeam(toek, personen, rollen)
+    expect(m.get('t1')).toEqual([{ persoonId: 'b', naam: 'Kris Test', functie: 'Hoofdtrainer' }, { persoonId: 'a', naam: 'Piet Test', functie: 'Afgevaardigde' }])
+    expect(m.get('t2')?.map((x) => x.naam)).toEqual(['Kris Test'])
+    expect([...m.keys()].sort()).toEqual(['t1', 't2'])
   })
 })

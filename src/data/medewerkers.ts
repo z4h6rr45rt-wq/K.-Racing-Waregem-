@@ -49,3 +49,39 @@ export function teamToekenningen(
     .filter((t) => t && !al.has(t))
     .map((teamId) => ({ Title: p.email, PersoonId: p.id, RolId: rolId, TeamId: teamId, LeeftijdId: '', SeizoenId: seizoenId }))
 }
+
+export type Staflid = { persoonId: string; naam: string; functie: string }
+
+/**
+ * Stafleden per team: wie via een roltoekenning aan het team gekoppeld is (actieve personen met een e-mailadres).
+ * Volgorde: eerst de teamfuncties (hoofdtrainer, assistent, ..., afgevaardigde), dan andere rollen, telkens op naam.
+ */
+export function stafPerTeam(
+  toekenningen: Pick<GebruikerRol, 'persoonId' | 'rolId' | 'teamId'>[],
+  personen: { id: string; voornaam: string; achternaam: string; email: string; gearchiveerd: boolean }[],
+  rollen: { id: string; code: string; naam: string }[],
+): Map<string, Staflid[]> {
+  const persoon = new Map(personen.filter((p) => p.email && !p.gearchiveerd).map((p) => [p.id, p]))
+  const rol = new Map(rollen.map((r) => [r.id, r]))
+  const volgorde = (code: string) => {
+    const i = (TEAMFUNCTIES as readonly string[]).indexOf(code)
+    return i < 0 ? TEAMFUNCTIES.length : i
+  }
+  const uit = new Map<string, (Staflid & { orde: number })[]>()
+  for (const t of toekenningen) {
+    const p = persoon.get(t.persoonId)
+    const r = rol.get(t.rolId)
+    if (!t.teamId || !p || !r) continue
+    const lijst = uit.get(t.teamId) ?? []
+    const functie = FUNCTIENAAM[r.code] ?? r.naam
+    if (lijst.some((x) => x.persoonId === p.id && x.functie === functie)) continue // dezelfde functie twee keer toegekend
+    lijst.push({ persoonId: p.id, naam: `${p.voornaam} ${p.achternaam}`.trim(), functie, orde: volgorde(r.code) })
+    uit.set(t.teamId, lijst)
+  }
+  return new Map(
+    [...uit].map(([team, lijst]) => [
+      team,
+      lijst.sort((a, b) => a.orde - b.orde || a.naam.localeCompare(b.naam)).map(({ persoonId, naam, functie }) => ({ persoonId, naam, functie })),
+    ]),
+  )
+}

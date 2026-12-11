@@ -174,3 +174,4 @@ E172;Contactgegevens mama of papa meteen zichtbaar, zonder datum van toestemming
 E173;Clubadministratie maakt medewerkers aan en koppelt ze als trainer of afgevaardigde aan een of meer teams (bij aanmaken of later via Teams koppelen; intrekken per team);gebruiker;Administration Center;1;getest;unit + e2e demo
 E174;Teamafgevaardigde standaard enkel leesrechten (nieuwe inrichting; bestaande installaties passen de rol zelf aan);gebruiker;Administration Center;1;getest;e2e demo
 E175;Nieuwe medewerker: ook clubbrede functies (materiaalmeester, verzorger enkel door Super Administrator, TVJO, sportief coördinator, jeugdcoördinator, bestuurslid);gebruiker;Administration Center;1;getest;unit + e2e demo
+E176;Seizoenen en teams: kolom Stafleden met de aan het team gekoppelde medewerkers en hun functie;gebruiker;Administration Center;1;getest;unit + e2e demo

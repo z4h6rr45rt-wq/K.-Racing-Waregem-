@@ -6,6 +6,7 @@ import { useSessie } from '../../sessie'
 import { map, type Leeftijd, type Team } from '../../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, cn, datumNl, useActie, useLaden } from '../../ui'
 import { useAdminRechten } from './Layout'
+import { stafPerTeam, type Staflid } from '../../data/medewerkers'
 
 export function Structuur() {
   const s = useSessie()
@@ -15,6 +16,10 @@ export function Structuur() {
     async () => (await s.repo.lijst('seizoenen', map.seizoen)).sort((a, b) => b.start.localeCompare(a.start)),
     [s],
   )
+  const { data: staf } = useLaden(async () => {
+    const [personen, toekenningen] = await Promise.all([s.repo.lijst('personen', map.persoon), s.repo.lijst('gebruikerRollen', map.gebruikerRol)])
+    return stafPerTeam(toekenningen, personen, s.rollen)
+  }, [s])
   const [gekozen, setGekozen] = useState('')
   const [toonSeizoen, setToonSeizoen] = useState(false)
   const [toonTeam, setToonTeam] = useState(false)
@@ -333,6 +338,17 @@ export function Structuur() {
             ) : zichtbaar.length === 0 ? (
               <p className="px-6 py-8 text-center text-sm text-gedempt">Geen teams gevonden voor deze filter.</p>
             ) : (
+              <>
+              <div aria-hidden className="hidden items-center gap-3 border-b border-rand px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gedempt md:flex md:px-4">
+                <span className="size-8" />
+                <span className="w-6" />
+                <span className="min-w-0 flex-1">Team</span>
+                <span className="w-80 shrink-0">Stafleden</span>
+                <span className="w-32 shrink-0" />
+                <span className="flex shrink-0 gap-1">
+                  {Array.from({ length: (schrijf ? 2 : 0) + (magVerwijderen ? 1 : 0) + 1 }, (_, k) => <span key={k} className="size-8" />)}
+                </span>
+              </div>
               <ul aria-label="Teams">
                 {zichtbaar.map((t, i) =>
                   bewerk === t.id ? (
@@ -389,9 +405,15 @@ export function Structuur() {
                         <span className="ml-2 text-xs text-gedempt">
                           {[t.leeftijdId ? lft.get(t.leeftijdId) : '', t.soort].filter(Boolean).join(' · ')}
                         </span>
+                        {!!staf?.get(t.id)?.length && (
+                          <span className="block text-xs text-gedempt md:hidden">{staf.get(t.id)!.map((l) => `${l.naam} (${l.functie})`).join(', ')}</span>
+                        )}
                       </span>
-                      {!t.actief && <Badge>inactief</Badge>}
-                      {t.niveau && <span className="hidden sm:inline"><NiveauLabel niveau={t.niveau} tekst={t.niveau} /></span>}
+                      <Stafleden team={t.naam} leden={staf?.get(t.id) ?? []} />
+                      <span className="hidden w-32 shrink-0 items-center justify-end gap-1 sm:flex">
+                        {!t.actief && <Badge>inactief</Badge>}
+                        {t.niveau && <NiveauLabel niveau={t.niveau} tekst={t.niveau} />}
+                      </span>
                       <span className="flex shrink-0 gap-1">
                         {schrijf && (
                           <ActieKnop kleur="bg-geel/30 text-yellow-900 dark:text-geel" label={`Team ${t.naam} bewerken`} titel="Bewerken" onClick={() => setBewerk(t.id)} icoon="potlood" />
@@ -421,6 +443,7 @@ export function Structuur() {
                   ),
                 )}
               </ul>
+              </>
             )}
           </Kaart>
 
@@ -480,6 +503,25 @@ export function Structuur() {
 }
 
 const NIVEAUS = ['gewestelijk', 'provinciaal', 'interprovinciaal']
+
+/** Kolom Stafleden: wie aan het team gekoppeld is, met de functie; een klik opent de medewerker */
+function Stafleden({ team, leden }: { team: string; leden: Staflid[] }) {
+  return (
+    <span aria-label={`Stafleden ${team}`} className="hidden w-80 shrink-0 text-sm md:block">
+      {leden.length === 0 ? (
+        <span className="text-xs text-gedempt">Nog geen stafleden</span>
+      ) : (
+        leden.map((l, k) => (
+          <span key={`${l.persoonId}-${l.functie}`}>
+            {k > 0 && ', '}
+            <Link to={`/admin/gebruikers/${l.persoonId}`} className="hover:text-rood">{l.naam}</Link>
+            <span className="text-xs text-gedempt"> ({l.functie})</span>
+          </span>
+        ))
+      )}
+    </span>
+  )
+}
 
 function NiveauLabel({ niveau, tekst }: { niveau: string; tekst: string }) {
   const kleur =
