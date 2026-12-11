@@ -45,6 +45,7 @@ export type ExterneSpeler = {
   bron: string // hoe bij ons terechtgekomen: scout, trainer, zelf aangemeld, ...
   bronInfo: string // toelichting bij 'andere'
   clubContact: string // contactpersoon bij de huidige club
+  nooitAangesloten: boolean // nog nooit aangesloten in clubverband
   doelTeamId: string // team waar de speler zou testen of spelen
   contactNaam: string
   contactRelatie: string
@@ -122,7 +123,7 @@ export const leesGetal = (v: unknown): number | null => {
 
 /** Lege velden van een nieuwe spelerfiche */
 export const LEGE_FICHE: Omit<ExterneSpeler, 'id' | 'naam' | 'geboortejaar' | 'club' | 'positie' | 'voet' | 'status' | 'notitie' | 'door' | 'aangemaakt'> = {
-  geslacht: '', geboortedatum: '', woonplaats: '', niveau: '', positie2: '', bron: '', bronInfo: '', clubContact: '', doelTeamId: '',
+  geslacht: '', geboortedatum: '', woonplaats: '', niveau: '', positie2: '', bron: '', bronInfo: '', clubContact: '', nooitAangesloten: false, doelTeamId: '',
   contactNaam: '', contactRelatie: '', contactTelefoon: '', contactEmail: '', toestemming: '',
   nationaliteit: '', adres: '', postcode: '', parcours: [], wedstrijdenElite: null, wedstrijdenInterprov: null, selectiesNationaal: null, selectiesProvinciaal: null,
   positie3: '', schoolNaam: '', schoolGemeente: '', onderwijsvorm: '', leerjaar: '', richting: '', lengte: null, gewicht: null, vma: null,

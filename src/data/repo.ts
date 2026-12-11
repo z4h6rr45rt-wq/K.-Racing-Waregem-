@@ -476,6 +476,7 @@ export const map = {
     bron: s(i.Bron),
     bronInfo: s(i.BronInfo),
     clubContact: s(i.ClubContact),
+    nooitAangesloten: b(i.NooitAangesloten),
     doelTeamId: s(i.DoelTeamId),
     contactNaam: s(i.ContactNaam),
     contactRelatie: s(i.ContactRelatie),

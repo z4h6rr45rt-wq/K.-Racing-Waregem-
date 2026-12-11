@@ -317,7 +317,7 @@ function Overzicht({ data }: { data: Data }) {
                 <tr key={sp.id}>
                   <td className="min-w-44">
                     <Link to={`/scouting/speler/${sp.id}`} className="font-semibold hover:text-rood">{zonderFictief(sp.naam)}</Link>
-                    <span className="block text-xs text-gedempt">{[categorie(sp.geboortejaar, startjaar(s)), sp.positie, sp.club].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-gedempt">{[categorie(sp.geboortejaar, startjaar(s)), sp.positie, sp.nooitAangesloten ? 'Nog nooit aangesloten' : sp.club].filter(Boolean).join(' · ')}</span>
                     {acties.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{acties.map((a) => <Badge key={a} kleur={a === 'beslissen' || a === 'aansluiten' ? 'geel' : 'rood'}>{ACTIE_TEKST[a] ?? a}</Badge>)}</span>}
                   </td>
                   <td><FaseLijn fase={sp.fase} /></td>
@@ -597,7 +597,7 @@ function Opschonen({ data, herlaad }: { data: Data; herlaad: () => void }) {
               {lijst.map((sp) => (
                 <tr key={sp.id}>
                   <td className="font-semibold">{zonderFictief(sp.naam)}</td>
-                  <td>{sp.club}</td>
+                  <td>{sp.nooitAangesloten ? 'Nog nooit aangesloten' : sp.club}</td>
                   <td><Badge kleur={sp.fase === 'gestopt' ? 'rood' : 'grijs'}>{FASE_NAAM[sp.fase]}</Badge></td>
                   <td>{datumNl(samenvatting(sp.id, data.alleVerslagen).laatsteDatum) || `geen (aangemaakt ${datumNl(sp.aangemaakt)})`}</td>
                   <td className="text-right"><Knop variant="gevaar" disabled={actie.bezig} onClick={() => verwijder(sp)} aria-label={`Dossier ${zonderFictief(sp.naam)} verwijderen`}>Verwijderen</Knop></td>
@@ -749,8 +749,8 @@ const ficheVelden = (f: FicheWaarden, sj: number) => {
   const parcours = [...f.parcours.filter((p) => p.seizoen !== huidig), { ...LEEG_PARCOURS, ...f.parcours.find((p) => p.seizoen === huidig), seizoen: huidig, club: f.club.trim(), competitie: f.niveau.trim() }]
   const t = (x: string) => x.trim()
   return {
-    Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
-    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, ClubContact: f.clubContact.trim(), Bron: f.bron, BronInfo: f.bron === 'andere' ? f.bronInfo.trim() : '', DoelTeamId: f.doelTeamId,
+    Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.nooitAangesloten ? '' : f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
+    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, ClubContact: f.nooitAangesloten ? '' : f.clubContact.trim(), NooitAangesloten: f.nooitAangesloten, Bron: f.bron, BronInfo: f.bron === 'andere' ? f.bronInfo.trim() : '', DoelTeamId: f.doelTeamId,
     ContactNaam: f.contactNaam.trim(), ContactRelatie: f.contactRelatie, ContactTelefoon: f.contactTelefoon.trim(), ContactEmail: f.contactEmail.trim(), Toestemming: f.toestemming,
     Nationaliteit: t(f.nationaliteit), Adres: t(f.adres), Postcode: t(f.postcode),
     Parcours: JSON.stringify(leesParcours(parcours.map((p) => ({ ...p, club: t(p.club), competitie: t(p.competitie), trainer: t(p.trainer), coordinator: t(p.coordinator) }))).sort((a, b) => b.seizoen.localeCompare(a.seizoen))),
@@ -830,10 +830,16 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
       </fieldset>
       <fieldset aria-label="Huidige club">
         <legend className="mb-2 font-semibold">Huidige club</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className="label" htmlFor="f-club">Huidige club</label><input id="f-club" className="veld" disabled={uit} value={f.club} onChange={(e) => zet({ club: e.target.value })} /></div>
-          <div><label className="label" htmlFor="f-clubcontact">Contact huidige club</label><input id="f-clubcontact" className="veld" disabled={uit} placeholder="bv. naam en telefoon van de jeugdcoördinator" value={f.clubContact} onChange={(e) => zet({ clubContact: e.target.value })} /></div>
-        </div>
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" disabled={uit} checked={f.nooitAangesloten} onChange={(e) => zet({ nooitAangesloten: e.target.checked, ...(e.target.checked ? { club: '', clubContact: '' } : {}) })} />
+          Nog nooit aangesloten in clubverband
+        </label>
+        {!f.nooitAangesloten && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="f-club">Huidige club</label><input id="f-club" className="veld" disabled={uit} value={f.club} onChange={(e) => zet({ club: e.target.value })} /></div>
+            <div><label className="label" htmlFor="f-clubcontact">Contact huidige club</label><input id="f-clubcontact" className="veld" disabled={uit} placeholder="bv. naam en telefoon van de jeugdcoördinator" value={f.clubContact} onChange={(e) => zet({ clubContact: e.target.value })} /></div>
+          </div>
+        )}
       </fieldset>
       <fieldset aria-label="Fysiek profiel">
         <legend className="mb-2 font-semibold">Fysiek profiel</legend>
