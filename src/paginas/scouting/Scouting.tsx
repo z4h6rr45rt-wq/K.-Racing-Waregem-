@@ -138,7 +138,6 @@ export const STAND_TEKST: Record<FeedbackStand, string> = { 'niet nodig': 'geen 
 const startjaar = (s: Sessie) => Number((s.actiefSeizoen?.start || vandaag()).slice(0, 4))
 const naamScout = (d: Data, email: string) => d.naamVan(email)
 const BRONNEN = ['scout', 'trainer', 'speler of ouder van de club', 'zelf aangemeld', 'tornooi', 'andere'] as const
-const RELATIES = ['moeder', 'vader', 'speler zelf', 'andere'] as const
 
 /** Knoppen 1..n of opties als keuzegroep: groot genoeg voor de gsm langs het veld */
 export function Keuze<T extends string | number>({ label, opties, waarde, kies, naam, uit }: { label: string; opties: readonly T[]; waarde: T | undefined; kies: (v: T) => void; naam?: (v: T) => string; uit?: boolean }) {
@@ -759,7 +758,6 @@ const ficheVelden = (f: FicheWaarden, sj: number) => {
   }
 }
 
-const ONDERWIJSVORMEN = ['lager onderwijs', 'ASO', 'TSO', 'BSO', 'KSO', 'buitengewoon onderwijs', 'hoger onderwijs']
 
 function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partial<FicheWaarden>) => void; uit: boolean; dubbel?: ExterneSpeler[] }) {
   const s = useSessie()
@@ -837,36 +835,18 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           </div>
         )}
       </fieldset>
-      <fieldset aria-label="Contact">
-        <legend className="mb-2 font-semibold">Contact, adres en school</legend>
+      <fieldset aria-label="Contactgegevens">
+        <legend className="mb-2 font-semibold">Contactgegevens</legend>
         <div className={sectie}>
           <div><label className="label" htmlFor="f-toestemming">Toestemming om contactgegevens te bewaren (datum)</label><input id="f-toestemming" type="date" className="veld" disabled={uit} value={f.toestemming} onChange={(e) => zet({ toestemming: e.target.value })} /></div>
           {contactToegelaten(f) ? (
             <>
-              {tekst('f-contact', 'Naam contact', 'contactNaam')}
-              <div><label className="label" htmlFor="f-relatie">Relatie</label>
-                <select id="f-relatie" className="veld" disabled={uit} value={f.contactRelatie} onChange={(e) => zet({ contactRelatie: e.target.value })}>
-                  <option value="">–</option>
-                  {RELATIES.map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
-                </select>
-              </div>
-              {tekst('f-telefoon', 'Telefoon', 'contactTelefoon', { inputMode: 'tel' })}
-              {tekst('f-email', 'E-mail', 'contactEmail', { inputMode: 'email' })}
-              {tekst('f-adres', 'Adres (straat en nummer)', 'adres')}
-              {tekst('f-postcode', 'Postcode', 'postcode', { inputMode: 'numeric' })}
-              {tekst('f-school', 'Huidige school', 'schoolNaam')}
-              {tekst('f-schoolgemeente', 'Gemeente van de school', 'schoolGemeente')}
-              <div><label className="label" htmlFor="f-onderwijs">Onderwijsvorm</label>
-                <select id="f-onderwijs" className="veld" disabled={uit} value={f.onderwijsvorm} onChange={(e) => zet({ onderwijsvorm: e.target.value })}>
-                  <option value="">–</option>
-                  {[...new Set([...ONDERWIJSVORMEN, f.onderwijsvorm].filter(Boolean))].map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
-                </select>
-              </div>
-              {tekst('f-leerjaar', 'Leerjaar', 'leerjaar', { placeholder: 'bv. 2e middelbaar' })}
-              {tekst('f-richting', 'Richting', 'richting')}
+              {tekst('f-contact', 'Naam en voornaam mama of papa', 'contactNaam')}
+              {tekst('f-telefoon', 'GSM mama of papa', 'contactTelefoon', { inputMode: 'tel' })}
+              {tekst('f-email', 'E-mailadres mama of papa', 'contactEmail', { inputMode: 'email', type: 'email' })}
             </>
           ) : (
-            <p className="text-sm text-gedempt sm:col-span-2">Vraag bij het eerste contact of we contactgegevens, adres en school mogen bewaren om de speler op te volgen. Vul dan de datum in; zonder toestemming blijven de velden dicht.</p>
+            <p className="text-sm text-gedempt sm:col-span-2">Vraag bij het eerste contact of we de contactgegevens van mama of papa mogen bewaren om de speler op te volgen. Vul dan de datum in; zonder toestemming blijven de velden dicht.</p>
           )}
         </div>
       </fieldset>
