@@ -135,7 +135,7 @@ Werkt op de wedstrijden uit *Planning en kalender*: elke wedstrijd krijgt een **
 - **Opstelling:** spelvorm volgens de leeftijd (2v2/3v3 tot U7, 5v5 U8-U9, 8v8 U10-U13, 11v11 vanaf U14), aanpasbaar, met een keuze aan formaties. Per plaats op het veld kies je een speler uit de selectie; de rest staat op de bank.
 - **Uitslag en verloop:** score, wedstrijdduur (standaard volgens de leeftijd), doelpunten met assist, wissels (ook doorlopende wissels: een speler kan er later terug in), gele en rode kaarten, en een verslag van de trainer. De speelminuten van de wedstrijd worden meteen berekend.
 - **Speelminuten:** per team en per speler over het seizoen: aantal wedstrijden, aantal keer in de basis, minuten, % speeltijd (van de wedstrijden waarvoor de speler geselecteerd was), doelpunten, assists en kaarten.
-- **Wie vult in:** de trainers, assistenten en de **teamafgevaardigde** van het eigen team; coördinatoren, TVJO en clubadministratie voor alle teams. Keepers- en fysieke trainers, het medisch team en het bestuur bekijken enkel. Aanpasbaar in de rechtenmatrix (module *Wedstrijdmanagement*).
+- **Wie vult in:** de trainers en assistenten van het eigen team (de **teamafgevaardigde** bekijkt enkel); coördinatoren, TVJO en clubadministratie voor alle teams. Keepers- en fysieke trainers, het medisch team en het bestuur bekijken enkel. Aanpasbaar in de rechtenmatrix (module *Wedstrijdmanagement*).
 - De module staat bij een nieuwe inrichting **uit** (fase 3). Bij het inschakelen in *Administration Center → Modules* krijgen de standaardrollen die nog geen rechten voor de module hebben de standaardrechten hierboven. In de demo staat ze aan; meld aan als *Piet Afgevaardigde* om als afgevaardigde van U12 A te werken.
 
 ## Waar de gegevens staan
@@ -255,6 +255,8 @@ Enkel wie de app gebruikt, mag aan de gegevens. Loop deze lijst samen met de M36
    - Stel daarna de rechten op de mappen in (stap 1).
    - **Gegevens uit de proefomgeving meenemen:** download eerst in de proefomgeving *Administration Center → Back-up → Back-up downloaden* (op het toestel met de meest recente gegevens). Kies dat bestand bij *Gegevens uit de proefomgeving overzetten* op het scherm Inrichten. Elke lijst die in SharePoint nog leeg is, krijgt de gegevens met dezelfde nummers, zodat teams, spelers, rollen, jaarplannen en afsprakenkader bij elkaar blijven horen. Wat al in SharePoint staat, wordt nooit overschreven. Wie inricht en in de back-up met dezelfde voor- en achternaam staat, krijgt het e-mailadres waarmee hij aanmeldt. Geef daarna de andere stafleden in *Gebruikers* hun e-mailadres van de club: in de proefomgeving waren die verzonnen, en aanmelden gebeurt met het Microsoft 365-account. Let op: komen er zo gegevens van echte spelers of ouders in SharePoint, dan moeten de DPIA, de verwerkersovereenkomsten en de toestemmingen rond zijn.
 5. Voeg daarna in **Administration Center → Gebruikers** de andere stafleden toe en ken hun rollen toe.
+   - **Medewerkers aan teams koppelen (clubadministratie):** bij *Nieuwe medewerker* kies je meteen een **functie** (hoofdtrainer, assistent-trainer, keeperstrainer, fysieke trainer of afgevaardigde) en vink je **één of meer teams** van het actieve seizoen aan. Later kan het ook in de fiche van de medewerker (*Teams koppelen*), en daar trek je een teamkoppeling ook weer in. De koppeling geldt voor het actieve seizoen. De clubadministratie kent zo enkel deze teamfuncties toe; andere rollen blijven bij de beheerder (*Rol toekennen*).
+   - **Afgevaardigde = enkel lezen:** de rol *Teamafgevaardigde* bekijkt bij een nieuwe inrichting enkel (spelers, planning, wedstrijden, formulieren, evenementen, communicatie, infrastructuur) voor de eigen teams. **Bestaande installaties:** de rechten van de rol worden bij een update niet aangepast; zet ze zelf in *Administration Center → Rollen en rechten → Teamafgevaardigde* (vinkjes Aanmaken en Wijzigen uit bij Wedstrijdmanagement en Aanmaken bij Infrastructuur).
    - Gebruik hun Microsoft 365-e-mailadres.
    - Geef hen ook toegang tot de map *Gegevens* (en enkel het medisch team tot *Medisch*), zie stap 1.
 
@@ -516,7 +518,7 @@ Vier onderdelen, elk met een eigen tabblad.
   - De verantwoordelijke en de beheerder registreren de uitvoering.
 - **Rollen en rechten**:
   - Een nieuwe standaardrol **Materiaalverantwoordelijke** beheert alles. De clubadministratie heeft dezelfde rechten.
-  - Trainers, coördinatoren, TVJO, bestuur, medisch team, teamafgevaardigden en vrijwilligers mogen melden en aanvragen.
+  - Trainers, coördinatoren, TVJO, bestuur, medisch team en vrijwilligers mogen melden en aanvragen (teamafgevaardigden bekijken enkel).
   - Bij een bestaande installatie wordt de rol aangemaakt wanneer je de module inschakelt in Administration Center → Modules.
 - **Startscherm**: de beheerder ziet er dringende en open defecten, aanvragen, controles die te laat zijn en materiaal onder het minimum.
 - **Opslag**: de lijsten `RO_Materiaal`, `RO_MateriaalUitleningen`, `RO_Defecten`, `RO_MateriaalAanvragen` en `RO_Onderhoud` staan op de hoofdsite.

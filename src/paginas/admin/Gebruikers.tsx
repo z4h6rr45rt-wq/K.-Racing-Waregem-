@@ -5,6 +5,8 @@ import { useSessie } from '../../sessie'
 import { map, volledigeNaam } from '../../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, useActie, useLaden } from '../../ui'
 import { useAdminRechten } from './Layout'
+import { TEAMFUNCTIES, isTeamfunctie, teamToekenningen } from '../../data/medewerkers'
+import type { Sessie } from '../../sessie'
 
 // Gebruikers = stafleden: personen met een e-mailadres (hun Microsoft 365-account).
 function useStaf() {
@@ -13,6 +15,52 @@ function useStaf() {
     const [ps, gr] = await Promise.all([s.repo.lijst('personen', map.persoon), s.repo.lijst('gebruikerRollen', map.gebruikerRol)])
     return { personen: ps.filter((p) => p.email), toekenningen: gr }
   }, [s])
+}
+
+/** Rollen die de clubadministratie aan teams koppelt (trainers en afgevaardigde), in vaste volgorde */
+function teamRollen(s: Sessie) {
+  return TEAMFUNCTIES.map((c) => s.rollen.find((r) => r.code === c)).filter((r): r is NonNullable<typeof r> => Boolean(r))
+}
+
+/** Functie en teams kiezen; geeft de velden `functie` en `teams` (meerdere) */
+function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplicht: boolean }) {
+  const [functie, setFunctie] = useState('')
+  const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
+  const rol = s.rollen.find((r) => r.id === functie)
+  return (
+    <>
+      <div>
+        <label className="label" htmlFor={`${pre}-functie`}>Functie</label>
+        <select id={`${pre}-functie`} name="functie" className="veld" required={verplicht} value={functie} onChange={(e) => setFunctie(e.target.value)}>
+          <option value="">{verplicht ? 'Kies...' : 'Geen (rol later toekennen)'}</option>
+          {teamRollen(s).map((r) => <option key={r.id} value={r.id}>{r.code === 'teamafgevaardigde' ? 'Afgevaardigde' : hoofdletter(r.naam)}</option>)}
+        </select>
+      </div>
+      {functie && (
+        <fieldset aria-label="Teams">
+          <legend className="label">Teams ({s.actiefSeizoen?.naam})</legend>
+          {teams.length === 0 && <p className="text-sm text-gedempt">Nog geen teams in dit seizoen.</p>}
+          <div className="grid grid-cols-2 gap-1">
+            {teams.map((t) => (
+              <label key={t.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="teams" value={t.id} /> {hoofdletter(t.naam)}</label>
+            ))}
+          </div>
+          {rol?.code === 'teamafgevaardigde' && <p className="mt-1 text-xs text-gedempt">De afgevaardigde krijgt voor deze teams de rechten van de rol Teamafgevaardigde: standaard enkel lezen (aanpasbaar in Rollen en rechten).</p>}
+        </fieldset>
+      )}
+    </>
+  )
+}
+
+/** Toekenningen voor de gekozen functie en teams; fout als een functie zonder team gekozen is */
+function koppelingen(s: Sessie, form: FormData, p: { id: string; email: string }, bestaande: Parameters<typeof teamToekenningen>[4]) {
+  const rolId = String(form.get('functie') ?? '')
+  if (!rolId) return { rol: null, items: [] }
+  const rol = s.rollen.find((r) => r.id === rolId)
+  if (!rol || !isTeamfunctie(rol.code)) throw new Error('Kies een functie: trainer of afgevaardigde.')
+  const teamIds = form.getAll('teams').map(String)
+  if (!teamIds.length) throw new Error('Vink minstens één team aan.')
+  return { rol, items: teamToekenningen(p, rolId, teamIds, s.actiefSeizoen?.id ?? '', bestaande) }
 }
 
 export function Gebruikers() {
@@ -28,14 +76,19 @@ export function Gebruikers() {
       const v = (k: string) => String(form.get(k) ?? '').trim()
       const email = v('email').toLowerCase()
       if (data?.personen.some((p) => p.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
-      await s.repo.maak('personen', {
+      // eerst controleren (functie zonder team), dan pas aanmaken
+      koppelingen(s, form, { id: '', email }, [])
+      const nieuwePersoon = await s.repo.maak('personen', {
         Title: `${v('voornaam')} ${v('achternaam')}`,
         Voornaam: v('voornaam'),
         Achternaam: v('achternaam'),
         Email: email,
         Gearchiveerd: false,
       })
+      const { rol, items } = koppelingen(s, form, { id: nieuwePersoon.id, email }, [])
+      for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
+      if (rol) return `${v('voornaam')} toegevoegd als ${rol.naam.toLowerCase()} van ${items.length} team(s). Laat de M365-beheerder de SharePoint-toegang geven.`
       return `${v('voornaam')} toegevoegd. Ken nu een rol toe en laat de M365-beheerder de SharePoint-toegang geven.`
     })
   }
@@ -80,7 +133,7 @@ export function Gebruikers() {
         </Kaart>
         {r.clubSchrijven && (
           <Kaart className="h-fit">
-            <h2 className="mb-3 font-semibold">Nieuwe gebruiker</h2>
+            <h2 className="mb-3 font-semibold">Nieuwe medewerker</h2>
             <form action={nieuw} className="space-y-3">
               <div>
                 <label className="label" htmlFor="voornaam">Voornaam</label>
@@ -94,6 +147,7 @@ export function Gebruikers() {
                 <label className="label" htmlFor="email">E-mailadres (Microsoft 365)</label>
                 <input id="email" name="email" type="email" required className="veld" />
               </div>
+              <FunctieEnTeams s={s} pre="n" verplicht={false} />
               <Knop type="submit" disabled={actie.bezig} className="w-full">Toevoegen</Knop>
             </form>
           </Kaart>
@@ -141,6 +195,17 @@ export function GebruikerDetail() {
       herlaad()
       if (ikZelf) s.herlaad()
       return `Rol ${rol.naam} toegekend.`
+    })
+  }
+
+  function koppelen(form: FormData) {
+    void actie.voer(async () => {
+      const { rol, items } = koppelingen(s, form, p!, data!.toekenningen)
+      if (!rol) throw new Error('Kies een functie.')
+      for (const item of items) await s.repo.maak('gebruikerRollen', item)
+      herlaad()
+      if (ikZelf) s.herlaad()
+      return items.length ? `${rol.naam} gekoppeld aan ${items.length} team(s).` : 'Die teams waren al gekoppeld.'
     })
   }
 
@@ -193,12 +258,24 @@ export function GebruikerDetail() {
                   <span>
                     {naam} <Badge>{sc}</Badge> {t.seizoenId && <Badge kleur="geel">enkel dit seizoen</Badge>}
                   </span>
-                  {r.beheer && <Knop variant="stil" onClick={() => intrekken(t.id, naam)}>Intrekken</Knop>}
+                  {(r.beheer || (r.clubSchrijven && t.teamId && isTeamfunctie(s.rollen.find((x) => x.id === t.rolId)?.code ?? ''))) && (
+                    <Knop variant="stil" onClick={() => intrekken(t.id, naam)} aria-label={`${naam} ${sc} intrekken`}>Intrekken</Knop>
+                  )}
                 </li>
               )
             })}
           </ul>
         </Kaart>
+        {r.clubSchrijven && !p.gearchiveerd && (
+          <Kaart>
+            <h3 className="mb-3 font-semibold">Teams koppelen</h3>
+            <p className="mb-3 text-sm text-gedempt">Als trainer of afgevaardigde aan één of meer teams van dit seizoen.</p>
+            <form action={koppelen} className="space-y-3">
+              <FunctieEnTeams s={s} pre="k" verplicht />
+              <Knop type="submit" disabled={actie.bezig}>Koppelen</Knop>
+            </form>
+          </Kaart>
+        )}
         {r.beheer && !p.gearchiveerd && (
           <Kaart>
             <h3 className="mb-3 font-semibold">Rol toekennen</h3>

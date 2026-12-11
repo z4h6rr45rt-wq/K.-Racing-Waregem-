@@ -40,8 +40,8 @@ type Rol = { code: string; naam: string; isSuper?: boolean; rechten: Record<stri
 
 // Opleidingsplan: leerlijnen en jaarplannen opstellen doen TVJO en coordinatoren;
 // trainers en staf bekijken.
-// Wedstrijdmanagement: trainers, assistenten en de teamafgevaardigde vullen de
-// wedstrijdfiche van hun team in; coordinatie en administratie voor alle teams.
+// Wedstrijdmanagement: trainers en assistenten vullen de wedstrijdfiche van hun team in;
+// de teamafgevaardigde bekijkt enkel; coordinatie en administratie voor alle teams.
 // Planning: enkel coordinatoren, TVJO en administratoren plannen (aanmaken,
 // wijzigen, verwijderen); alle andere rollen bekijken enkel.
 export const ROLLEN: Rol[] = [
@@ -98,7 +98,7 @@ export const ROLLEN: Rol[] = [
     naam: 'Medische medewerker',
     rechten: { dashboard: 'B', spelers: 'B', planning: 'B', medisch: 'BAWVE', wedstrijden: 'B', performance: 'B', formulieren: 'B', evenementen: 'B', communicatie: 'B', infrastructuur: 'BA' },
   },
-  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'BAW', formulieren: 'B', evenementen: 'B', communicatie: 'B', infrastructuur: 'BA' } },
+  { code: 'teamafgevaardigde', naam: 'Teamafgevaardigde', rechten: { dashboard: 'B', spelers: 'B', planning: 'B', wedstrijden: 'B', formulieren: 'B', evenementen: 'B', communicatie: 'B', infrastructuur: 'B' } }, // enkel lezen, voor de eigen teams
   {
     code: 'materiaalverantwoordelijke',
     naam: 'Materiaalverantwoordelijke',
