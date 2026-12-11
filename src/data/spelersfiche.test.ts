@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LIJSTEN } from './schema'
-import { FICHE_TEKSTKOLOMMEN, LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, leesFiche, parcoursSeizoenen } from './spelersfiche'
+import { FICHE_TEKSTKOLOMMEN, LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, leesFiche, parcoursSeizoenen, verborgenVelden } from './spelersfiche'
 
 describe('spelersfiche', () => {
   it('leest een oud item zonder fichekolommen als lege fiche', () => {
@@ -27,6 +27,19 @@ describe('spelersfiche', () => {
     expect(f.voet).toBe('rechts')
     expect(f.lengte).toBe(152.5)
     expect(f.parcours).toEqual([{ seizoen: '2025-2026', club: 'FC Test', competitie: '', categorie: '', trainer: '', coordinator: '' }])
+  })
+
+  it('verborgen velden bewaren adres, school, tweede contact, lengte, gewicht en parcours bij opslaan', () => {
+    const seizoenen = ['2025-2026', '2024-2025']
+    const f = {
+      ...LEGE_SPELERSFICHE, adres: 'Teststraat 1', postcode: '9999', contactNaam: 'Testmama', contactRelatie: 'moeder', contact2Naam: 'Testpapa', contact2Telefoon: '0470 00 00 00',
+      schoolNaam: 'Testschool', onderwijsvorm: 'ASO', leerjaar: '1e', lengte: 152, gewicht: 41,
+      parcours: [{ seizoen: '2025-2026', club: 'FC Fictief', competitie: 'Gewestelijk', categorie: 'U12', trainer: 'T', coordinator: 'C' }],
+    }
+    // zichtbaar formulier: enkel de nog getoonde velden; de rest komt uit de verborgen velden
+    const zichtbaar: Record<string, string> = { contactNaam: 'Testmama' }
+    const waarden = { ...Object.fromEntries(verborgenVelden(f, seizoenen)), ...zichtbaar }
+    expect(ficheUitFormulier((k) => waarden[k] ?? '', seizoenen)).toEqual(f)
   })
 
   it('lege fiche is geldig, foute waarden niet', () => {

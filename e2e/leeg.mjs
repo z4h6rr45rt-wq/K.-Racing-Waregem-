@@ -47,7 +47,7 @@ try {
   check(!(await page.getByRole('button', { name: /Kris Trainer|Tom Opleiding/ }).count()), 'geen fictieve gebruikers om uit te kiezen')
   await page.getByRole('button', { name: 'Starten als beheerder' }).click()
   await page.getByRole('heading', { name: 'App inrichten' }).waitFor()
-  await page.getByLabel('Voornaam').fill('Eerste')
+  await page.getByLabel('Voornaam', { exact: true }).fill('Eerste')
   await page.getByLabel('Achternaam').fill('Beheerder')
   await page.getByRole('button', { name: 'Inrichten' }).click()
   await page.getByRole('heading', { name: /Welkom/ }).waitFor()

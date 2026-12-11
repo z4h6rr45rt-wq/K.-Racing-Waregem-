@@ -98,7 +98,7 @@ try {
   check((await page.getByText('niet beschikbaar').count()) === 2, 'twee spelers niet beschikbaar na medische registratie')
   // speler toevoegen en verwijderen
   await page.getByRole('button', { name: 'Nieuwe speler' }).click()
-  await page.getByLabel('Voornaam').fill('Nieuwe')
+  await page.locator('#n-voornaam').fill('Nieuwe')
   await page.getByLabel('Achternaam').fill('Speler (fictief)')
   // geboortedatum leeg laten: optioneel
   await page.locator('#n-team').selectOption({ label: 'U12 A' })
@@ -118,15 +118,14 @@ try {
   await zonder.getByRole('link', { name: 'Nieuwe Speler (fictief)' }).waitFor()
   ok('speler zonder team blijft zichtbaar')
   await page.getByRole('button', { name: 'Nieuwe speler' }).click()
-  await page.getByLabel('Voornaam').fill('Fiche')
+  await page.locator('#n-voornaam').fill('Fiche')
   await page.getByLabel('Achternaam').fill('Zonderteam (fictief)')
   await page.getByText('Volledige spelersfiche (optioneel)').click()
   await page.locator('#n-woonplaats').fill('Fictiefdorp')
   await page.locator('#n-positie').selectOption('spits')
-  await page.locator('#n-lengte').fill('1.5')
-  await page.getByRole('button', { name: 'Toevoegen' }).click()
-  await page.getByText('Geef de lengte in centimeter').waitFor()
-  await page.locator('#n-lengte').fill('')
+  check(!(await page.locator('#n-lengte').count()) && !(await page.locator('#n-adres').count()) && !(await page.getByRole('group', { name: /Seizoen 20/ }).count()) && !(await page.locator('#n-schoolNaam').count()), 'spelersfiche: geen lengte, adres, parcours of school meer')
+  await page.getByLabel(/Naam en voornaam mama of papa/).fill('Testmama Fiche (fictief)')
+  await page.getByLabel(/GSM mama of papa/).fill('0470 00 00 98')
   await page.getByRole('button', { name: 'Toevoegen' }).click()
   await page.getByText('Fiche Zonderteam (fictief) toegevoegd, nog zonder team').waitFor()
   check((await aantalRijen(84)) === 84, 'speler zonder team staat niet in de teamlijst')
@@ -1037,6 +1036,20 @@ try {
   await page.getByRole('button', { name: 'Aansluiten in Spelersbeheer' }).click()
   await page.getByText(/Speler aangemaakt in Spelersbeheer/).waitFor()
   check((await page.getByRole('link', { name: /Robbe Pattyn in Spelersbeheer/ }).count()) === 1, 'speler na akkoord aangesloten in Spelersbeheer')
+  await page.getByRole('link', { name: /Robbe Pattyn in Spelersbeheer/ }).click()
+  await page.getByRole('region', { name: 'Spelersfiche' }).getByRole('button', { name: 'Spelersfiche opslaan' }).click()
+  await page.getByText('Spelersfiche opgeslagen').waitFor()
+  const robbe = await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) {
+      if (k.includes('|')) continue
+      try {
+        const p = JSON.parse(localStorage.getItem(k) ?? '{}').personen?.find((x) => x.Voornaam === 'Robbe' && x.Achternaam === 'Pattyn')
+        if (p) return p
+      } catch { /* geen gegevens */ }
+    }
+    return null
+  })
+  check(robbe?.ContactRelatie === 'moeder' && robbe?.ContactNaam === 'Moeder van Robbe (fictief)', 'spelersfiche opslaan wist de verborgen velden niet (relatie blijft bewaard)')
 
   // Vertrekkende spelers zitten in dezelfde module
   await nav('Scouting').click()

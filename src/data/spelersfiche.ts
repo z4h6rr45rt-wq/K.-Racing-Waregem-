@@ -118,6 +118,29 @@ export function parcoursSeizoenen(f: Pick<SpelersFiche, 'parcours'>, startjaar: 
 
 export const PARCOURS_VELDEN = ['club', 'competitie', 'categorie', 'trainer', 'coordinator'] as const
 
+/** Velden die niet meer in het formulier staan, maar wel bewaard blijven */
+export const VERBORGEN_TEKSTVELDEN = [
+  'adres', 'postcode', 'contactRelatie', 'contact2Naam', 'contact2Relatie', 'contact2Telefoon', 'contact2Email',
+  'schoolNaam', 'schoolGemeente', 'onderwijsvorm', 'leerjaar', 'richting',
+] as const satisfies readonly TekstVeld[]
+
+/**
+ * Naam en waarde van de velden die niet meer zichtbaar zijn in het formulier (adres, school,
+ * tweede contact, lengte, gewicht, sportief parcours). Ze gaan als verborgen velden mee,
+ * zodat opslaan wat eerder ingevuld werd nooit wist.
+ */
+export function verborgenVelden(f: SpelersFiche, seizoenen: string[]): [string, string][] {
+  return [
+    ...VERBORGEN_TEKSTVELDEN.map((k): [string, string] => [k, f[k]]),
+    ['lengte', f.lengte === null ? '' : String(f.lengte)],
+    ['gewicht', f.gewicht === null ? '' : String(f.gewicht)],
+    ...seizoenen.flatMap((seizoen) => {
+      const p = f.parcours.find((x) => x.seizoen === seizoen)
+      return PARCOURS_VELDEN.map((k): [string, string] => [`parcours|${seizoen}|${k}`, String(p?.[k] ?? '')])
+    }),
+  ]
+}
+
 /**
  * Fiche uit de velden van een formulier. `v(naam)` geeft de waarde van een veld:
  * tekstvelden onder hun eigen naam, parcours als `parcours|<seizoen>|<veld>`.

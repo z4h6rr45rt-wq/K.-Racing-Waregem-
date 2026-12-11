@@ -1,6 +1,6 @@
 import { hoofdletter } from '../data/tekst'
 import { POSITIES } from '../data/scouting'
-import { CATEGORIEEN, ONDERWIJSVORMEN, RELATIES, type SpelersFiche } from '../data/spelersfiche'
+import { verborgenVelden, type SpelersFiche } from '../data/spelersfiche'
 
 const opt = <span className="font-normal text-gedempt">(optioneel)</span>
 const sectie = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
@@ -26,20 +26,6 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
       </select>
     </div>
   )
-  const getal = (k: 'lengte' | 'gewicht', label: string) => (
-    <div>
-      <label className="label" htmlFor={id(k)}>{label} {opt}</label>
-      <input id={id(k)} name={k} type="number" min={0} step="any" defaultValue={f[k] ?? ''} disabled={uit} className="veld" />
-    </div>
-  )
-  const contact = (n: '' | '2', titel: string) => (
-    <>
-      {tekst(`contact${n}Naam` as keyof SpelersFiche, `Naam ${titel}`)}
-      {keuze(`contact${n}Relatie` as keyof SpelersFiche, `Relatie ${titel}`, RELATIES)}
-      {tekst(`contact${n}Telefoon` as keyof SpelersFiche, `Telefoon ${titel}`, { type: 'tel' })}
-      {tekst(`contact${n}Email` as keyof SpelersFiche, `E-mail ${titel}`, { type: 'email' })}
-    </>
-  )
   return (
     <div className="space-y-5">
       <fieldset aria-label="Persoonlijk">
@@ -48,8 +34,6 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
           {keuze('geslacht', 'Man of Vrouw', ['jongen', 'meisje'], { jongen: 'Man', meisje: 'Vrouw' })}
           {tekst('nationaliteit', 'Nationaliteit')}
           {tekst('lidnummer', 'Lidnummer voetbalbond')}
-          {tekst('adres', 'Adres (straat en nummer)')}
-          {tekst('postcode', 'Postcode', { inputMode: 'numeric' })}
           {tekst('woonplaats', 'Woonplaats (gemeente)')}
         </div>
       </fieldset>
@@ -60,65 +44,22 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
           {keuze('positie2', 'Tweede positie', POSITIES)}
           {keuze('positie3', 'Derde positie', POSITIES)}
           {keuze('voet', 'Voet', ['links', 'rechts', 'beide'])}
-          {getal('lengte', 'Lengte (cm)')}
-          {getal('gewicht', 'Gewicht (kg)')}
         </div>
       </fieldset>
-      <fieldset aria-label="Sportief parcours">
-        <legend className="mb-2 font-semibold">Sportief parcours (vorige seizoenen)</legend>
-        <div className="space-y-3">
-          {seizoenen.map((seizoen) => {
-            const p = f.parcours.find((x) => x.seizoen === seizoen)
-            const pid = (k: string) => id(`parcours-${seizoen}-${k}`)
-            const naam = (k: string) => `parcours|${seizoen}|${k}`
-            const cel = (k: 'club' | 'competitie' | 'trainer' | 'coordinator', label: string) => (
-              <div>
-                <label className="label" htmlFor={pid(k)}>{label}</label>
-                <input id={pid(k)} name={naam(k)} defaultValue={p?.[k] ?? ''} disabled={uit} className="veld" />
-              </div>
-            )
-            return (
-              <div key={seizoen} role="group" aria-label={`Seizoen ${seizoen}`} className="rounded-xl border border-lijn p-3">
-                <p className="mb-2 text-sm font-semibold">{seizoen}</p>
-                <div className={sectie}>
-                  {cel('club', 'Club')}
-                  {cel('competitie', 'Competitie')}
-                  <div>
-                    <label className="label" htmlFor={pid('categorie')}>Categorie</label>
-                    <select id={pid('categorie')} name={naam('categorie')} defaultValue={p?.categorie ?? ''} disabled={uit} className="veld">
-                      <option value="">–</option>
-                      {[...new Set([...CATEGORIEEN, p?.categorie ?? ''].filter(Boolean))].map((c) => <option key={c} value={c}>{hoofdletter(String(c))}</option>)}
-                    </select>
-                  </div>
-                  {cel('trainer', 'Trainer')}
-                  {cel('coordinator', 'Coördinator')}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </fieldset>
-      <fieldset aria-label="Contactpersonen">
-        <legend className="mb-2 font-semibold">Contactpersonen</legend>
+      <fieldset aria-label="Contactgegevens">
+        <legend className="mb-2 font-semibold">Contactgegevens</legend>
         <div className={sectie}>
-          {contact('', 'contact 1')}
-          {contact('2', 'contact 2')}
+          {tekst('contactNaam', 'Naam en voornaam mama of papa')}
+          {tekst('contactTelefoon', 'GSM mama of papa', { type: 'tel', inputMode: 'tel' })}
+          {tekst('contactEmail', 'E-mailadres mama of papa', { type: 'email', inputMode: 'email' })}
           <div>
             <label className="label" htmlFor={id('toestemming')}>Toestemming gegevens bewaren (datum) {opt}</label>
             <input id={id('toestemming')} name="toestemming" type="date" defaultValue={f.toestemming} disabled={uit} className="veld" />
           </div>
         </div>
       </fieldset>
-      <fieldset aria-label="School">
-        <legend className="mb-2 font-semibold">School</legend>
-        <div className={sectie}>
-          {tekst('schoolNaam', 'School')}
-          {tekst('schoolGemeente', 'Gemeente van de school')}
-          {keuze('onderwijsvorm', 'Onderwijsvorm', ONDERWIJSVORMEN)}
-          {tekst('leerjaar', 'Leerjaar', { placeholder: 'bv. 2e middelbaar' })}
-          {tekst('richting', 'Richting')}
-        </div>
-      </fieldset>
+      {/* Niet meer getoond (adres, school, tweede contact, lengte, gewicht, parcours), wel bewaard bij opslaan */}
+      {verborgenVelden(f, seizoenen).map(([naam, waarde]) => <input key={naam} type="hidden" name={naam} defaultValue={waarde} disabled={uit} />)}
       <div>
         <label className="label" htmlFor={id('notitie')}>Notitie {opt}</label>
         <textarea id={id('notitie')} name="notitie" rows={2} defaultValue={f.notitie} disabled={uit} className="veld" />
