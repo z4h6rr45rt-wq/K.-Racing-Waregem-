@@ -752,7 +752,7 @@ const ficheVelden = (f: FicheWaarden, sj: number) => {
   const t = (x: string) => x.trim()
   return {
     Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
-    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, Bron: f.bron, DoelTeamId: f.doelTeamId,
+    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, Bron: f.bron, BronInfo: f.bron === 'andere' ? f.bronInfo.trim() : '', DoelTeamId: f.doelTeamId,
     ContactNaam: f.contactNaam.trim(), ContactRelatie: f.contactRelatie, ContactTelefoon: f.contactTelefoon.trim(), ContactEmail: f.contactEmail.trim(), Toestemming: f.toestemming,
     Nationaliteit: t(f.nationaliteit), Adres: t(f.adres), Postcode: t(f.postcode),
     Parcours: JSON.stringify(leesParcours(parcours.map((p) => ({ ...p, club: t(p.club), competitie: t(p.competitie), trainer: t(p.trainer), coordinator: t(p.coordinator) }))).sort((a, b) => b.seizoen.localeCompare(a.seizoen))),
@@ -833,6 +833,11 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
               {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
             </select>
           </div>
+          {f.bron === 'andere' && (
+            <div className="sm:col-span-full"><label className="label" htmlFor="f-bron-info">Hoe precies? (toelichting bij Andere)</label>
+              <textarea id="f-bron-info" rows={2} className="veld" disabled={uit} placeholder="bv. gezien op een jeugdtornooi in Kortrijk, via een kennis van de club, ..." value={f.bronInfo} onChange={(e) => zet({ bronInfo: e.target.value })} />
+            </div>
+          )}
         </div>
       </fieldset>
       <fieldset aria-label="Sportief parcours">

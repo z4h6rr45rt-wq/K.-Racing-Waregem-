@@ -474,6 +474,7 @@ export const map = {
     niveau: s(i.Niveau),
     positie2: s(i.Positie2),
     bron: s(i.Bron),
+    bronInfo: s(i.BronInfo),
     doelTeamId: s(i.DoelTeamId),
     contactNaam: s(i.ContactNaam),
     contactRelatie: s(i.ContactRelatie),

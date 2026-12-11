@@ -164,3 +164,4 @@ E162;Automatisch synchroniseren met het bestand in de gedeelde map op de compute
 E163;Gedeelde map: een toestel dat nog nooit uitwisselde, toont Nog niet gedeeld met de raad eerst op te halen, en vraagt bevestiging voor het opslaan zodat het de gegevens van de anderen niet overschrijft;gebruiker;Algemeen;1;getest;e2e leeg
 E164;Spelerfiche: Speler of speelster wordt Man of Vrouw (Man, Vrouw), keuzes in scouting en spelersfiche met een hoofdletter (bewaarde waarden ongewijzigd);gebruiker;Scouting en rekrutering;1;getest;e2e demo
 E165;Hoofdletters doorheen de hele app: keuzelijsten, keuzeknoppen, labels (badges) en de status in Deze week beginnen met een hoofdletter; bewaarde waarden ongewijzigd;gebruiker;Algemeen;1;getest;e2e demo, e2e leeg
+E166;Spelerfiche: bij Hoe bij ons terechtgekomen = Andere verschijnt een open tekstveld voor de toelichting (nieuwe kolom BronInfo, enkel toegevoegd);gebruiker;Scouting en rekrutering;1;getest;e2e demo

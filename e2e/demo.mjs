@@ -960,6 +960,9 @@ try {
   await page.getByLabel('Nationaliteit').fill('Belg')
   await page.getByLabel('Positie', { exact: true }).selectOption('doelman')
   await page.getByLabel('Testen of spelen bij').selectOption({ label: 'U12 A' })
+  check(!(await page.getByLabel(/toelichting bij Andere/).count()), 'hoe terechtgekomen: geen tekstveld zonder Andere')
+  await page.getByLabel('Hoe bij ons terechtgekomen').selectOption('andere')
+  await page.getByLabel(/toelichting bij Andere/).fill('Gezien op een fictief zomerkamp (test)')
   const ditSeizoen = page.getByRole('group', { name: 'Seizoen 2026-2027' })
   const vorigSeizoen = page.getByRole('group', { name: 'Seizoen 2025-2026' })
   await ditSeizoen.getByLabel('Club').fill('FC Fictief')
@@ -983,6 +986,7 @@ try {
   await page.getByLabel('Stand van zaken').fill('Gezien op het tornooi in Testdorp (test).')
   await page.getByRole('button', { name: 'Fiche aanmaken' }).click()
   await page.getByText('Spelerfiche aangemaakt.').waitFor()
+  check((await page.getByLabel(/toelichting bij Andere/).inputValue().catch(() => '')) === 'Gezien op een fictief zomerkamp (test)', 'hoe terechtgekomen: toelichting bij Andere bewaard')
   await page.getByRole('heading', { name: 'Tibo Testkeeper' }).waitFor()
   check((await page.getByLabel('Telefoon').inputValue()) === '0470 00 00 99', 'spelerfiche in één keer ingevuld, contact met toestemming')
   check(
