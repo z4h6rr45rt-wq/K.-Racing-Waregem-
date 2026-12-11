@@ -1,3 +1,4 @@
+import { hoofdletter } from '../data/tekst'
 import { POSITIES } from '../data/scouting'
 import { CATEGORIEEN, ONDERWIJSVORMEN, RELATIES, type SpelersFiche } from '../data/spelersfiche'
 
@@ -21,7 +22,7 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
       <label className="label" htmlFor={id(k)}>{label} {opt}</label>
       <select id={id(k)} name={k} defaultValue={String(f[k] ?? '')} disabled={uit} className="veld">
         <option value="">–</option>
-        {[...new Set([...opties, String(f[k] ?? '')].filter(Boolean))].map((o) => <option key={o} value={o}>{namen[o] ?? o}</option>)}
+        {[...new Set([...opties, String(f[k] ?? '')].filter(Boolean))].map((o) => <option key={o} value={o}>{namen[o] ?? hoofdletter(o)}</option>)}
       </select>
     </div>
   )
@@ -44,7 +45,7 @@ export function SpelersFicheVelden({ f, pre, uit, seizoenen }: { f: SpelersFiche
       <fieldset aria-label="Persoonlijk">
         <legend className="mb-2 font-semibold">Persoonlijk</legend>
         <div className={sectie}>
-          {keuze('geslacht', 'Speler of speelster', ['jongen', 'meisje'], { jongen: 'speler', meisje: 'speelster' })}
+          {keuze('geslacht', 'Man of Vrouw', ['jongen', 'meisje'], { jongen: 'Man', meisje: 'Vrouw' })}
           {tekst('nationaliteit', 'Nationaliteit')}
           {tekst('lidnummer', 'Lidnummer voetbalbond')}
           {tekst('adres', 'Adres (straat en nummer)')}

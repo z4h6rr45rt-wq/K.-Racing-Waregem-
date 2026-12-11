@@ -1,3 +1,4 @@
+import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { ficheNaarVelden, ficheUitScouting } from '../../data/spelersfiche'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -156,7 +157,7 @@ export function Keuze<T extends string | number>({ label, opties, waarde, kies, 
           onClick={() => kies(o)}
           className={cn('min-w-11 rounded-xl border px-3 py-2 text-sm font-semibold disabled:cursor-default disabled:opacity-60', waarde === o ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart hover:border-inkt')}
         >
-          {naam ? naam(o) : String(o)}
+          {naam ? naam(o) : hoofdletter(String(o))}
         </button>
       ))}
     </div>
@@ -683,7 +684,7 @@ export function Snelverslag() {
               <div><label className="label" htmlFor="n-positie">Positie</label>
                 <select id="n-positie" className="veld" value={nieuweSpeler.positie} onChange={(e) => setNieuweSpeler({ ...nieuweSpeler, positie: e.target.value })}>
                   <option value="">–</option>
-                  {POSITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+                  {POSITIES.map((p) => <option key={p} value={p}>{hoofdletter(p)}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2"><span className="label">Voet</span><Keuze label="Voet" opties={['links', 'rechts', 'beide'] as const} waarde={nieuweSpeler.voet as 'links'} kies={(x) => setNieuweSpeler({ ...nieuweSpeler, voet: x })} /></div>
@@ -780,7 +781,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
     <div><label className="label" htmlFor={id}>{label}</label>
       <select id={id} className="veld" disabled={uit} value={f[k]} onChange={(e) => zet({ [k]: e.target.value })}>
         <option value="">–</option>
-        {[...new Set([...POSITIES, f[k]].filter(Boolean))].map((p) => <option key={p} value={p}>{p}</option>)}
+        {[...new Set([...POSITIES, f[k]].filter(Boolean))].map((p) => <option key={p} value={p}>{hoofdletter(p)}</option>)}
       </select>
     </div>
   )
@@ -797,9 +798,9 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
         <legend className="mb-2 font-semibold">Speler</legend>
         <div className={sectie}>
           {tekst('f-naam', 'Naam', 'naam')}
-          <div><label className="label" htmlFor="f-geslacht">Speler of speelster</label>
+          <div><label className="label" htmlFor="f-geslacht">Man of Vrouw</label>
             <select id="f-geslacht" className="veld" disabled={uit} value={f.geslacht} onChange={(e) => zet({ geslacht: e.target.value as FicheWaarden['geslacht'] })}>
-              <option value="">–</option><option value="jongen">speler</option><option value="meisje">speelster</option>
+              <option value="">–</option><option value="jongen">Man</option><option value="meisje">Vrouw</option>
             </select>
           </div>
           <div><label className="label" htmlFor="f-jaar">Geboortejaar</label><input id="f-jaar" inputMode="numeric" className="veld" disabled={uit} value={f.geboortejaar ?? ''} onChange={(e) => zet({ geboortejaar: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || null })} /></div>
@@ -823,7 +824,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           <div><label className="label" htmlFor="f-bron">Hoe bij ons terechtgekomen</label>
             <select id="f-bron" className="veld" disabled={uit} value={f.bron} onChange={(e) => zet({ bron: e.target.value })}>
               <option value="">–</option>
-              {[...new Set([...BRONNEN, f.bron].filter(Boolean))].map((b) => <option key={b} value={b}>{b}</option>)}
+              {[...new Set([...BRONNEN, f.bron].filter(Boolean))].map((b) => <option key={b} value={b}>{hoofdletter(b)}</option>)}
             </select>
           </div>
           <div><label className="label" htmlFor="f-team">Testen of spelen bij</label>
@@ -851,7 +852,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
                   <div><label className="label" htmlFor={id('categorie')}>Categorie</label>
                     <select id={id('categorie')} className="veld" disabled={uit} value={p.categorie} onChange={(e) => zetParcours(i, 'categorie', e.target.value)}>
                       <option value="">–</option>
-                      {[...new Set([...CATEGORIEEN, p.categorie].filter(Boolean))].map((c) => <option key={c} value={c}>{c}</option>)}
+                      {[...new Set([...CATEGORIEEN, p.categorie].filter(Boolean))].map((c) => <option key={c} value={c}>{hoofdletter(c)}</option>)}
                     </select>
                   </div>
                   {cel('trainer', 'Trainer')}
@@ -887,7 +888,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
               <div><label className="label" htmlFor="f-relatie">Relatie</label>
                 <select id="f-relatie" className="veld" disabled={uit} value={f.contactRelatie} onChange={(e) => zet({ contactRelatie: e.target.value })}>
                   <option value="">–</option>
-                  {RELATIES.map((x) => <option key={x} value={x}>{x}</option>)}
+                  {RELATIES.map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
                 </select>
               </div>
               {tekst('f-telefoon', 'Telefoon', 'contactTelefoon', { inputMode: 'tel' })}
@@ -899,7 +900,7 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
               <div><label className="label" htmlFor="f-onderwijs">Onderwijsvorm</label>
                 <select id="f-onderwijs" className="veld" disabled={uit} value={f.onderwijsvorm} onChange={(e) => zet({ onderwijsvorm: e.target.value })}>
                   <option value="">–</option>
-                  {[...new Set([...ONDERWIJSVORMEN, f.onderwijsvorm].filter(Boolean))].map((x) => <option key={x} value={x}>{x}</option>)}
+                  {[...new Set([...ONDERWIJSVORMEN, f.onderwijsvorm].filter(Boolean))].map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
                 </select>
               </div>
               {tekst('f-leerjaar', 'Leerjaar', 'leerjaar', { placeholder: 'bv. 2e middelbaar' })}
@@ -1167,7 +1168,7 @@ function Opvolging({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; herla
             <div className="mb-3 space-y-2 rounded-xl border border-rand p-3">
               <div className="flex flex-wrap gap-2">
                 <select aria-label="Soort" className="veld w-auto!" value={g.soort} onChange={(e) => setG({ ...g, soort: e.target.value as GebeurtenisSoort })}>
-                  {GEBEURTENIS_SOORTEN.filter((x) => x !== 'fase' && x !== 'testtraining').map((x) => <option key={x} value={x}>{x}</option>)}
+                  {GEBEURTENIS_SOORTEN.filter((x) => x !== 'fase' && x !== 'testtraining').map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
                 </select>
                 <input aria-label="Wat gebeurde er" placeholder="Wat gebeurde er?" className="veld min-w-48 flex-1" value={g.tekst} onChange={(e) => setG({ ...g, tekst: e.target.value })} />
               </div>
@@ -1301,7 +1302,7 @@ function Testtrainingen({ data, sp, herlaad }: { data: Data; sp: ExterneSpeler; 
                     <Link to={`/testtraining/${t.id}`} className="rounded-xl border border-rand px-3 py-1.5 text-xs font-semibold hover:border-inkt">Openen</Link>
                     {mag && (
                       <select aria-label={`Status testtraining ${datumNl(t.datum)}`} className="veld w-auto! py-1 text-xs" value={t.status} onChange={(e) => zetStatus(t, e.target.value as TestStatus)}>
-                        {TEST_STATUSSEN.map((x) => <option key={x} value={x}>{x}</option>)}
+                        {TEST_STATUSSEN.map((x) => <option key={x} value={x}>{hoofdletter(x)}</option>)}
                       </select>
                     )}
                     {mag && r.heeft('V') && <Knop variant="stil" className="px-2 py-1 text-xs text-rood" aria-label={`Testtraining ${datumNl(t.datum)} verwijderen`} onClick={() => weg(t)}>Verwijderen</Knop>}
