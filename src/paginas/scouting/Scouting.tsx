@@ -15,9 +15,7 @@ import {
   LEEG_PARCOURS,
   leesGetal,
   leesParcours,
-  parcoursVoorFiche,
   seizoenNaam,
-  type Parcours,
   LIJN,
   POSITIES,
   RUBRIEKEN,
@@ -752,7 +750,7 @@ const ficheVelden = (f: FicheWaarden, sj: number) => {
   const t = (x: string) => x.trim()
   return {
     Title: f.naam.trim(), Geboortejaar: f.geboortejaar ?? '', Club: f.club.trim(), Positie: f.positie, Voet: f.voet, Notitie: f.notitie,
-    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, Bron: f.bron, BronInfo: f.bron === 'andere' ? f.bronInfo.trim() : '', DoelTeamId: f.doelTeamId,
+    Geslacht: f.geslacht, Geboortedatum: f.geboortedatum, Woonplaats: f.woonplaats.trim(), Niveau: f.niveau.trim(), Positie2: f.positie2, ClubContact: f.clubContact.trim(), Bron: f.bron, BronInfo: f.bron === 'andere' ? f.bronInfo.trim() : '', DoelTeamId: f.doelTeamId,
     ContactNaam: f.contactNaam.trim(), ContactRelatie: f.contactRelatie, ContactTelefoon: f.contactTelefoon.trim(), ContactEmail: f.contactEmail.trim(), Toestemming: f.toestemming,
     Nationaliteit: t(f.nationaliteit), Adres: t(f.adres), Postcode: t(f.postcode),
     Parcours: JSON.stringify(leesParcours(parcours.map((p) => ({ ...p, club: t(p.club), competitie: t(p.competitie), trainer: t(p.trainer), coordinator: t(p.coordinator) }))).sort((a, b) => b.seizoen.localeCompare(a.seizoen))),
@@ -762,14 +760,11 @@ const ficheVelden = (f: FicheWaarden, sj: number) => {
   }
 }
 
-const CATEGORIEEN = ['U6', 'U7', 'U8', 'U9', 'U10', 'U11', 'U12', 'U13', 'U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'U21', 'U23', 'A']
 const ONDERWIJSVORMEN = ['lager onderwijs', 'ASO', 'TSO', 'BSO', 'KSO', 'buitengewoon onderwijs', 'hoger onderwijs']
 
 function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partial<FicheWaarden>) => void; uit: boolean; dubbel?: ExterneSpeler[] }) {
   const s = useSessie()
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
-  const sj = startjaar(s)
-  const parcours = parcoursVoorFiche(f, sj)
   const sectie = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
   const tekst = (id: string, label: string, k: keyof FicheWaarden, extra: Record<string, unknown> = {}) => (
     <div><label className="label" htmlFor={id}>{label}</label><input id={id} className="veld" disabled={uit} value={String(f[k] ?? '')} onChange={(e) => zet({ [k]: e.target.value } as Partial<FicheWaarden>)} {...extra} /></div>
@@ -785,13 +780,6 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
       </select>
     </div>
   )
-  /** Eén cel van het parcours aanpassen; dit seizoen: club en competitie zijn de huidige club en het niveau */
-  function zetParcours(i: number, k: keyof Omit<Parcours, 'seizoen'>, w: string) {
-    if (i === 0 && k === 'club') return zet({ club: w })
-    if (i === 0 && k === 'competitie') return zet({ niveau: w })
-    const rij = { ...parcours[i], [k]: w }
-    zet({ parcours: [...f.parcours.filter((p) => p.seizoen !== rij.seizoen), rij] })
-  }
   return (
     <div className="space-y-5">
       <fieldset>
@@ -840,38 +828,11 @@ function FicheVelden({ f, zet, uit, dubbel }: { f: FicheWaarden; zet: (x: Partia
           )}
         </div>
       </fieldset>
-      <fieldset aria-label="Sportief parcours">
-        <legend className="mb-2 font-semibold">Sportief parcours</legend>
-        <div className="space-y-3">
-          {parcours.map((p, i) => {
-            const id = (k: string) => `f-parcours-${i}-${k}`
-            const cel = (k: keyof Omit<Parcours, 'seizoen' | 'categorie'>, label: string, extra: Record<string, unknown> = {}) => (
-              <div><label className="label" htmlFor={id(k)}>{label}</label><input id={id(k)} className="veld" disabled={uit} value={p[k]} onChange={(e) => zetParcours(i, k, e.target.value)} {...extra} /></div>
-            )
-            return (
-              <div key={p.seizoen} role="group" aria-label={`Seizoen ${p.seizoen}`} className="rounded-xl border border-lijn p-3">
-                <p className="mb-2 text-sm font-semibold">{p.seizoen}{i === 0 ? ' (dit seizoen)' : ''}</p>
-                <div className={sectie}>
-                  {cel('club', 'Club')}
-                  {cel('competitie', 'Competitie', i === 0 ? { placeholder: 'bv. provinciaal' } : {})}
-                  <div><label className="label" htmlFor={id('categorie')}>Categorie</label>
-                    <select id={id('categorie')} className="veld" disabled={uit} value={p.categorie} onChange={(e) => zetParcours(i, 'categorie', e.target.value)}>
-                      <option value="">–</option>
-                      {[...new Set([...CATEGORIEEN, p.categorie].filter(Boolean))].map((c) => <option key={c} value={c}>{hoofdletter(c)}</option>)}
-                    </select>
-                  </div>
-                  {cel('trainer', 'Trainer')}
-                  {cel('coordinator', 'Coördinator')}
-                </div>
-              </div>
-            )
-          })}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {getal('f-elite', 'Wedstrijden jeugd-elite (dit seizoen)', 'wedstrijdenElite')}
-            {getal('f-interprov', 'Wedstrijden jeugd-interprovinciaal (dit seizoen)', 'wedstrijdenInterprov')}
-            {getal('f-nationaal', 'Selecties nationale ploeg (dit seizoen)', 'selectiesNationaal')}
-            {getal('f-provinciaal', 'Provinciale selecties (dit seizoen)', 'selectiesProvinciaal')}
-          </div>
+      <fieldset aria-label="Huidige club">
+        <legend className="mb-2 font-semibold">Huidige club</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className="label" htmlFor="f-club">Huidige club</label><input id="f-club" className="veld" disabled={uit} value={f.club} onChange={(e) => zet({ club: e.target.value })} /></div>
+          <div><label className="label" htmlFor="f-clubcontact">Contact huidige club</label><input id="f-clubcontact" className="veld" disabled={uit} placeholder="bv. naam en telefoon van de jeugdcoördinator" value={f.clubContact} onChange={(e) => zet({ clubContact: e.target.value })} /></div>
         </div>
       </fieldset>
       <fieldset aria-label="Fysiek profiel">

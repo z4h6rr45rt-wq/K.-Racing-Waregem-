@@ -354,7 +354,7 @@ export const LIJSTEN = {
       ContactNaam: 'tekst', ContactRelatie: 'tekst', ContactTelefoon: 'tekst', ContactEmail: 'tekst', Toestemming: 'tekst',
       Nationaliteit: 'tekst', Adres: 'tekst', Postcode: 'tekst', Parcours: 'lang', WedstrijdenElite: 'getal', WedstrijdenInterprov: 'getal', SelectiesNationaal: 'getal', SelectiesProvinciaal: 'getal',
       Positie3: 'tekst', SchoolNaam: 'tekst', SchoolGemeente: 'tekst', Onderwijsvorm: 'tekst', Leerjaar: 'tekst', Richting: 'tekst', Lengte: 'getal', Gewicht: 'getal', Vma: 'getal',
-      BronInfo: 'lang',
+      BronInfo: 'lang', ClubContact: 'tekst',
       Fase: 'tekst', Stand: 'lang', VolgendeActie: 'tekst', VolgendeDatum: 'tekst', Verantwoordelijke: 'tekst', Tijdlijn: 'lang', Reden: 'lang', PersoonId: 'tekst', Gewijzigd: 'tekst',
     },
     later: true,
