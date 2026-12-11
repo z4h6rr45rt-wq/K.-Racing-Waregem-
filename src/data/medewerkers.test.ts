@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTeamfunctie, teamToekenningen } from './medewerkers'
+import { clubToekenning, isClubfunctie, isTeamfunctie, teamToekenningen } from './medewerkers'
 
 describe('medewerkers aan teams koppelen', () => {
   const p = { id: 'p1', email: 'trainer@voorbeeld.test' }
@@ -21,5 +21,13 @@ describe('medewerkers aan teams koppelen', () => {
     expect(isTeamfunctie('teamafgevaardigde')).toBe(true)
     expect(isTeamfunctie('super_admin')).toBe(false)
     expect(isTeamfunctie('medisch')).toBe(false)
+  })
+
+  it('clubbrede functies: één toekenning zonder team, niet dubbel', () => {
+    expect(clubToekenning(p, 'r9', [])).toEqual([{ Title: 'trainer@voorbeeld.test', PersoonId: 'p1', RolId: 'r9', TeamId: '', LeeftijdId: '', SeizoenId: '' }])
+    expect(clubToekenning(p, 'r9', [{ persoonId: 'p1', rolId: 'r9', teamId: '', leeftijdId: '' }])).toEqual([])
+    expect(clubToekenning(p, 'r9', [{ persoonId: 'p1', rolId: 'r9', teamId: 't1', leeftijdId: '' }])).toHaveLength(1)
+    expect(['tvjo', 'bestuurslid', 'materiaalverantwoordelijke', 'medisch', 'sportief_coordinator', 'jeugdcoordinator'].every(isClubfunctie)).toBe(true)
+    expect(isClubfunctie('super_admin')).toBe(false)
   })
 })

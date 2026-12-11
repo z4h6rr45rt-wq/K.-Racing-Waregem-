@@ -5,7 +5,7 @@ import { useSessie } from '../../sessie'
 import { map, volledigeNaam } from '../../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, useActie, useLaden } from '../../ui'
 import { useAdminRechten } from './Layout'
-import { TEAMFUNCTIES, isTeamfunctie, teamToekenningen } from '../../data/medewerkers'
+import { CLUBFUNCTIES, FUNCTIENAAM, TEAMFUNCTIES, clubToekenning, isClubfunctie, isTeamfunctie, teamToekenningen } from '../../data/medewerkers'
 import type { Sessie } from '../../sessie'
 
 // Gebruikers = stafleden: personen met een e-mailadres (hun Microsoft 365-account).
@@ -17,26 +17,37 @@ function useStaf() {
   }, [s])
 }
 
-/** Rollen die de clubadministratie aan teams koppelt (trainers en afgevaardigde), in vaste volgorde */
-function teamRollen(s: Sessie) {
-  return TEAMFUNCTIES.map((c) => s.rollen.find((r) => r.code === c)).filter((r): r is NonNullable<typeof r> => Boolean(r))
+/** Rollen voor de gegeven codes, in vaste volgorde (een rol die de club verwijderde, valt weg) */
+function rollenVoor(s: Sessie, codes: readonly string[]) {
+  return codes.map((c) => s.rollen.find((r) => r.code === c)).filter((r): r is NonNullable<typeof r> => Boolean(r))
 }
+/** De medische rol (verzorger) kent enkel een Super Administrator toe */
+const magFunctie = (s: Sessie, code: string) => code !== 'medisch' || s.superAdmin
+const functieNaam = (r: { code: string; naam: string }) => FUNCTIENAAM[r.code] ?? hoofdletter(r.naam)
 
 /** Functie en teams kiezen; geeft de velden `functie` en `teams` (meerdere) */
 function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplicht: boolean }) {
   const [functie, setFunctie] = useState('')
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
   const rol = s.rollen.find((r) => r.id === functie)
+  const club = rollenVoor(s, CLUBFUNCTIES).filter((r) => magFunctie(s, r.code))
   return (
     <>
       <div>
         <label className="label" htmlFor={`${pre}-functie`}>Functie</label>
         <select id={`${pre}-functie`} name="functie" className="veld" required={verplicht} value={functie} onChange={(e) => setFunctie(e.target.value)}>
           <option value="">{verplicht ? 'Kies...' : 'Geen (rol later toekennen)'}</option>
-          {teamRollen(s).map((r) => <option key={r.id} value={r.id}>{r.code === 'teamafgevaardigde' ? 'Afgevaardigde' : hoofdletter(r.naam)}</option>)}
+          <optgroup label="Per team">
+            {rollenVoor(s, TEAMFUNCTIES).map((r) => <option key={r.id} value={r.id}>{functieNaam(r)}</option>)}
+          </optgroup>
+          <optgroup label="Clubbreed">
+            {club.map((r) => <option key={r.id} value={r.id}>{functieNaam(r)}</option>)}
+          </optgroup>
         </select>
+        {!s.superAdmin && <p className="mt-1 text-xs text-gedempt">Een verzorger (medische rol) voegt de Super Administrator toe.</p>}
       </div>
-      {functie && (
+      {rol && isClubfunctie(rol.code) && <p className="text-xs text-gedempt">{functieNaam(rol)} geldt voor de hele club, zonder team.</p>}
+      {rol && isTeamfunctie(rol.code) && (
         <fieldset aria-label="Teams">
           <legend className="label">Teams ({s.actiefSeizoen?.naam})</legend>
           {teams.length === 0 && <p className="text-sm text-gedempt">Nog geen teams in dit seizoen.</p>}
@@ -45,22 +56,30 @@ function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplic
               <label key={t.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="teams" value={t.id} /> {hoofdletter(t.naam)}</label>
             ))}
           </div>
-          {rol?.code === 'teamafgevaardigde' && <p className="mt-1 text-xs text-gedempt">De afgevaardigde krijgt voor deze teams de rechten van de rol Teamafgevaardigde: standaard enkel lezen (aanpasbaar in Rollen en rechten).</p>}
+          {rol.code === 'teamafgevaardigde' && <p className="mt-1 text-xs text-gedempt">De afgevaardigde krijgt voor deze teams de rechten van de rol Teamafgevaardigde: standaard enkel lezen (aanpasbaar in Rollen en rechten).</p>}
         </fieldset>
       )}
     </>
   )
 }
 
-/** Toekenningen voor de gekozen functie en teams; fout als een functie zonder team gekozen is */
-function koppelingen(s: Sessie, form: FormData, p: { id: string; email: string }, bestaande: Parameters<typeof teamToekenningen>[4]) {
+/** Toekenningen voor de gekozen functie (en teams); fout als een teamfunctie zonder team gekozen is */
+function koppelingen(s: Sessie, form: FormData, p: { id: string; email: string }, bestaande: Parameters<typeof clubToekenning>[2]) {
   const rolId = String(form.get('functie') ?? '')
   if (!rolId) return { rol: null, items: [] }
   const rol = s.rollen.find((r) => r.id === rolId)
-  if (!rol || !isTeamfunctie(rol.code)) throw new Error('Kies een functie: trainer of afgevaardigde.')
+  if (rol && isClubfunctie(rol.code) && magFunctie(s, rol.code)) return { rol, items: clubToekenning(p, rolId, bestaande) }
+  if (!rol || !isTeamfunctie(rol.code)) throw new Error('Kies een functie uit de lijst.')
   const teamIds = form.getAll('teams').map(String)
   if (!teamIds.length) throw new Error('Vink minstens één team aan.')
   return { rol, items: teamToekenningen(p, rolId, teamIds, s.actiefSeizoen?.id ?? '', bestaande) }
+}
+
+/** De clubadministratie trekt een functie in die ze zelf kan toekennen: een teamfunctie voor een team, of een clubbrede functie */
+function magIntrekken(s: Sessie, t: { rolId: string; teamId: string | null; leeftijdId: string | null }) {
+  const code = s.rollen.find((x) => x.id === t.rolId)?.code ?? ''
+  if (isTeamfunctie(code)) return Boolean(t.teamId)
+  return isClubfunctie(code) && magFunctie(s, code) && !t.teamId && !t.leeftijdId
 }
 
 export function Gebruikers() {
@@ -88,7 +107,8 @@ export function Gebruikers() {
       const { rol, items } = koppelingen(s, form, { id: nieuwePersoon.id, email }, [])
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
-      if (rol) return `${v('voornaam')} toegevoegd als ${rol.naam.toLowerCase()} van ${items.length} team(s). Laat de M365-beheerder de SharePoint-toegang geven.`
+      if (rol && isClubfunctie(rol.code)) return `${v('voornaam')} toegevoegd als ${functieNaam(rol)} (clubbreed). Laat de M365-beheerder de SharePoint-toegang geven.`
+      if (rol) return `${v('voornaam')} toegevoegd als ${functieNaam(rol).toLowerCase()} van ${items.length} team(s). Laat de M365-beheerder de SharePoint-toegang geven.`
       return `${v('voornaam')} toegevoegd. Ken nu een rol toe en laat de M365-beheerder de SharePoint-toegang geven.`
     })
   }
@@ -205,6 +225,7 @@ export function GebruikerDetail() {
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
       if (ikZelf) s.herlaad()
+      if (isClubfunctie(rol.code)) return items.length ? `Functie ${functieNaam(rol)} toegekend (clubbreed).` : `${functieNaam(rol)} was al toegekend.`
       return items.length ? `${rol.naam} gekoppeld aan ${items.length} team(s).` : 'Die teams waren al gekoppeld.'
     })
   }
@@ -258,7 +279,7 @@ export function GebruikerDetail() {
                   <span>
                     {naam} <Badge>{sc}</Badge> {t.seizoenId && <Badge kleur="geel">enkel dit seizoen</Badge>}
                   </span>
-                  {(r.beheer || (r.clubSchrijven && t.teamId && isTeamfunctie(s.rollen.find((x) => x.id === t.rolId)?.code ?? ''))) && (
+                  {(r.beheer || (r.clubSchrijven && magIntrekken(s, t))) && (
                     <Knop variant="stil" onClick={() => intrekken(t.id, naam)} aria-label={`${naam} ${sc} intrekken`}>Intrekken</Knop>
                   )}
                 </li>
@@ -268,8 +289,8 @@ export function GebruikerDetail() {
         </Kaart>
         {r.clubSchrijven && !p.gearchiveerd && (
           <Kaart>
-            <h3 className="mb-3 font-semibold">Teams koppelen</h3>
-            <p className="mb-3 text-sm text-gedempt">Als trainer of afgevaardigde aan één of meer teams van dit seizoen.</p>
+            <h3 className="mb-3 font-semibold">Functie toekennen</h3>
+            <p className="mb-3 text-sm text-gedempt">Trainer of afgevaardigde voor één of meer teams van dit seizoen, of een clubbrede functie.</p>
             <form action={koppelen} className="space-y-3">
               <FunctieEnTeams s={s} pre="k" verplicht />
               <Knop type="submit" disabled={actie.bezig}>Koppelen</Knop>
