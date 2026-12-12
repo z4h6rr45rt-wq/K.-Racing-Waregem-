@@ -987,10 +987,14 @@ try {
   // Nieuwe fiche met voorbeelddoelen
   await page.getByText('Hoe pak je een POP/PAP aan? (met voorbeeld)').click()
   check((await page.getByRole('list', { name: 'Voorbeelddoelen' }).getByRole('listitem').count()) === 3, 'POP/PAP toont een voorbeeld met drie doelen')
-  const kandidaat = await page.getByLabel('Speler of speelster').locator('option').evaluateAll((o) => o.map((x) => x.textContent).find((t) => !/Kobe/.test(t ?? '')))
-  check(!!kandidaat, 'keuzelijst met spelers zonder POP/PAP')
-  await page.getByLabel('Speler of speelster').selectOption({ label: kandidaat })
-  await page.getByRole('button', { name: 'Fiche aanmaken' }).click()
+  await page.getByRole('button', { name: '+ POP/PAP aanmaken' }).click()
+  const popLijst = page.getByRole('list', { name: 'Spelers van het team' })
+  await popLijst.waitFor()
+  check(
+    (await popLijst.getByRole('listitem').count()) === (await page.getByRole('table', { name: 'POP/PAP per speler' }).locator('tbody tr').count()) && (await popLijst.getByRole('link', { name: /openen$/i }).count()) >= 1,
+    'POP/PAP aanmaken toont alle spelers van het team (met openen voor wie er al een heeft)',
+  )
+  await popLijst.getByRole('button', { name: /nieuw$/i }).filter({ hasNotText: 'Kobe' }).first().click()
   await page.getByLabel('Doel 1 titel').waitFor()
   check((await page.getByLabel('Doel 1 titel').inputValue()) === 'Bal aannemen met de zwakke voet' && (await page.getByLabel('Doel 3 titel').count()) === 1, 'nieuwe POP/PAP-fiche start met de voorbeelddoelen')
   await nav('POP/PAP').click()
@@ -1008,11 +1012,10 @@ try {
   await page.getByText('Template "Middenvelder U12 (test)" opgeslagen.').waitFor()
   check((await page.getByRole('region', { name: 'Template Middenvelder U12 (test)' }).getByRole('listitem').count()) === 2, 'template bewaard met twee doelen')
   await page.getByRole('link', { name: '← POP/PAP' }).click()
+  await page.getByRole('button', { name: '+ POP/PAP aanmaken' }).click()
   await page.getByLabel('Starten met').waitFor()
   check((await page.getByLabel('Starten met').locator('option:checked').textContent()) === 'Middenvelder U12 (test)', 'template van de leeftijd staat voorop bij een nieuwe fiche')
-  const kandidaat2 = await page.getByLabel('Speler of speelster').locator('option').evaluateAll((o) => o.map((x) => x.textContent).find((t) => !/Kobe/.test(t ?? '')))
-  await page.getByLabel('Speler of speelster').selectOption({ label: kandidaat2 })
-  await page.getByRole('button', { name: 'Fiche aanmaken' }).click()
+  await page.getByRole('list', { name: 'Spelers van het team' }).getByRole('button', { name: /nieuw$/i }).filter({ hasNotText: 'Kobe' }).first().click()
   await page.getByLabel('Doel 1 titel').waitFor()
   check(
     (await page.getByLabel('Doel 1 titel').inputValue()) === 'Testdoel uit template' && !(await page.getByLabel('Doel 3 titel').count()) && (await page.getByText('uit Template: Middenvelder U12 (test)').count()) === 2,

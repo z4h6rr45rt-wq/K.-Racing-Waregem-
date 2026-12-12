@@ -68,9 +68,7 @@ export function Iops() {
   const r = recht(teamId)
   const seizoen = s.teams.find((t) => t.id === teamId)?.seizoenId ?? ''
 
-  const zonderFiche = data ? spelers.filter((p) => !data.iops.some((x) => x.persoonId === p.id && x.seizoenId === seizoen)) : []
-  const [kies, setKies] = useState('')
-  const gekozen = zonderFiche.find((p) => p.id === kies) ?? zonderFiche[0]
+  const [kiezen, setKiezen] = useState(false)
   const leeftijdId = s.teams.find((t) => t.id === teamId)?.leeftijdId
   const sjablonen = [...sjablonenVoor(data?.sjablonen ?? [], leeftijdId), STANDAARD_SJABLOON]
   const [sjabloonKeuze, setSjabloonKeuze] = useState<string | null>(null)
@@ -107,29 +105,57 @@ export function Iops() {
       )}
       {data && r.bewerken && (
         <Kaart className="mb-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Nieuwe POP/PAP-fiche</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Knop onClick={() => setKiezen(!kiezen)} aria-expanded={kiezen}>+ POP/PAP aanmaken</Knop>
             <Link to="/iop/templates" className="text-sm font-semibold text-rood hover:underline">Templates bekijken en beheren</Link>
           </div>
-          {zonderFiche.length ? (
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label className="label" htmlFor="i-speler">Speler of speelster</label>
-                <select id="i-speler" value={gekozen?.id ?? ''} onChange={(e) => setKies(e.target.value)} className="veld min-w-48">
-                  {zonderFiche.map((p) => <option key={p.id} value={p.id}>{zonderFictief(volledigeNaam(p))}</option>)}
-                </select>
+          {kiezen && (
+            <div className="mt-4 border-t border-rand pt-4" role="region" aria-label="Kies een speler voor een POP/PAP">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">Voor wie maak je een POP/PAP?</h2>
+                  <p className="text-sm text-gedempt">Klik op een naam om de POP/PAP-fiche te starten. Wie er al een heeft voor dit seizoen, open je met dezelfde klik.</p>
+                </div>
+                <div className="flex items-end gap-2">
+                  <div>
+                    <label className="label" htmlFor="i-sjabloon">Starten met</label>
+                    <select id="i-sjabloon" value={sjabloonId} onChange={(e) => setSjabloonKeuze(e.target.value)} className="veld min-w-48">
+                      {sjablonen.map((x) => <option key={x.id} value={x.id}>{x.titel}</option>)}
+                      <option value="">Lege fiche</option>
+                    </select>
+                  </div>
+                  <Knop variant="secundair" onClick={() => setKiezen(false)}>Sluiten</Knop>
+                </div>
               </div>
-              <div>
-                <label className="label" htmlFor="i-sjabloon">Starten met</label>
-                <select id="i-sjabloon" value={sjabloonId} onChange={(e) => setSjabloonKeuze(e.target.value)} className="veld min-w-48">
-                  {sjablonen.map((x) => <option key={x.id} value={x.id}>{x.titel}</option>)}
-                  <option value="">Lege fiche</option>
-                </select>
-              </div>
-              <Knop disabled={actie.bezig || !gekozen} onClick={() => gekozen && starten(gekozen, sjabloon)}>Fiche aanmaken</Knop>
+              {spelers.length === 0 ? (
+                <p className="text-sm text-gedempt">Dit team heeft op dit moment geen spelers. Voeg ze toe in Spelersbeheer.</p>
+              ) : (
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Spelers van het team">
+                  {spelers.map((p) => {
+                    const iop = data.iops.find((x) => x.persoonId === p.id && x.seizoenId === seizoen)
+                    const klas = 'flex w-full items-center justify-between gap-2 rounded-xl border border-rand bg-kaart px-3 py-2.5 text-left hover:border-inkt'
+                    const inhoud = (
+                      <>
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{zonderFictief(volledigeNaam(p))}</span>
+                          <span className="block truncate text-xs text-gedempt">{iop ? `${iop.doelen.filter((d) => d.status === 'bereikt').length}/${iop.doelen.length} doelen bereikt` : 'nog geen POP/PAP'}</span>
+                        </span>
+                        {iop ? <Badge kleur="groen">openen</Badge> : <Badge>nieuw</Badge>}
+                      </>
+                    )
+                    return (
+                      <li key={p.id}>
+                        {iop ? (
+                          <Link to={`/iop/${iop.id}`} className={klas}>{inhoud}</Link>
+                        ) : (
+                          <button type="button" disabled={actie.bezig} onClick={() => starten(p, sjabloon)} className={klas}>{inhoud}</button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
             </div>
-          ) : (
-            <p className="text-sm text-gedempt">{spelers.length ? 'Elke speler van dit team heeft al een POP/PAP voor dit seizoen.' : 'Dit team heeft nog geen spelers. Voeg ze toe in Spelersbeheer.'}</p>
           )}
           <details className="mt-3 text-sm">
             <summary className="cursor-pointer font-semibold text-rood">Hoe pak je een POP/PAP aan? (met voorbeeld)</summary>
