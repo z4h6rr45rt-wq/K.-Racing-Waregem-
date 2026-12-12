@@ -26,6 +26,8 @@ export type Formulier = {
   criteria: Criterium[]
   actief: boolean
   door: string
+  /** Ook een score van de speler zelf (zelfbeoordeling, bv. van een papieren spelersprofiel) */
+  zelfscore?: boolean
 }
 
 export const STATUSSEN = ['concept', 'ingediend', 'goedgekeurd', 'gepubliceerd'] as const
@@ -45,6 +47,8 @@ export type Evaluatie = {
   periode: string
   datum: string
   scores: Record<string, number> // criteriumId -> score
+  /** Score die de speler zichzelf gaf (enkel bij formulieren met zelfscore) */
+  zelfscores?: Record<string, number>
   opmerkingen: Record<string, string>
   sterktes: string
   werkpunten: string
@@ -152,6 +156,13 @@ export function trend(nu: Record<string, number>, vorige: Record<string, number>
   const uit: Record<string, number> = {}
   if (!vorige) return uit
   for (const [k, v] of Object.entries(nu)) if (vorige[k]) uit[k] = v - vorige[k]
+  return uit
+}
+
+/** Criteria waar speler en coach minstens `drempel` punten verschillen: positief = speler scoort zichzelf hoger */
+export function verschilSpelerCoach(scores: Record<string, number>, zelf: Record<string, number> | undefined, drempel = 2): Record<string, number> {
+  const uit: Record<string, number> = {}
+  for (const [k, v] of Object.entries(zelf ?? {})) if (scores[k] && Math.abs(v - scores[k]) >= drempel) uit[k] = v - scores[k]
   return uit
 }
 

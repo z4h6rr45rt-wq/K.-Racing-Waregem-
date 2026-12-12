@@ -415,6 +415,7 @@ export const map = {
     criteria: leesCriteria(i.Criteria),
     actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
     door: s(i.Door),
+    zelfscore: b(i.Zelfscore),
   }),
   evaluatie: (i: Item): Evaluatie => ({
     id: i.id,
@@ -424,6 +425,7 @@ export const map = {
     periode: s(i.Title),
     datum: s(i.Datum),
     scores: leesScores(i.Scores),
+    zelfscores: leesScores(i.Zelfscores),
     opmerkingen: leesTeksten(i.Opmerkingen),
     sterktes: s(i.Sterktes),
     werkpunten: s(i.Werkpunten),

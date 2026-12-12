@@ -14,6 +14,7 @@ import {
   magZien,
   standaardFormulieren,
   trend,
+  verschilSpelerCoach,
   vorigeEvaluatie,
   type EvalActie,
   type EvalRecht,
@@ -21,6 +22,7 @@ import {
   type Formulier,
   type Status,
 } from '../../data/evaluaties'
+import { codesBehouden, leesSpelersprofiel, type Profiel } from '../../data/spelersprofiel'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 // ------------------------------------------------------------ gedeeld
@@ -178,7 +180,7 @@ function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<
 
 // ------------------------------------------------------------ detail
 
-type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'opmerkingen' | 'sterktes' | 'werkpunten'>
+type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'zelfscores' | 'opmerkingen' | 'sterktes' | 'werkpunten'>
 
 export function EvaluatieDetail() {
   const { id = '', teamId: nieuwTeam = '', persoonId: nieuwSpeler = '' } = useParams()
@@ -215,6 +217,8 @@ export function EvaluatieDetail() {
   const vorige = vorigeEvaluatie(data.evaluaties.filter((x) => magZien(x, recht)), { id: e.id, persoonId, datum: huidig.datum })
   const verschil = trend(huidig.scores, vorige?.formulierId === huidig.formulierId ? vorige.scores : undefined)
   const gem = f ? gemiddelden(f, huidig.scores) : null
+  const zelf = huidig.zelfscores ?? {}
+  const kloof = verschilSpelerCoach(huidig.scores, zelf)
 
   async function bewaar(status?: Status, extra: Record<string, unknown> = {}) {
     const velden: Record<string, unknown> = {
@@ -222,6 +226,7 @@ export function EvaluatieDetail() {
       FormulierId: huidig.formulierId,
       Datum: huidig.datum,
       Scores: JSON.stringify(huidig.scores),
+      ...(f?.zelfscore || Object.keys(huidig.zelfscores ?? {}).length ? { Zelfscores: JSON.stringify(huidig.zelfscores ?? {}) } : {}),
       Opmerkingen: JSON.stringify(huidig.opmerkingen),
       Sterktes: huidig.sterktes.trim(),
       Werkpunten: huidig.werkpunten.trim(),
@@ -347,6 +352,32 @@ export function EvaluatieDetail() {
                           })}
                         </div>
                       </div>
+                      {f.zelfscore && (bewerkbaar || zelf[c.id]) && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="text-gedempt">Speler zelf:</span>
+                          <div role="radiogroup" aria-label={`Speler zelf: ${c.titel}`} className="flex flex-wrap gap-1">
+                            {f.schaal.labels.map((label, i) => {
+                              const waarde = i + 1
+                              const gekozen = zelf[c.id] === waarde
+                              return (
+                                <button key={waarde} type="button" role="radio" aria-checked={gekozen} aria-label={`speler ${waarde}: ${label}`} title={label} disabled={!bewerkbaar}
+                                  onClick={() => {
+                                    const z = { ...zelf }
+                                    if (gekozen) delete z[c.id]
+                                    else z[c.id] = waarde
+                                    zet({ zelfscores: z })
+                                  }}
+                                  className={cn('h-7 min-w-7 rounded-lg border px-1.5 font-semibold disabled:cursor-default', gekozen ? 'border-geel bg-geel text-inkt' : 'border-rand bg-kaart text-gedempt enabled:hover:border-inkt')}>
+                                  {waarde}
+                                </button>
+                              )
+                            })}
+                          </div>
+                          {kloof[c.id] !== undefined && (
+                            <Badge kleur="rood">speler ziet het {Math.abs(kloof[c.id])} {kloof[c.id] > 0 ? 'hoger' : 'lager'}: bespreken</Badge>
+                          )}
+                        </div>
+                      )}
                       {(bewerkbaar || huidig.opmerkingen[c.id]) && (
                         <input
                           className="veld mt-2 py-1.5"
@@ -462,6 +493,7 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
   return (
     <>
       <Melding ok={actie.ok} fout={actie.fout} />
+      <ProfielImport formulieren={formulieren} klaar={herlaad} />
       <Kaart className="overflow-x-auto p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-3">
           <h2 className="text-lg font-bold">Formulieren</h2>
@@ -494,6 +526,110 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
   )
 }
 
+/** Schalen om uit te kiezen bij het importeren van spelersprofielen */
+const PROFIEL_SCHALEN: Record<string, Formulier['schaal']> = {
+  '4': { max: 4, labels: ['werkpunt', 'in ontwikkeling', 'goed', 'sterk'] },
+  '5': { max: 5, labels: ['1', '2', '3', '4', '5'] },
+  '10': { max: 10, labels: Array.from({ length: 10 }, (_, i) => String(i + 1)) },
+}
+
+/** Spelersprofielen (Excel van de club) importeren als evaluatieformulieren met zelfscore */
+function ProfielImport({ formulieren, klaar }: { formulieren: Formulier[]; klaar: () => void }) {
+  const s = useSessie()
+  const actie = useActie()
+  const [profielen, setProfielen] = useState<(Profiel & { bestand: string })[]>([])
+  const standaardLeeftijden = s.leeftijden.map((l) => l.code).filter((c) => /^U1[679]$/i.test(c))
+  const [leeftijden, setLeeftijden] = useState<string[] | null>(null)
+  const gekozen = leeftijden ?? standaardLeeftijden
+  const [schaal, setSchaal] = useState('4')
+
+  async function lees(bestanden: FileList | null) {
+    actie.setFout(null)
+    setProfielen([])
+    if (!bestanden?.length) return
+    try {
+      const { default: leesXlsx } = await import('read-excel-file/browser')
+      const uit: (Profiel & { bestand: string })[] = []
+      for (const b of Array.from(bestanden)) {
+        const bladen = await leesXlsx(b)
+        const p = leesSpelersprofiel(bladen[0].data as unknown[][], bladen[0].sheet)
+        if (p.fouten.length) throw new Error(`${b.name}: ${p.fouten[0]}`)
+        uit.push({ ...p, bestand: b.name })
+      }
+      setProfielen(uit)
+    } catch (e) {
+      actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
+    }
+  }
+  const oudVan = (p: Profiel) => formulieren.find((f) => f.naam.toLowerCase() === p.naam.toLowerCase())
+
+  function importeer() {
+    void actie.voer(async () => {
+      for (const p of profielen) {
+        const oud = oudVan(p)
+        const velden = {
+          Title: p.naam, Leeftijden: gekozen.join(','), Doelgroep: p.doelgroep, Schaal: JSON.stringify(oud?.schaal ?? PROFIEL_SCHALEN[schaal]),
+          Criteria: JSON.stringify(oud ? codesBehouden(p.criteria, oud.criteria) : p.criteria), Actief: true, Zelfscore: true,
+        }
+        if (oud) await s.repo.wijzig('evaluatieformulieren', oud.id, velden)
+        else await s.repo.maak('evaluatieformulieren', { ...velden, Door: s.email })
+      }
+      const n = profielen.length
+      setProfielen([])
+      klaar()
+      return `${n} spelersprofiel(en) geïmporteerd als evaluatieformulier.`
+    })
+  }
+
+  return (
+    <Kaart className="mb-4" aria-label="Spelersprofielen importeren">
+      <h2 className="text-lg font-bold">Spelersprofielen importeren (Excel)</h2>
+      <p className="mb-3 text-sm text-gedempt">
+        Elk profiel wordt een evaluatieformulier met een score van de coach én van de speler zelf (zelfbeoordeling op papier, overgenomen door de trainer). De blokken worden rubrieken: voetbalintelligentie → spelinzicht, functionele techniek → techniek (doelman: keeper), atletisme → fysiek, voetbalpersoonlijkheid → mentaal. De naam van een speler in het bestand wordt niet ingelezen. Opnieuw importeren werkt het formulier met dezelfde naam bij; uitspraken met dezelfde tekst houden hun code.
+      </p>
+      <Melding ok={actie.ok} fout={actie.fout} />
+      <label className="label" htmlFor="pi-bestand">Spelersprofielen kiezen (één of meer .xlsx)</label>
+      <input id="pi-bestand" type="file" multiple accept=".xlsx" className="veld" onChange={(e) => void lees(e.target.files)} />
+      {profielen.length > 0 && (
+        <div className="mt-3 space-y-3">
+          <ul className="space-y-1 text-sm" aria-label="Gelezen profielen">
+            {profielen.map((p) => (
+              <li key={p.bestand}>
+                <b>{hoofdletter(p.naam)}</b> · {p.criteria.length} uitspraken · {p.doelgroep}
+                {oudVan(p) && <span className="text-gedempt"> · bestaand formulier wordt bijgewerkt</span>}
+              </li>
+            ))}
+          </ul>
+          <fieldset>
+            <legend className="label">Voor leeftijden</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {s.leeftijden.map((l) => {
+                const aan = gekozen.includes(l.code)
+                return (
+                  <button key={l.id} type="button" aria-pressed={aan} onClick={() => setLeeftijden(aan ? gekozen.filter((x) => x !== l.code) : [...gekozen, l.code])}
+                    className={cn('rounded-full border px-2.5 py-1 text-xs', aan ? 'border-inkt bg-inkt text-white' : 'border-rand')}>
+                    {l.code}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+          <div className="max-w-60">
+            <label className="label" htmlFor="pi-schaal">Schaal voor nieuwe formulieren</label>
+            <select id="pi-schaal" className="veld" value={schaal} onChange={(e) => setSchaal(e.target.value)}>
+              <option value="4">1 tot 4 (werkpunt … sterk)</option>
+              <option value="5">1 tot 5</option>
+              <option value="10">1 tot 10</option>
+            </select>
+          </div>
+          <Knop disabled={actie.bezig || !gekozen.length} onClick={importeer}>Importeren</Knop>
+          {!gekozen.length && <p className="text-xs text-rood">Kies minstens één leeftijd.</p>}
+        </div>
+      )}
+    </Kaart>
+  )
+}
+
 export function FormulierDetail() {
   const { id = '' } = useParams()
   const s = useSessie()
@@ -523,7 +659,7 @@ export function FormulierDetail() {
       if (!f.naam.trim()) throw new Error('Geef het formulier een naam.')
       const criteria = f.criteria.filter((c) => c.titel.trim())
       if (!criteria.length) throw new Error('Voeg minstens één criterium toe.')
-      const velden = { Title: f.naam.trim(), Leeftijden: f.leeftijden.join(','), Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(criteria), Actief: f.actief }
+      const velden = { Title: f.naam.trim(), Leeftijden: f.leeftijden.join(','), Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(criteria), Actief: f.actief, Zelfscore: !!f.zelfscore }
       if (bestaand) await s.repo.wijzig('evaluatieformulieren', bestaand.id, velden)
       else {
         const item = await s.repo.maak('evaluatieformulieren', { ...velden, Door: s.email })
@@ -606,6 +742,9 @@ export function FormulierDetail() {
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={f.actief} onChange={(x) => zet({ actief: x.target.checked })} /> Actief (kan gekozen worden)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!f.zelfscore} onChange={(x) => zet({ zelfscore: x.target.checked })} /> Ook een score van de speler zelf (zelfbeoordeling)
           </label>
           <Knop onClick={opslaan} disabled={actie.bezig || !concept}>Formulier opslaan</Knop>
           {bestaand && s.heeft('evaluaties', 'V') && (

@@ -913,6 +913,33 @@ try {
   await page.getByRole('button', { name: 'Formulier opslaan' }).click()
   await page.getByText('Formulier opgeslagen.').waitFor()
   ok('TVJO past een evaluatieformulier aan')
+  // Spelersprofiel (fictief testbestand) importeren als formulier met zelfscore
+  await page.getByRole('link', { name: '← Evaluaties' }).click()
+  await page.getByRole('button', { name: 'Formulieren' }).click()
+  await page.getByLabel('Spelersprofielen kiezen (één of meer .xlsx)').setInputFiles(join(import.meta.dirname, 'testprofiel.xlsx'))
+  await page.getByRole('list', { name: 'Gelezen profielen' }).getByText(/5 uitspraken/).waitFor()
+  await page.getByRole('region', { name: 'Spelersprofielen importeren' }).getByRole('button', { name: 'U12', exact: true }).click()
+  await page.getByRole('button', { name: 'Importeren' }).click()
+  await page.getByText('1 spelersprofiel(en) geïmporteerd als evaluatieformulier.').waitFor()
+  check((await page.getByRole('link', { name: 'Spelersprofiel testpositie' }).count()) === 1, 'spelersprofiel geïmporteerd als evaluatieformulier')
+
+  await alsDemo('Kris Trainer')
+  await nav('Evaluaties').click()
+  await page.getByRole('button', { name: /Evalueren: Kobe/ }).click()
+  await page.getByLabel('Formulier').selectOption({ label: 'Spelersprofiel testpositie' })
+  await page.getByLabel('Periode').fill('Profiel (test)')
+  await page.getByRole('radiogroup', { name: 'Ik doe testding 1', exact: true }).getByRole('radio', { name: /^1:/ }).click()
+  await page.getByRole('radiogroup', { name: 'Speler zelf: Ik doe testding 1' }).getByRole('radio', { name: /^speler 4:/ }).click()
+  check((await page.getByText('speler ziet het 3 hoger: bespreken').count()) === 1, 'verschil tussen speler en coach gemarkeerd')
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click()
+  await page.getByText('Evaluatie opgeslagen.').waitFor()
+  await page.reload()
+  await page.getByRole('radiogroup', { name: 'Speler zelf: Ik doe testding 1' }).waitFor()
+  check(
+    (await page.getByRole('radiogroup', { name: 'Speler zelf: Ik doe testding 1' }).getByRole('radio', { name: /^speler 4:/ }).getAttribute('aria-checked')) === 'true' &&
+      (await page.getByRole('region', { name: 'Spelinzicht' }).count()) === 1,
+    'score van de speler zelf bewaard naast die van de coach',
+  )
 
   await alsDemo('Lien Secretaris')
   await page.goto(evalUrl)

@@ -93,7 +93,7 @@ export function stand(iop: Pick<Iop, 'doelen' | 'opvolging'>, vandaag: string) {
  * Doelen voorstellen uit een evaluatie: de criteria met de laagste score
  * (onder het midden van de schaal), laagste eerst, en die nog geen doel zijn.
  */
-export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode'>, f: Pick<Formulier, 'criteria' | 'schaal'>, bestaand: { titel: string; bron?: string }[], max = 3) {
+export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode' | 'zelfscores'>, f: Pick<Formulier, 'criteria' | 'schaal'>, bestaand: { titel: string; bron?: string }[], max = 3) {
   const grens = Math.ceil(f.schaal.max / 2)
   // Een criterium is al gedekt als een doel dezelfde titel heeft of eruit voortkwam
   const al = (titel: string) => bestaand.some((d) => zelfdeTitel(d.titel, titel) || (d.bron ?? '').includes(`: ${titel} (`))
@@ -101,7 +101,7 @@ export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode'>
     .filter((c) => e.scores[c.id] && e.scores[c.id] <= grens && !al(c.titel))
     .sort((a, b) => e.scores[a.id] - e.scores[b.id] || f.criteria.indexOf(a) - f.criteria.indexOf(b))
     .slice(0, max)
-    .map((c) => ({ titel: c.titel, rubriek: c.rubriek, toelichting: c.uitleg, bron: `${e.periode || 'Evaluatie'}: ${c.titel} (${e.scores[c.id]}/${f.schaal.max})` }))
+    .map((c) => ({ titel: c.titel, rubriek: c.rubriek, toelichting: c.uitleg, bron: `${e.periode || 'Evaluatie'}: ${c.titel} (${e.scores[c.id]}/${f.schaal.max}${e.zelfscores?.[c.id] ? `, speler zelf ${e.zelfscores[c.id]}/${f.schaal.max}` : ''})` }))
 }
 
 const KLEINE_WOORDEN = new Set(['de', 'het', 'een', 'en', 'bij', 'van', 'met', 'in', 'op', 'aan', 'voor', 'naar', 'tot', 'om', 'te', 'of', 'onder', 'over'])

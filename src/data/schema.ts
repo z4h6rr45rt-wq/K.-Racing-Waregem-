@@ -285,6 +285,7 @@ export const LIJSTEN = {
       Criteria: 'lang', // JSON [{ id, rubriek, titel, uitleg }]
       Actief: 'janee',
       Door: 'tekst',
+      Zelfscore: 'janee', // ook een score van de speler zelf (ontbreekt = nee)
     },
     later: true,
   },
@@ -305,6 +306,7 @@ export const LIJSTEN = {
       Door: 'tekst',
       GoedgekeurdDoor: 'tekst',
       Feedback: 'lang',
+      Zelfscores: 'lang', // JSON criteriumId -> score van de speler zelf (ontbreekt = geen)
     },
     later: true,
   },

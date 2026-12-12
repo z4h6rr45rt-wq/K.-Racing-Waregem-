@@ -83,3 +83,12 @@ describe('POP/PAP-templates', () => {
     expect(sjablonenVoor([s('a', 'Alle', ''), s('b', 'U12', 'l12'), s('c', 'U15', 'l15')], 'l12').map((x) => x.id)).toEqual(['b', 'a'])
   })
 })
+
+describe('POP/PAP-voorstel met zelfscore', () => {
+  it('vermeldt de score van de speler zelf in de bron', () => {
+    const f = { criteria: leesCriteria(JSON.stringify([{ id: 'p1', rubriek: 'inzicht', titel: 'Testding', uitleg: '' }])), schaal: leesSchaal(JSON.stringify({ max: 4 })) }
+    const v = voorstellenUitEvaluatie({ periode: 'Profiel', scores: { p1: 1 }, zelfscores: { p1: 4 } }, f, [])
+    expect(v[0].bron).toBe('Profiel: Testding (1/4, speler zelf 4/4)')
+    expect(voorstellenUitEvaluatie({ periode: 'Profiel', scores: { p1: 1 }, zelfscores: { p1: 4 } }, f, [{ titel: 'x', bron: v[0].bron }])).toEqual([])
+  })
+})
