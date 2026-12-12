@@ -150,6 +150,8 @@ export function App() {
         </aside>
 
         {/* Gsm: kop bovenaan, menubalk onderaan, "Meer" opent het volledige menu */}
+        {/* iPhone: effen balk achter het uur en de batterij, zodat de inhoud er niet onder doorschuift */}
+        <div aria-hidden="true" className="niet-afdrukken fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[var(--achtergrond)] md:hidden" />
         <header className="niet-afdrukken flex items-center gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:hidden">
           <NavLink to="/" className="flex items-center gap-2.5">
             <Logo grootte={20} />
