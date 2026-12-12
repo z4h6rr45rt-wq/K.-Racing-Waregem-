@@ -34,6 +34,7 @@ import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDo
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
+import { leesSpelers as leesHuiswerkSpelers, type Inzending as HuiswerkInzending, type Opdracht as HuiswerkOpdracht } from './huiswerk'
 import { leesDoelen, leesOpvolging, leesSjabloonDoelen, type Iop, type IopSjabloon } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier, type Moment } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
@@ -669,6 +670,35 @@ export const map = {
     status: s(i.Status) === 'afgerond' ? 'afgerond' : 'actief',
     door: s(i.Door),
   }),
+  huiswerk: (i: Item): HuiswerkOpdracht => ({
+    id: i.id,
+    titel: s(i.Title),
+    uitleg: s(i.Uitleg),
+    teamId: s(i.TeamId),
+    spelers: leesHuiswerkSpelers(i.Spelers),
+    van: s(i.Van),
+    deadline: s(i.Deadline),
+    voorbeeld: s(i.Voorbeeld),
+    door: s(i.Door),
+  }),
+  huiswerkInzending: (i: Item): HuiswerkInzending => {
+    const st = n(i.Sterren)
+    return {
+      id: i.id,
+      opdrachtId: s(i.OpdrachtId),
+      persoonId: s(i.PersoonId),
+      video: s(i.Video),
+      op: s(i.Op),
+      door: s(i.Door),
+      opmerking: s(i.Opmerking),
+      sterren: st && st >= 1 && st <= 5 ? Math.round(st) : null,
+      feedback: s(i.Feedback),
+      beoordeeldDoor: s(i.BeoordeeldDoor),
+      beoordeeldOp: s(i.BeoordeeldOp),
+      gedeeld: b(i.Gedeeld),
+    }
+  },
+  avatar: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), avatar: s(i.Avatar) }),
   iopSjabloon: (i: Item): IopSjabloon => ({
     id: i.id,
     titel: s(i.Title),

@@ -188,3 +188,10 @@ E186;Evaluaties: knop Evaluatie aanmaken toont alle huidige spelers van het team
 E187;POP/PAP: knop POP/PAP aanmaken toont alle huidige spelers van het team (zoals bij Evaluaties); klik op een naam start of opent de POP/PAP-fiche, met keuze van de template;gebruiker;POP/PAP;1;getest;e2e demo
 E188;POP/PAP: Basistemplate van de app (één doel per rubriek met invulhulp), standaard gekozen zonder eigen template van de club;gebruiker;POP/PAP;1;getest;unit + e2e demo
 E189;Evaluaties en POP/PAP: bij een team zonder spelers uitleg waarom (startdatum later, einddatum voorbij of nog geen spelers);gebruiker;POP/PAP;1;getest;unit
+E190;Huiswerk (module 23): trainer of coördinator geeft een opdracht aan het team of een groep spelers, met uitleg, deadline en voorbeeld;gebruiker;Huiswerk;3;getest;e2e demo
+E191;Huiswerk: spelersportaal voor spelers en ouders (enkel demo/proef tot de DPIA rond is): opdrachten, melding nieuw huiswerk, filmpje opladen;gebruiker;Huiswerk;3;getest;unit + e2e demo
+E192;Huiswerk: trainer krijgt een melding, bekijkt het filmpje en geeft 1 tot 5 sterren met feedback;gebruiker;Huiswerk;3;getest;e2e demo
+E193;Huiswerk: het team ziet wie ingediend heeft, niet het filmpje; enkel staf ziet filmpjes tenzij de trainer het deelt met het team;gebruiker;Huiswerk;3;getest;unit + e2e demo
+E194;Huiswerk: avatar met sterren vrijspelen (kapsel, shirt, ...); sterren worden niet uitgegeven;gebruiker;Huiswerk;3;getest;unit + e2e demo
+E195;Ouder komt in het portaal via het contact-e-mailadres op de spelersfiche; speler en ouder zien nooit de app van de staf;privacy;Huiswerk;3;getest;unit
+E196;Administration Center Modules: modules die met een update bijkwamen toevoegen (staat uit), zonder bestaande gegevens te wijzigen;beheer;Admin;1;getest;e2e leeg

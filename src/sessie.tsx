@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { menuPlaats } from './data/startgegevens'
+import { config } from './config'
+import { portaalKinderen } from './data/huiswerk'
 import type { Store } from './data/store'
 import { GeenToegangFout } from './data/store'
 import { Repo, map, type Leeftijd, type Module, type Persoon, type Rol, type Seizoen, type Team } from './data/repo'
@@ -16,6 +18,10 @@ export type Sessie = {
   teams: Team[]
   leeftijden: Leeftijd[]
   actiefSeizoen: Seizoen | null
+  /** Speler of ouder: ziet enkel het spelersportaal (Huiswerk) */
+  portaal: boolean
+  /** In het portaal: de speler zelf, of de kinderen van een ouder (via het contact-e-mailadres op de spelersfiche) */
+  kinderen: string[]
   heeft: (module: string, h?: Handeling, teamId?: string | null) => boolean
   heeftErgens: (module: string, h?: Handeling) => boolean
   herlaad: () => void
@@ -65,9 +71,18 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
   const seizoenen = sz.map(map.seizoen)
   const teams = tm.map(map.team).sort((a, b) => a.naam.localeCompare(b.naam))
   const leeftijden = lf.map(map.leeftijd).sort((a, b) => a.volgorde - b.volgorde)
-  const persoon = ps
-    .map(map.persoon)
-    .find((p) => !p.gearchiveerd && p.email && p.email.toLowerCase() === email.toLowerCase())
+  const allePersonen = ps.map(map.persoon)
+  const gevonden = allePersonen.find((p) => !p.gearchiveerd && p.email && p.email.toLowerCase() === email.toLowerCase())
+  // Ouder zonder eigen rol: gekoppeld via het contact-e-mailadres op de spelersfiche van het kind (spelersportaal)
+  const viaContact =
+    !gevonden || !toekenningen.some((t) => t.persoonId === gevonden.id)
+      ? portaalKinderen(allePersonen, { id: gevonden?.id ?? '', email, gearchiveerd: false, fiche: { contactEmail: '', contact2Email: '' } }, false, true)
+      : []
+  const persoon: Persoon | undefined =
+    gevonden ??
+    (viaContact.length
+      ? { id: `ouder:${email.toLowerCase()}`, voornaam: 'Ouder', achternaam: '', geboortedatum: '', email, telefoon: '', gearchiveerd: false, importId: '', fiche: allePersonen.find((p) => p.id === viaContact[0])!.fiche }
+      : undefined)
   if (!persoon)
     return {
       soort: 'geen-toegang',
@@ -83,6 +98,18 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
     actiefSeizoenId: actiefSeizoen?.id ?? null,
     teamLeeftijd: new Map(teams.map((t) => [t.id, t.leeftijdId])),
   }
+  const rolCode = new Map(rollen.map((r) => [r.id, r.code]))
+  const portaal = (mijn.length === 0 && viaContact.length > 0) || (!isSuper(ctx) && mijn.length > 0 && mijn.every((t) => ['speler', 'ouder'].includes(rolCode.get(t.rolId) ?? '')))
+  const kinderen = portaal
+    ? [...new Set([...portaalKinderen(allePersonen, persoon, mijn.some((t) => rolCode.get(t.rolId) === 'speler'), mijn.some((t) => rolCode.get(t.rolId) === 'ouder')), ...viaContact])]
+    : []
+  if (portaal && !config.spelersportaal)
+    return {
+      soort: 'geen-toegang',
+      reden: 'Het spelersportaal (Huiswerk) is nog niet open. Het wordt pas geopend als de privacyafspraken (DPIA) rond zijn.',
+    }
+  if (portaal && !ctx.actieveModules.has('huiswerk'))
+    return { soort: 'geen-toegang', reden: 'De module Huiswerk staat niet aan. Vraag de clubadministratie ze te activeren.' }
   const teamNaam = new Map(teams.map((t) => [t.id, t.naam]))
   const leeftijdCode = new Map(leeftijden.map((l) => [l.id, l.code]))
 
@@ -102,6 +129,8 @@ export async function laadSessie(store: Store, email: string, afmelden: () => vo
       teams,
       leeftijden,
       actiefSeizoen,
+      portaal,
+      kinderen,
       heeft: (m, h = 'B', team) => heeftRecht(ctx, m, h, team),
       heeftErgens: (m, h = 'B') => heeftRechtErgens(ctx, m, h),
       herlaad,

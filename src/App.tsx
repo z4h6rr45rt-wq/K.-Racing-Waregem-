@@ -17,6 +17,8 @@ import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { IopSjablonen } from './paginas/iop/Sjablonen'
+import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
+import { Portaal } from './paginas/huiswerk/Portaal'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
 import { NieuweFiche, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { TestVandaag, TesttrainingPagina } from './paginas/scouting/Testtraining'
@@ -41,6 +43,13 @@ import { Import, ImportDetail } from './paginas/admin/Import'
 import { Audit } from './paginas/admin/Audit'
 
 export function App() {
+  const s = useSessie()
+  // Spelers en ouders zien enkel het spelersportaal (Huiswerk), nooit de app van de staf
+  if (s.portaal) return <Portaal />
+  return <StafApp />
+}
+
+function StafApp() {
   const s = useSessie()
   const admin = s.heeft('clubadministratie') || s.heeft('admin', 'W') || s.heeft('audit')
   // Waar een actieve module naartoe gaat, als de gebruiker er recht op heeft
@@ -67,6 +76,7 @@ export function App() {
     financieel: { naar: '/financieel', ok: s.heeftErgens('financieel') },
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
+    huiswerk: { naar: '/huiswerk', ok: s.heeftErgens('huiswerk') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
   const actief = modules.filter((m) => m.actief && routes[m.code]?.ok)
@@ -249,6 +259,8 @@ export function App() {
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/templates" element={<IopSjablonen />} />
             <Route path="/iop/:id" element={<IopDetail />} />
+            <Route path="/huiswerk" element={<Huiswerk />} />
+            <Route path="/huiswerk/:id" element={<HuiswerkDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />
             <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />
             <Route path="/evaluaties/formulieren/:id" element={<FormulierDetail />} />

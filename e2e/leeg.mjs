@@ -73,6 +73,22 @@ try {
   await page.waitForTimeout(400)
   check((await page.locator('main').getByText(/^U\d+ [A-Z]$/).count()) === 0, 'geen teams')
 
+  // Bestaande installatie zonder de module Huiswerk (kwam met een update): toevoegen en inschakelen
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('racone-leeg-v1'))
+    d.modules = d.modules.filter((m) => m.Code !== 'huiswerk')
+    localStorage.setItem('racone-leeg-v1', JSON.stringify(d))
+  })
+  await page.goto(URL + '#/admin/modules')
+  await page.reload()
+  const nieuweModules = page.getByRole('region', { name: 'Nieuwe modules' })
+  await nieuweModules.getByRole('button', { name: 'Huiswerk toevoegen' }).click()
+  await page.getByText(/Huiswerk toegevoegd/).waitFor()
+  check(!(await nieuweModules.count()), 'nieuwe module uit een update toegevoegd')
+  await page.getByRole('row', { name: /Huiswerk/ }).getByRole('button', { name: 'Inschakelen' }).click()
+  await page.getByText(/Huiswerk ingeschakeld/).waitFor()
+  check((await menu.getByRole('link', { name: /Huiswerk/ }).count()) === 1, 'module Huiswerk ingeschakeld en in het menu')
+
   // Back-up: herinnering, downloaden
   await page.goto(URL + '#/admin')
   check((await page.getByText('Je hebt nog geen back-up gemaakt.').count()) === 1, 'herinnering om een back-up te maken')

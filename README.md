@@ -381,6 +381,37 @@ Vroeger IOP genoemd. Intern heten de module en het gegevensbestand nog `iop` en 
 - **Rechten** (startvoorstel, aanpasbaar): TVJO en sportief coördinator alles; jeugdcoördinator, hoofdtrainer, assistent-trainer, keeperstrainer en fysieke trainer bekijken, aanmaken en wijzigen (doelen, opvolging, afspraken, afronden); clubadministrator bekijkt. Trainers enkel voor hun eigen team. Bestaande installaties: geef de rollen het recht A en W voor POP/PAP in Administration Center → Rollen.
 - Het POP/PAP staat ook in het **spelersdossier**. Gegevens: `RO_IOP.json` (wordt aangemaakt bij het eerste gebruik).
 
+## Huiswerk en spelersportaal (module 23, voorbereiding)
+
+Spelers voeren thuis een opdracht uit (bv. 10 keer hooghouden, links en rechts afwisselen), laten zich filmen (bv. door een ouder) en laden het filmpje op. De trainer bekijkt het en geeft 1 tot 5 sterren. Met hun sterren spelen spelers onderdelen voor hun eigen avatar vrij.
+
+**Belangrijk: het spelersportaal staat enkel open in de demo en de proefomgeving, met fictieve gegevens.** Spelers en ouders krijgen pas echt toegang als de DPIA, de verwerkersovereenkomsten en de toestemmingen (ook voor beeldmateriaal van minderjarigen) rond zijn en de koppeling met Microsoft 365 (Entra) werkt. Tot dan krijgt een speler of ouder in de echte omgeving de melding dat het portaal nog niet open is. Openen gebeurt met de build-instelling `VITE_SPELERSPORTAAL=true`.
+
+**Voor de staf** (*Huiswerk* in het menu, `/huiswerk`):
+- **Nieuwe opdracht**: titel, uitleg voor de spelers, zichtbaar vanaf, deadline, optioneel een link naar een voorbeeld, en voor wie: heel het team of enkele spelers (een groep).
+- **Overzicht per team**: per opdracht hoeveel spelers ingediend hebben en hoeveel filmpjes nog op sterren wachten. Onderaan de sterren en de avatar van elke speler.
+- **Bekijken en beoordelen**: per speler de stand (nog te doen, te laat, ingediend, beoordeeld), het filmpje, 1 tot 5 sterren en feedback voor de speler.
+- **Delen met het team**: filmpjes zien enkel de trainers en coördinatoren. Met *Delen met het team* mogen de ploegmaats een filmpje bekijken (bv. als voorbeeld); doe dit enkel als de speler en de ouders akkoord zijn.
+- **Melding**: op de startpagina staat *Huiswerk te beoordelen* zodra er een filmpje wacht.
+
+**Voor spelers en ouders** (spelersportaal): na het aanmelden zien zij enkel het portaal, nooit de app van de staf.
+- Hun opdrachten met uitleg en deadline, een melding *Nieuw huiswerk* sinds het vorige bezoek, en het opladen van een filmpje (met de afspraak: film enkel jezelf). Zolang de trainer nog geen sterren gaf, kan een ander filmpje het vorige vervangen.
+- Per opdracht *Wie heeft al ingediend?*: voornaam en eerste letter van de familienaam van de ploegmaats met een vinkje, nooit hun filmpje, tenzij de trainer het deelde.
+- Sterren, feedback van de trainer en **Mijn avatar**: huidskleur, kapsel, haarkleur, shirt, broek en een extra. Elk onderdeel heeft een aantal sterren om het vrij te spelen; sterren worden niet uitgegeven. De sterren tellen per opdracht één keer (het laatste filmpje). Het ontwerp van de avatar is eigen en eenvoudig.
+- **Wie komt in het portaal?** Een speler of ouder met de rol *Speler* of *Ouder*, of een ouder zonder rol die zich aanmeldt met het contact-e-mailadres (1 of 2) op de spelersfiche van het kind. Een ouder met meerdere kinderen kiest bovenaan voor wie.
+- In de proefomgeving staan de ouders (contact-e-mailadressen van de spelersfiches) op het aanmeldscherm onder *Spelersportaal (Huiswerk) als ouder bekijken*. In de demo staan een fictieve speler en ouder van U12 A in de lijst.
+
+**Wat nog niet kan (eerlijk gezegd):**
+- **Pushmeldingen op de gsm**: de app heeft geen eigen server. Een speler ziet nieuw huiswerk wanneer hij het portaal opent; als hij het toelaat, toont de browser een melding terwijl de app open is. Echte pushmeldingen vragen een dienst die berichten verstuurt (bv. via Microsoft 365, Teams of Power Automate) en volgen na de koppeling met Entra.
+- **Filmpjes tussen toestellen**: in de demo en de proefomgeving blijft een filmpje op het toestel (de browser) waarmee het opgeladen werd. Een trainer op een andere computer ziet dan de melding dat het filmpje op een ander toestel staat. In productie komen de filmpjes in SharePoint, in een map met rechten per speler; dat wordt samen met de DPIA uitgewerkt.
+- De bewaartermijn van de filmpjes (voorstel: tot het einde van het seizoen) wordt bevestigd in de DPIA.
+
+**Rechten** (startvoorstel, aanpasbaar): TVJO alles (BAWVE); sportief coördinator, jeugdcoördinator en hoofdtrainer bekijken, aanmaken, beoordelen en verwijderen (BAWV); assistent-, keepers- en fysieke trainer bekijken, aanmaken en beoordelen (BAW); clubadministrator bekijkt (B); speler en ouder B (enkel het portaal). Trainers enkel voor hun eigen team; wie een opdracht gaf, kan ze ook verwijderen.
+
+**Bestaande installatie (zoals de proefomgeving):** in *Administration Center → Modules* staat *Huiswerk* onder **Nieuw in de app**. Kies *Huiswerk toevoegen* en daarna *Inschakelen*: de standaardrollen die nog geen rechten voor Huiswerk hebben, krijgen het startvoorstel hierboven (aanpasbaar in *Rollen en rechten*). Er verandert niets aan de bestaande gegevens.
+
+Gegevens: `RO_Huiswerk.json` (opdrachten), `RO_Huiswerk_Inzendingen.json` (wie wat wanneer opleverde, sterren, feedback, gedeeld) en `RO_Avatars.json` (gekozen onderdelen). Ze worden aangemaakt bij het eerste gebruik.
+
 ## Performance en fysieke testing (fase 4)
 
 - **Testcatalogus**: de club beheert zelf haar tests (naam, categorie, eenheid, hoger of lager is beter, aantal pogingen, beste of gemiddelde telt, uitleg). Er is een knop om zeven algemene starttests toe te voegen.

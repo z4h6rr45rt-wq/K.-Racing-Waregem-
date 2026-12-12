@@ -1,3 +1,4 @@
+import { HuiswerkTeBeoordelen } from './huiswerk/Huiswerk'
 import { EvaluatieHerinnering } from './evaluaties/Evaluaties'
 import { hoofdletter } from '../data/tekst'
 import { Link } from 'react-router-dom'
@@ -78,6 +79,7 @@ export function Start() {
           <OngelezenMededelingen />
           <TeBeantwoorden />
           <EvaluatieHerinnering />
+          <HuiswerkTeBeoordelen />
           <MijnEvenementTaken />
           <MijnTrainersontwikkeling />
           <InfrastructuurTeDoen />

@@ -1,5 +1,5 @@
 import { useSessie } from '../../sessie'
-import { ROLLEN, VASTE_MODULES, rechtenNaarTekst } from '../../data/startgegevens'
+import { MODULES, ROLLEN, VASTE_MODULES, rechtenNaarTekst } from '../../data/startgegevens'
 import { Badge, Kaart, Knop, Melding, Vereist, useActie } from '../../ui'
 
 export function Modules() {
@@ -39,9 +39,33 @@ export function Modules() {
     })
   }
 
+  // Modules die met een update van de app bijkwamen en hier nog niet staan (bestaande inrichting)
+  const nieuw = MODULES.filter((m) => !s.modules.some((x) => x.code === m.code))
+  function toevoegen(m: (typeof MODULES)[number]) {
+    void actie.voer(async () => {
+      await s.repo.maak('modules', { Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: false })
+      s.herlaad()
+      return `${m.naam} toegevoegd (staat uit). Schakel de module in om ze te gebruiken.`
+    })
+  }
+
   return (
     <Vereist ok={s.heeft('admin', 'W')}>
       <Melding ok={actie.ok} fout={actie.fout} />
+      {nieuw.length > 0 && (
+        <Kaart className="mb-4" role="region" aria-label="Nieuwe modules">
+          <h2 className="font-bold">Nieuw in de app</h2>
+          <p className="mb-2 text-sm text-gedempt">Deze modules kwamen er bij een update bij. Toevoegen verandert niets aan de bestaande gegevens; de module staat daarna uit tot u ze inschakelt.</p>
+          <ul className="space-y-2">
+            {nieuw.map((m) => (
+              <li key={m.code} className="flex items-center justify-between gap-2 text-sm">
+                <span>{m.nummer}. {m.naam} <span className="text-gedempt">(fase {m.fase})</span></span>
+                <Knop variant="secundair" disabled={actie.bezig} onClick={() => toevoegen(m)}>{m.naam} toevoegen</Knop>
+              </li>
+            ))}
+          </ul>
+        </Kaart>
+      )}
       <p className="mb-4 text-sm text-gedempt">
         Modules van een latere fase pas inschakelen na goedkeuring van die fase. Een uitgeschakelde module is voor niemand zichtbaar.
       </p>

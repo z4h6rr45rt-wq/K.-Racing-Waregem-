@@ -43,6 +43,8 @@ const PADEN = {
   cursor: 'M5 3l14 7-6 2-2 6zM13 13l5 5',
   ongedaan: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   opnieuw: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  huiswerk: 'M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM14 3v5h5M9 13l2 2 4-4',
+  ster: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
   afmelden: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
 } as const
 export type IcoonNaam = keyof typeof PADEN
@@ -78,5 +80,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   financieel: 'euro',
   communicatie: 'communicatie',
   formulieren: 'formulieren',
+  huiswerk: 'huiswerk',
   medisch: 'medisch',
 }

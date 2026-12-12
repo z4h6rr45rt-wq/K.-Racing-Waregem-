@@ -574,6 +574,30 @@ export const LIJSTEN = {
     kolommen: { SeizoenId: 'tekst', Van: 'tekst', Tot: 'tekst', Leeftijden: 'tekst', Door: 'tekst' },
     later: true,
   },
+  huiswerk: {
+    naam: 'RO_Huiswerk',
+    site: 'hoofd',
+    omschrijving: 'Huiswerkopdrachten voor spelers (Title = titel; Spelers = komma-gescheiden persoon-id\'s, leeg = heel het team; Deadline JJJJ-MM-DD)',
+    kolommen: { Uitleg: 'lang', TeamId: 'tekst', Spelers: 'tekst', Van: 'tekst', Deadline: 'tekst', Voorbeeld: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  huiswerkInzendingen: {
+    naam: 'RO_Huiswerk_Inzendingen',
+    site: 'hoofd',
+    omschrijving: 'Filmpjes bij huiswerk (Video = sleutel van het filmpje; Sterren 1-5 van de trainer; Gedeeld = trainer laat het team het filmpje zien)',
+    kolommen: {
+      OpdrachtId: 'tekst', PersoonId: 'tekst', Video: 'tekst', Op: 'tekst', Door: 'tekst', Opmerking: 'lang',
+      Sterren: 'getal', Feedback: 'lang', BeoordeeldDoor: 'tekst', BeoordeeldOp: 'tekst', Gedeeld: 'janee',
+    },
+    later: true,
+  },
+  avatars: {
+    naam: 'RO_Avatars',
+    site: 'hoofd',
+    omschrijving: 'Avatar van een speler (Avatar = JSON met de gekozen onderdelen)',
+    kolommen: { PersoonId: 'tekst', Avatar: 'lang' },
+    later: true,
+  },
   iopSjablonen: {
     naam: 'RO_IOP_Templates',
     site: 'hoofd',

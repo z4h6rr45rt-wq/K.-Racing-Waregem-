@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { config, locaties, microsoftIngesteld } from './config'
 import { DEMO_SLEUTEL, DemoStore, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
-import { demoStartgegevens, DEMO_GEBRUIKERS } from './data/demo'
+import { demoStartgegevens, DEMO_GEBRUIKERS, DEMO_PORTAAL } from './data/demo'
 import { SessieProvider } from './sessie'
 import { App } from './App'
 import { AuthKader, Inrichten } from './paginas/Inrichten'
@@ -74,6 +74,23 @@ function Demo() {
             </Knop>
           ))}
         </div>
+        <p className="mt-5 mb-2 text-xs font-semibold tracking-wide text-gedempt uppercase">Spelersportaal (Huiswerk)</p>
+        <div className="space-y-2">
+          {DEMO_PORTAAL.map((g) => (
+            <Knop
+              key={g.email}
+              variant="secundair"
+              className="w-full justify-between"
+              onClick={() => {
+                sessionStorage.setItem(DEMO_KEUZE, g.email)
+                setEmail(g.email)
+              }}
+            >
+              <span>{g.naam}</span>
+              <span className="text-xs text-gedempt">{g.rol}</span>
+            </Knop>
+          ))}
+        </div>
         <button
           className="mt-5 text-xs text-gedempt hover:text-rood"
           onClick={() => {
@@ -117,6 +134,19 @@ function LegeDemo() {
       sessionStorage.setItem(DEMO_KEUZE, e)
       setEmail(e)
     }
+    // Spelersportaal: ouders melden zich aan met het contact-e-mailadres van de spelersfiche
+    const stafMails = new Set(mensen.map((p) => String(p.Email).toLowerCase()))
+    const ouders = [
+      ...new Set(
+        store
+          .nu('personen')
+          .filter((p) => !p.Gearchiveerd)
+          .flatMap((p) => [p.ContactEmail, p.Contact2Email])
+          .filter((e): e is string => typeof e === 'string' && e.includes('@'))
+          .map((e) => e.trim().toLowerCase())
+          .filter((e) => !stafMails.has(e)),
+      ),
+    ].sort()
     return (
       <AuthKader titel="Proefomgeving">
         <p className="mb-4 text-sm text-gedempt">
@@ -134,6 +164,19 @@ function LegeDemo() {
             <Knop className="w-full" onClick={() => kies(BEHEERDER)}>Starten als beheerder</Knop>
           )}
         </div>
+        {ouders.length > 0 && (
+          <details className="mt-4">
+            <summary className="cursor-pointer text-xs font-semibold text-gedempt">Spelersportaal (Huiswerk) als ouder bekijken ({ouders.length})</summary>
+            <div className="mt-2 space-y-2">
+              {ouders.map((e) => (
+                <Knop key={e} variant="secundair" className="w-full justify-between" onClick={() => kies(e)}>
+                  <span>Ouder</span>
+                  <span className="text-xs text-gedempt">{e}</span>
+                </Knop>
+              ))}
+            </div>
+          </details>
+        )}
         <div className="mt-5 border-t border-rand pt-3">
           <label className="text-xs text-gedempt" htmlFor="backup-start">Back-up terugzetten (.json)</label>
           <input

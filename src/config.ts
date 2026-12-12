@@ -20,6 +20,9 @@ export const config = {
   spMapSportief: env.VITE_SP_MAP_SPORTIEF || 'RAC ONE',
   spSiteFinancieel: env.VITE_SP_SITE_FINANCIEEL || '',
   spMapFinancieel: env.VITE_SP_MAP_FINANCIEEL || 'RAC ONE',
+  // Spelersportaal (Huiswerk voor spelers en ouders): enkel in de demo/proefomgeving met fictieve gegevens,
+  // tot de DPIA, de verwerkersovereenkomsten en de toestemmingen rond zijn. Dan pas VITE_SPELERSPORTAAL=true.
+  spelersportaal: env.VITE_DEMO === 'true' || env.VITE_SPELERSPORTAAL === 'true',
   // Automatisch afmelden na zoveel minuten zonder gebruik (0 = nooit)
   afmeldenNaMinuten: Number(env.VITE_AFMELDEN_MINUTEN ?? 30) || 0,
 }

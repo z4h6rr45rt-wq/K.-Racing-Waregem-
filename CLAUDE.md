@@ -25,7 +25,10 @@ mag die gegevens **nooit** wijzigen, terugzetten of wissen.
 
 ## Inhoud en privacy
 
-- Spelers en ouders hebben geen toegang tot de app: enkel de staf.
+- Spelers en ouders hebben geen toegang tot de app van de staf. Het spelersportaal (Huiswerk) is voor later
+  voorbereid, maar staat enkel open in de demo/proefomgeving met fictieve gegevens (`config.spelersportaal`),
+  tot de DPIA, de verwerkersovereenkomsten en de toestemmingen rond zijn. Spelers en ouders zien nooit iets
+  van de staf, enkel hun eigen huiswerk en wie in het team ingediend heeft.
 - Geen wellness- of gezondheidsvragenlijsten.
 - Geen externe normen verzinnen (bv. testnormen): enkel wat de club of een bron aanlevert.
 - Bewaartermijnen in de app zijn voorstellen; ze worden bevestigd in de DPIA.

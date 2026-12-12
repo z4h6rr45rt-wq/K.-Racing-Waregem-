@@ -25,6 +25,12 @@ export const DEMO_GEBRUIKERS = [
   { email: 'materiaal@racone.test', voornaam: 'Mo', achternaam: 'Materiaal', rol: 'materiaalverantwoordelijke', team: null },
 ] as const
 
+/** Spelersportaal (Huiswerk): fictieve speler van U12 A en een fictieve ouder, gekoppeld via het contact-e-mailadres */
+export const DEMO_PORTAAL = [
+  { email: 'speler.u12a@racone.test', naam: 'Speler van U12 A', rol: 'speler' },
+  { email: 'ouder.u12a@racone.test', naam: 'Ouder van een speler van U12 A', rol: 'ouder' },
+] as const
+
 const VOORNAMEN = ['Arne', 'Bram', 'Cas', 'Daan', 'Elias', 'Finn', 'Gust', 'Hugo', 'Ibe', 'Jules', 'Kobe', 'Lars', 'Mats', 'Noah', 'Otis', 'Pim', 'Rune', 'Siebe', 'Thibo', 'Vic', 'Warre', 'Xander', 'Yorben', 'Zeno']
 const ACHTERNAMEN = ['Peeters', 'Maes', 'Claes', 'Wouters', 'Jacobs', 'Mertens', 'Willems', 'Goossens', 'Dubois', 'Lambert', 'Hermans', 'Smets', 'Lemmens', 'Vermeulen', 'Desmet', 'Verhoeven']
 
@@ -34,7 +40,7 @@ export function demoStartgegevens(): Record<string, Item[]> {
 
   // In de demo staan planning, trainingsmanagement, opleidingsplan (fase 2) en wedstrijdmanagement (fase 3) al aan om ze te kunnen bekijken
   const modules = MODULES.map((m) =>
-    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur', 'rapportage', 'financieel'].includes(m.code) }),
+    nieuw({ Title: m.naam, Code: m.code, Nummer: m.nummer, Fase: m.fase, Actief: m.actief || ['planning', 'training', 'opleidingsplan', 'wedstrijden', 'evaluaties', 'iop', 'performance', 'scouting', 'rekrutering', 'video', 'communicatie', 'formulieren', 'tekentool', 'evenementen', 'trainersontwikkeling', 'infrastructuur', 'rapportage', 'financieel', 'huiswerk'].includes(m.code) }),
   )
   const rollen = ROLLEN.map((r) =>
     nieuw({ Title: r.naam, Code: r.code, Rechten: rechtenNaarTekst(r.rechten), IsSuper: Boolean(r.isSuper), Systeem: true }),
@@ -91,6 +97,15 @@ export function demoStartgegevens(): Record<string, Item[]> {
   })
 
   const u12a = teams.find((t) => t.Title === 'U12 A')!.id
+  // Spelersportaal: de eerste speler van U12 A meldt zich zelf aan; een ouder via het contact-e-mailadres
+  const portaalSpeler = personen.find((p) => p.id === spelerTeams.find((st) => st.TeamId === u12a)!.PersoonId)!
+  Object.assign(portaalSpeler, { Email: DEMO_PORTAAL[0].email, ContactNaam: 'Ouder (fictief)', ContactRelatie: 'moeder', ContactEmail: DEMO_PORTAAL[1].email })
+  const portaalOuder = nieuw({ Title: 'Ouder (fictief)', Voornaam: 'Ouder', Achternaam: '(fictief)', Email: DEMO_PORTAAL[1].email, Gearchiveerd: false })
+  personen.push(portaalOuder)
+  gebruikerRollen.push(
+    nieuw({ Title: DEMO_PORTAAL[0].email, PersoonId: portaalSpeler.id, RolId: rollen.find((r) => r.Code === 'speler')!.id, TeamId: u12a, SeizoenId: seizoen.id }),
+    nieuw({ Title: DEMO_PORTAAL[1].email, PersoonId: portaalOuder.id, RolId: rollen.find((r) => r.Code === 'ouder')!.id, TeamId: '', SeizoenId: seizoen.id }),
+  )
   const geblesseerd = spelerTeams.filter((st) => st.TeamId === u12a)[1].PersoonId
   const herstel = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
 
@@ -956,7 +971,23 @@ export function demoStartgegevens(): Record<string, Item[]> {
     return nieuw({ Title: `${dichtMaand} ${t}`, Maand: dichtMaand, Trainer: t, Training: nT, Wedstrijd: nW, Andere: 0, Bedrag: bedrag, Correctie: cor, Reden: reden, Totaal: afronden(bedrag + Number(cor)) })
   })
 
+  // Huiswerk: een fictieve opdracht voor U12 A, met een beoordeelde inzending van een ploegmaat
+  const u12ids = spelerTeams.filter((st) => st.TeamId === u12a).map((st) => String(st.PersoonId))
+  const huiswerk = [
+    nieuw({
+      Title: 'Hooghouden: 10 keer links en rechts afwisselen', Uitleg: 'Hou de bal hoog en wissel telkens af tussen je linker- en rechtervoet. Laat iemand je van opzij filmen, met heel je lichaam in beeld.',
+      TeamId: u12a, Spelers: '', Van: plusDagen(vandaagIso, -3), Deadline: plusDagen(vandaagIso, 4), Voorbeeld: '', Door: KRIS,
+    }),
+  ]
+  const huiswerkInzendingen = [
+    nieuw({ Title: huiswerk[0].Title, OpdrachtId: huiswerk[0].id, PersoonId: u12ids[2], Video: 'lokaal:demo-voorbeeld', Op: `${plusDagen(vandaagIso, -2)}T18:00:00.000Z`, Door: 'ouder@racone.test', Opmerking: '', Sterren: 4, Feedback: 'Mooi ritme! Probeer nu ook met je zwakkere voet te starten.', BeoordeeldDoor: KRIS, BeoordeeldOp: `${plusDagen(vandaagIso, -1)}T09:00:00.000Z`, Gedeeld: false }),
+    nieuw({ Title: huiswerk[0].Title, OpdrachtId: huiswerk[0].id, PersoonId: u12ids[3], Video: 'lokaal:demo-voorbeeld-2', Op: `${plusDagen(vandaagIso, -1)}T19:00:00.000Z`, Door: 'ouder@racone.test', Opmerking: '', Sterren: null, Feedback: '', BeoordeeldDoor: '', BeoordeeldOp: '', Gedeeld: false }),
+  ]
+
   return {
+    huiswerk,
+    huiswerkInzendingen,
+    avatars: [],
     finInstellingen,
     prestaties,
     tarieven,
