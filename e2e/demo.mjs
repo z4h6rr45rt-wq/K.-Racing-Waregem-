@@ -806,7 +806,7 @@ try {
   const stafU12 = page.getByLabel('Stafleden U12 A', { exact: true })
   await stafU12.waitFor()
   const tekstU12 = await stafU12.innerText()
-  check(tekstU12.includes('Kris Trainer (Hoofdtrainer)') && tekstU12.includes('Piet Afgevaardigde (Afgevaardigde)') && tekstU12.indexOf('Kris') < tekstU12.indexOf('Piet'), 'kolom stafleden: trainer en afgevaardigde bij U12 A ' + tekstU12)
+  check(tekstU12.includes('Kris Trainer (Hoofdtrainer)') && tekstU12.includes('Piet Afgevaardigde (Afgevaardigde)') && tekstU12.indexOf('Kris') < tekstU12.indexOf('Piet') && !tekstU12.includes('(Speler)'), 'kolom stafleden: trainer en afgevaardigde bij U12 A, geen speler ' + tekstU12)
   const tekstU13 = await page.getByLabel('Stafleden U13 A', { exact: true }).innerText()
   check(tekstU13.includes('Test Medewerker (fictief) (Afgevaardigde)') && !tekstU13.includes('Materiaalmeester'), 'kolom stafleden: nieuwe afgevaardigde bij U13 A, clubbrede functie niet ' + tekstU13)
   await page.getByLabel('Stafleden U13 A', { exact: true }).getByRole('link', { name: 'Test Medewerker (fictief)' }).click()
@@ -2117,6 +2117,23 @@ try {
     ok('ouder ziet het filmpje van het eigen kind')
     await kaart2.getByText(/Wie heeft al ingediend/).click()
     check((await kaart2.getByRole('button', { name: 'gedeeld filmpje bekijken' }).count()) === 1, 'gedeeld filmpje zichtbaar voor het team')
+
+    // Staf bekijkt het portaal zoals een speler het ziet, zonder af te melden
+    await alsDemo('Kris Trainer')
+    await nav('Huiswerk').click()
+    await page.getByRole('button', { name: 'Bekijken als speler' }).click()
+    const alsLijst = page.getByRole('list', { name: 'Spelers om als speler te bekijken' })
+    check((await alsLijst.getByRole('link').count()) === 12, 'trainer kiest uit de 12 spelers om als speler te bekijken')
+    await alsLijst.getByRole('link').nth(5).click()
+    await page.getByRole('status').filter({ hasText: 'Voorbeeld:' }).waitFor()
+    const kaart3 = page.getByRole('region', { name: /Hooghouden/ })
+    await kaart3.getByLabel('Filmpje opladen').setInputFiles({ name: 'test.mp4', mimeType: 'video/mp4', buffer: Buffer.from('fictief testfilmpje') })
+    await kaart3.getByRole('button', { name: 'Opladen', exact: true }).click()
+    await page.getByText('Filmpje opgeladen.').waitFor()
+    ok('trainer bekijkt het portaal als speler en laadt een testfilmpje op')
+    await page.getByRole('link', { name: '← Terug naar Huiswerk' }).click()
+    await page.getByRole('table', { name: 'Opdrachten' }).waitFor()
+    check((await page.getByRole('navigation', { name: 'Modules' }).count()) === 1, 'terug in de app van de staf')
   }
 
   console.log('Beveiliging')

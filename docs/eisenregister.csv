@@ -195,3 +195,5 @@ E193;Huiswerk: het team ziet wie ingediend heeft, niet het filmpje; enkel staf z
 E194;Huiswerk: avatar met sterren vrijspelen (kapsel, shirt, ...); sterren worden niet uitgegeven;gebruiker;Huiswerk;3;getest;unit + e2e demo
 E195;Ouder komt in het portaal via het contact-e-mailadres op de spelersfiche; speler en ouder zien nooit de app van de staf;privacy;Huiswerk;3;getest;unit
 E196;Administration Center Modules: modules die met een update bijkwamen toevoegen (staat uit), zonder bestaande gegevens te wijzigen;beheer;Admin;1;getest;e2e leeg
+E197;Huiswerk: staf bekijkt het spelersportaal als een speler van het team (zonder af te melden); in demo/proef ook een testfilmpje opladen;gebruiker;Huiswerk;3;getest;e2e demo
+E198;Kolom stafleden toont geen spelers of ouders met een rol voor het spelersportaal;beheer;Admin;1;getest;unit + e2e demo

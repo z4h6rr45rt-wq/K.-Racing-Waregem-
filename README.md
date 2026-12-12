@@ -393,6 +393,7 @@ Spelers voeren thuis een opdracht uit (bv. 10 keer hooghouden, links en rechts a
 - **Bekijken en beoordelen**: per speler de stand (nog te doen, te laat, ingediend, beoordeeld), het filmpje, 1 tot 5 sterren en feedback voor de speler.
 - **Delen met het team**: filmpjes zien enkel de trainers en coördinatoren. Met *Delen met het team* mogen de ploegmaats een filmpje bekijken (bv. als voorbeeld); doe dit enkel als de speler en de ouders akkoord zijn.
 - **Melding**: op de startpagina staat *Huiswerk te beoordelen* zodra er een filmpje wacht.
+- **Bekijken als speler**: met de knop *Bekijken als speler* (of *als speler bekijken* bij een opdracht) open je het spelersportaal zoals een speler van het team het ziet, zonder af te melden en zonder rol als trainer of speler. In de demo en de proefomgeving kan je er ook een testfilmpje opladen en het daarna zelf beoordelen; zo test een beheerder heel de werking alleen. In de echte omgeving is het enkel bekijken. Je ziet enkel spelers van teams waarvoor je huiswerk mag bekijken.
 
 **Voor spelers en ouders** (spelersportaal): na het aanmelden zien zij enkel het portaal, nooit de app van de staf.
 - Hun opdrachten met uitleg en deadline, een melding *Nieuw huiswerk* sinds het vorige bezoek, en het opladen van een filmpje (met de afspraak: film enkel jezelf). Zolang de trainer nog geen sterren gaf, kan een ander filmpje het vorige vervangen.

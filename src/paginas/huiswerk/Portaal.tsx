@@ -1,6 +1,7 @@
 // Spelersportaal: spelers (en hun ouders) zien hun huiswerk, laden een filmpje op en bouwen hun avatar.
 // Enkel actief in de demo/proefomgeving tot de DPIA rond is (config.spelersportaal).
 import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { config } from '../../config'
 import { map, type Persoon } from '../../data/repo'
@@ -9,15 +10,25 @@ import {
   AVATAR, AVATAR_DELEN, inzendingVan, isVoor, leesAvatar, magFilmpjeZien, sterrenVan, stand, teamSpelers, volgende, voorWie, vrij, zichtbaarVoorSpelers,
   type AvatarKeuze, type Inzending, type Opdracht,
 } from '../../data/huiswerk'
-import { Badge, Kaart, Knop, Laden, Logo, Melding, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
+import { Badge, Kaart, Knop, Laden, Logo, Melding, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { Avatar, Filmpje, Sterren } from './Onderdelen'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 const kort = (p?: Persoon) => (p ? `${zonderFictief(p.voornaam)} ${zonderFictief(p.achternaam).charAt(0)}.`.trim() : '?')
+const teamSpelersVan = (st: { teamId: string; persoonId: string; van: string; tot: string }[], persoonId: string) => {
+  const nu = vandaag()
+  return st.filter((x) => x.persoonId === persoonId && x.van <= nu && (!x.tot || x.tot >= nu)).map((x) => x.teamId)
+}
 const GEZIEN = (id: string) => `racone-huiswerk-gezien-${id}`
 
-export function Portaal() {
+/** Staf bekijkt het portaal zoals een speler het ziet (voorbeeld); in de demo/proef ook testen */
+export type Voorbeeld = { kinderen: string[]; terug: string }
+
+export function Portaal({ voorbeeld }: { voorbeeld?: Voorbeeld } = {}) {
   const s = useSessie()
+  const kinderen = voorbeeld?.kinderen ?? s.kinderen
+  // In een voorbeeld enkel opladen en bewaren in de demo/proefomgeving (fictieve gegevens)
+  const schrijven = !voorbeeld || config.spelersportaal
   const actie = useActie()
   const [kindKeuze, setKind] = useState('')
   const [tab, setTab] = useState<'opdrachten' | 'avatar'>('opdrachten')
@@ -31,10 +42,19 @@ export function Portaal() {
     ])
     return { opdrachten, inz, st, personen: new Map(ps.map((p) => [p.id, p])), avatars: av }
   }, [s])
-  const kindId = s.kinderen.includes(kindKeuze) ? kindKeuze : (s.kinderen[0] ?? '')
-  const ouder = !s.kinderen.includes(s.persoon.id)
+  const kindId = kinderen.includes(kindKeuze) ? kindKeuze : (kinderen[0] ?? '')
+  const ouder = !voorbeeld && !kinderen.includes(s.persoon.id)
+  const naamKind = data?.personen.get(kindId)?.voornaam ?? 'de speler'
 
-  const kop = (
+  const kop = voorbeeld ? (
+    <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#f0d36b] bg-[#fff4c2] p-3 text-sm text-[#5c4300]">
+      <span>
+        <b>Voorbeeld:</b> zo ziet {zonderFictief(naamKind)} het spelersportaal.
+        {schrijven ? ' Wat je hier oplaadt of bewaart, telt als test in de proefomgeving.' : ' Opladen en bewaren kan hier niet.'}
+      </span>
+      <Link to={voorbeeld.terug} className="ml-auto font-semibold text-rood hover:underline">← Terug naar Huiswerk</Link>
+    </div>
+  ) : (
     <header className="mb-5 flex flex-wrap items-center gap-3">
       <Logo grootte={26} />
       <div>
@@ -61,17 +81,21 @@ export function Portaal() {
       </div>
     )
 
+  // Voorbeeld: enkel voor spelers van een team waarvoor de staf huiswerk mag bekijken
+  if (voorbeeld && !teamSpelersVan(data.st, kind.id).some((t) => s.heeft('huiswerk', 'B', t)))
+    return <div className="mx-auto max-w-3xl p-4">{kop}<Kaart className="text-sm">U mag het huiswerk van deze speler niet bekijken.</Kaart></div>
+
   const sterren = sterrenVan(data.inz, kind.id)
   const keuze = leesAvatar(data.avatars.find((a) => a.persoonId === kind.id)?.avatar, sterren)
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-10">
       {kop}
-      {s.kinderen.length > 1 && (
+      {kinderen.length > 1 && (
         <div className="mb-4">
           <label className="label" htmlFor="p-kind">Voor wie</label>
           <select id="p-kind" value={kindId} onChange={(e) => setKind(e.target.value)} className="veld">
-            {s.kinderen.map((id) => <option key={id} value={id}>{zonderFictief(data.personen.get(id)?.voornaam ?? '?')}</option>)}
+            {kinderen.map((id) => <option key={id} value={id}>{zonderFictief(data.personen.get(id)?.voornaam ?? '?')}</option>)}
           </select>
         </div>
       )}
@@ -92,13 +116,14 @@ export function Portaal() {
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
       {tab === 'opdrachten' ? (
-        <Opdrachten kind={kind} data={data} actie={actie} herlaad={herlaad} />
+        <Opdrachten kind={kind} data={data} actie={actie} herlaad={herlaad} eigen={kinderen} schrijven={schrijven} voorbeeld={!!voorbeeld} />
       ) : (
         <AvatarMaken
           key={kind.id}
           start={keuze}
           sterren={sterren}
           naam={kind.voornaam}
+          schrijven={schrijven}
           bewaar={(k) =>
             void actie.voer(async () => {
               const al = data.avatars.find((a) => a.persoonId === kind.id)
@@ -116,7 +141,9 @@ export function Portaal() {
 
 type Data = { opdrachten: Opdracht[]; inz: Inzending[]; st: { teamId: string; persoonId: string; van: string; tot: string }[]; personen: Map<string, Persoon> }
 
-function Opdrachten({ kind, data, actie, herlaad }: { kind: Persoon; data: Data; actie: ReturnType<typeof useActie>; herlaad: () => void }) {
+type Extra = { eigen: string[]; schrijven: boolean }
+
+function Opdrachten({ kind, data, actie, herlaad, eigen, schrijven, voorbeeld }: { kind: Persoon; data: Data; actie: ReturnType<typeof useActie>; herlaad: () => void; voorbeeld: boolean } & Extra) {
   const nu = vandaag()
   const lid = data.st.map((x) => ({ ...x, tot: x.tot || null }))
   const team = (teamId: string) => teamSpelers(lid, teamId, nu)
@@ -129,12 +156,13 @@ function Opdrachten({ kind, data, actie, herlaad }: { kind: Persoon; data: Data;
   const nieuw = mijn.filter((o) => (o.van || '') > gezien && !inzendingVan(data.inz, o.id, kind.id))
   const gemeld = useRef(false)
   useEffect(() => {
+    if (voorbeeld) return
     localStorage.setItem(GEZIEN(kind.id), nu)
     if (!gemeld.current && nieuw.length && 'Notification' in window && Notification.permission === 'granted') {
       gemeld.current = true
       new Notification('Nieuw huiswerk', { body: nieuw.map((o) => o.titel).join(', ') })
     }
-  }, [kind.id, nu, nieuw])
+  }, [kind.id, nu, nieuw, voorbeeld])
   const [toestemming, setToestemming] = useState(() => ('Notification' in window ? Notification.permission : 'denied'))
 
   return (
@@ -144,7 +172,7 @@ function Opdrachten({ kind, data, actie, herlaad }: { kind: Persoon; data: Data;
           🔔 <b>Nieuw huiswerk:</b> {nieuw.map((o) => o.titel).join(', ')}
         </div>
       )}
-      {toestemming === 'default' && (
+      {toestemming === 'default' && !voorbeeld && (
         <button
           className="text-xs font-semibold text-rood hover:underline"
           onClick={() => void Notification.requestPermission().then(setToestemming)}
@@ -154,13 +182,13 @@ function Opdrachten({ kind, data, actie, herlaad }: { kind: Persoon; data: Data;
       )}
       {mijn.length === 0 && <Kaart className="text-sm text-gedempt">Er is op dit moment geen huiswerk. 🎉</Kaart>}
       {mijn.map((o) => (
-        <OpdrachtKaart key={o.id} o={o} kind={kind} data={data} wie={voorWie(o, team(o.teamId))} actie={actie} herlaad={herlaad} />
+        <OpdrachtKaart key={o.id} o={o} kind={kind} data={data} wie={voorWie(o, team(o.teamId))} actie={actie} herlaad={herlaad} eigen={eigen} schrijven={schrijven} />
       ))}
     </div>
   )
 }
 
-function OpdrachtKaart({ o, kind, data, wie, actie, herlaad }: { o: Opdracht; kind: Persoon; data: Data; wie: string[]; actie: ReturnType<typeof useActie>; herlaad: () => void }) {
+function OpdrachtKaart({ o, kind, data, wie, actie, herlaad, eigen, schrijven }: { o: Opdracht; kind: Persoon; data: Data; wie: string[]; actie: ReturnType<typeof useActie>; herlaad: () => void } & Extra) {
   const s = useSessie()
   const nu = vandaag()
   const mijn = inzendingVan(data.inz, o.id, kind.id)
@@ -211,7 +239,7 @@ function OpdrachtKaart({ o, kind, data, wie, actie, herlaad }: { o: Opdracht; ki
           )}
         </div>
       )}
-      {!mijn?.sterren && (
+      {!mijn?.sterren && schrijven && (
         <div className="mt-3 space-y-2 text-sm">
           <label className="label" htmlFor={`v-${o.id}`}>{mijn ? 'Ander filmpje opladen' : 'Filmpje opladen'}</label>
           <input id={`v-${o.id}`} type="file" accept="video/*" onChange={(e) => setBestand(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
@@ -227,7 +255,7 @@ function OpdrachtKaart({ o, kind, data, wie, actie, herlaad }: { o: Opdracht; ki
           <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label="Ploegmaats">
             {ploegmaats.map((id) => {
               const i = inzendingVan(data.inz, o.id, id)
-              const zien = i && magFilmpjeZien(i, { staf: false, eigen: s.kinderen, ploegmaat: true })
+              const zien = i && magFilmpjeZien(i, { staf: false, eigen, ploegmaat: true })
               return (
                 <li key={id}>
                   <span className={i ? 'text-[#14532d]' : 'text-gedempt'}>{i ? '✓' : '–'} {kort(data.personen.get(id))}</span>
@@ -247,7 +275,7 @@ function OpdrachtKaart({ o, kind, data, wie, actie, herlaad }: { o: Opdracht; ki
   )
 }
 
-function AvatarMaken({ start, sterren, naam, bewaar }: { start: AvatarKeuze; sterren: number; naam: string; bewaar: (k: AvatarKeuze) => void }) {
+function AvatarMaken({ start, sterren, naam, bewaar, schrijven }: { start: AvatarKeuze; sterren: number; naam: string; bewaar: (k: AvatarKeuze) => void; schrijven: boolean }) {
   const [k, setK] = useState(start)
   return (
     <Kaart>
@@ -281,9 +309,20 @@ function AvatarMaken({ start, sterren, naam, bewaar }: { start: AvatarKeuze; ste
               </div>
             </fieldset>
           ))}
-          <Knop onClick={() => bewaar(k)}>Avatar bewaren</Knop>
+          {schrijven && <Knop onClick={() => bewaar(k)}>Avatar bewaren</Knop>}
         </div>
       </div>
     </Kaart>
+  )
+}
+
+/** Staf: het spelersportaal bekijken zoals deze speler het ziet */
+export function PortaalVoorbeeld() {
+  const { persoonId = '' } = useParams()
+  const s = useSessie()
+  return (
+    <Vereist ok={s.heeftErgens('huiswerk')}>
+      <Portaal key={persoonId} voorbeeld={{ kinderen: [persoonId], terug: '/huiswerk' }} />
+    </Vereist>
   )
 }

@@ -71,7 +71,7 @@ export function stafPerTeam(
   for (const t of toekenningen) {
     const p = persoon.get(t.persoonId)
     const r = rol.get(t.rolId)
-    if (!t.teamId || !p || !r) continue
+    if (!t.teamId || !p || !r || r.code === 'speler' || r.code === 'ouder') continue // spelersportaal: geen staf
     const lijst = uit.get(t.teamId) ?? []
     const functie = FUNCTIENAAM[r.code] ?? r.naam
     if (lijst.some((x) => x.persoonId === p.id && x.functie === functie)) continue // dezelfde functie twee keer toegekend

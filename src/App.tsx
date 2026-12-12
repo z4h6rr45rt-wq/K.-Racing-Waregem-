@@ -18,7 +18,7 @@ import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluati
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { IopSjablonen } from './paginas/iop/Sjablonen'
 import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
-import { Portaal } from './paginas/huiswerk/Portaal'
+import { Portaal, PortaalVoorbeeld } from './paginas/huiswerk/Portaal'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
 import { NieuweFiche, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { TestVandaag, TesttrainingPagina } from './paginas/scouting/Testtraining'
@@ -260,6 +260,7 @@ function StafApp() {
             <Route path="/iop/templates" element={<IopSjablonen />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/huiswerk" element={<Huiswerk />} />
+            <Route path="/huiswerk/speler/:persoonId" element={<PortaalVoorbeeld />} />
             <Route path="/huiswerk/:id" element={<HuiswerkDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />
             <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />

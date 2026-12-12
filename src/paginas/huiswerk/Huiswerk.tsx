@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
+import { config } from '../../config'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { inzendingVan, leesAvatar, sterrenVan, stand, teamSpelers, voorWie, type Inzending, type Opdracht } from '../../data/huiswerk'
 import { geenSpelersUitleg } from '../../data/teamleden'
@@ -34,6 +35,7 @@ export function Huiswerk() {
   const teamId = team || teams[0]?.id || ''
   const { data, fout } = useLaden(() => laadHuiswerk(s), [s])
   const [nieuw, setNieuw] = useState(false)
+  const [alsSpeler, setAlsSpeler] = useState(false)
   const nu = vandaag()
 
   const ids = data ? teamSpelers(data.st, teamId, nu) : []
@@ -77,6 +79,9 @@ export function Huiswerk() {
         {s.heeft('huiswerk', 'A', teamId) && (
           <Knop onClick={() => setNieuw(!nieuw)} aria-expanded={nieuw}>+ Nieuwe opdracht</Knop>
         )}
+        {teamId && (
+          <Knop variant="secundair" onClick={() => setAlsSpeler(!alsSpeler)} aria-expanded={alsSpeler}>Bekijken als speler</Knop>
+        )}
         <div className="ml-auto">
           <label className="label" htmlFor="h-team">Team</label>
           <select id="h-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
@@ -85,6 +90,28 @@ export function Huiswerk() {
         </div>
       </Kaart>
       {!teams.length && <Kaart className="mb-4 text-sm">Er is nog geen team van het actieve seizoen waarvoor u huiswerk mag bekijken.</Kaart>}
+      {alsSpeler && data && (
+        <Kaart className="mb-4" role="region" aria-label="Bekijken als speler">
+          <h2 className="text-lg font-bold">Zo ziet een speler het</h2>
+          <p className="mb-3 text-sm text-gedempt">
+            Klik op een speler om het spelersportaal te openen zoals die speler het ziet: opdrachten, filmpje opladen, wie al ingediend heeft en de avatar.
+            {config.spelersportaal ? ' In de proefomgeving kan je er ook een testfilmpje opladen en daarna zelf beoordelen.' : ''}
+          </p>
+          {spelers.length === 0 ? (
+            <p className="text-sm text-gedempt" role="status">{geenSpelersUitleg(data.st, teamId, nu)}</p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Spelers om als speler te bekijken">
+              {spelers.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/huiswerk/speler/${p.id}`} className="block truncate rounded-xl border border-rand bg-kaart px-3 py-2.5 font-semibold hover:border-inkt">
+                    {zonderFictief(volledigeNaam(p))}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Kaart>
+      )}
       {nieuw && data && (
         <Kaart className="mb-4" role="region" aria-label="Nieuwe opdracht">
           <form
@@ -251,6 +278,7 @@ export function HuiswerkDetail() {
                   <span className="font-semibold">{zonderFictief(volledigeNaam(p))}</span>
                   <Badge kleur={STAND_BADGE[st]}>{st}</Badge>
                   {i && <span className="text-xs text-gedempt">opgeladen {tijdNl(i.op)}</span>}
+                  <Link to={`/huiswerk/speler/${p.id}`} className="text-xs font-semibold text-rood hover:underline">als speler bekijken</Link>
                   {i?.sterren && <Sterren aantal={i.sterren} klein />}
                   {i && (
                     <Knop variant="secundair" className="ml-auto" onClick={() => setOpen(open === i.id ? null : i.id)} aria-expanded={open === i.id}>

@@ -44,4 +44,10 @@ describe('medewerkers aan teams koppelen', () => {
     expect(m.get('t2')?.map((x) => x.naam)).toEqual(['Kris Test'])
     expect([...m.keys()].sort()).toEqual(['t1', 't2'])
   })
+
+  it('spelers en ouders (spelersportaal) zijn geen stafleden', () => {
+    const rollen = [{ id: 'rs', code: 'speler', naam: 'Speler' }, { id: 'ro', code: 'ouder', naam: 'Ouder' }]
+    const personen = [{ id: 's', voornaam: 'Speler', achternaam: 'Test', email: 's@voorbeeld.test', gearchiveerd: false }]
+    expect(stafPerTeam([{ persoonId: 's', rolId: 'rs', teamId: 't1' }, { persoonId: 's', rolId: 'ro', teamId: 't1' }], personen, rollen).size).toBe(0)
+  })
 })
