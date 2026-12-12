@@ -138,7 +138,9 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
   let start = 0
   for (const [i, b] of f.blokken.entries()) {
     const o = b.oefening
-    const metSchets = !!o && heeftInhoud(o.schets)
+    // schets, of anders de foto van een tekening op papier
+    const metFoto = !!o?.foto && !heeftInhoud(o.schets)
+    const metSchets = (!!o && heeftInhoud(o.schets)) || metFoto
     const tekstBreed = metSchets ? breed - 12 - 85 : breed - 12
     const regels: { t: string; size: number; bold?: boolean; kleur?: [number, number, number] }[] = []
     if (b.notitie) regels.push({ t: b.notitie, size: 9, kleur: ROOD })
@@ -165,7 +167,15 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
     let ty = y + 9.5
     for (const r of regels) ty += tekst(r.t, tx, ty, { size: r.size, kleur: r.kleur, max: tekstBreed }) + 1
 
-    if (metSchets) {
+    if (metFoto) {
+      try {
+        const { width, height } = doc.getImageProperties(o!.foto!)
+        const f = Math.min(80 / width, schetsH / height)
+        doc.addImage(o!.foto!, 'JPEG', B - M - 80 + (80 - width * f) / 2, y - 4 + (schetsH - height * f) / 2, width * f, height * f)
+      } catch {
+        // foto niet leesbaar: de rest van de PDF gaat gewoon door
+      }
+    } else if (metSchets) {
       const png = await veldAfbeelding(o!.schets)
       doc.addImage(png, 'PNG', B - M - 80, y - 4, 80, schetsH)
     }

@@ -32,6 +32,8 @@ export type Oefening = {
   schets: Schets
   status: 'concept' | 'goedgekeurd'
   door: string
+  foto?: string // foto van een tekening op papier (data-URL)
+  video?: string // sleutel van een filmpje op dit toestel (lokaal:...)
 }
 
 /** Goedgekeurde oefeningen ziet iedereen; een concept enkel de maker en wie mag goedkeuren */

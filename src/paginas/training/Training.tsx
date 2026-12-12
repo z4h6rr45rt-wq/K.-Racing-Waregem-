@@ -33,6 +33,7 @@ import { WEEKVELDEN, WEEKVELD_CODES, weekOp } from '../../data/jaarplanWeken'
 import { carrouselTekst, opbouwVoor } from '../../data/kader'
 import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
+import { MediaPaneel, type MediaSoort } from './Media'
 import { Icoon } from '../../iconen'
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
@@ -174,6 +175,7 @@ export function TrainingDetail() {
   const [pdfBezig, setPdfBezig] = useState(false)
   /** Tekentool open: nieuwe oefening (met onderdeel) of tekening van een blok aanpassen */
   const [teken, setTeken] = useState<{ deel?: string; blok?: number } | null>(null)
+  const [media, setMedia] = useState<{ soort: MediaSoort; deel: string } | null>(null)
   const [nieuwDeel, setNieuwDeel] = useState('')
   const [hernoem, setHernoem] = useState<{ i: number; naam: string } | null>(null)
   // Snelkoppelingen vanaf Vandaag: ?teken=1 opent de tekentool, #aanwezigheden scrolt
@@ -491,6 +493,16 @@ export function TrainingDetail() {
                   {!blokken.length && <li className="text-xs text-gedempt">Nog niets gekozen.</li>}
                 </ul>
                 {tekenKnop(deel, '✎ Oefening tekenen', 'mt-2 w-full px-2 py-1.5 text-xs')}
+                {magTekenen && (
+                  <div className="niet-afdrukken mt-1 grid grid-cols-2 gap-1">
+                    <Knop type="button" variant="secundair" className="px-2 py-1.5 text-xs" aria-label={`Foto van een tekening voor ${deel}`} title="Foto van een tekening op papier" onClick={() => setMedia({ soort: 'foto', deel })}>
+                      📷 Foto
+                    </Knop>
+                    <Knop type="button" variant="secundair" className="px-2 py-1.5 text-xs" aria-label={`Filmpje voor ${deel}`} title="Kort filmpje van de vorm" onClick={() => setMedia({ soort: 'video', deel })}>
+                      🎥 Filmpje
+                    </Knop>
+                  </div>
+                )}
                 {magInvullen && (
                   <select
                     aria-label={`Oefening toevoegen aan ${deel}`}
@@ -796,6 +808,26 @@ export function TrainingDetail() {
           )}
         </Kaart>
       </div>
+      {media && (
+        <MediaPaneel
+          soort={media.soort}
+          deel={media.deel}
+          categorie={media.deel.toLowerCase() === 'opwarming' ? 'opwarming' : undefined}
+          leeftijd={[...leeftijdCodes].join(',')}
+          magGoedkeuren={bib.goedkeuren}
+          sluit={() => setMedia(null)}
+          klaar={async ({ oefening }) => {
+            const deel = media.deel
+            setMedia(null)
+            void actie.voer(async () => {
+              const nieuwBlok: Blok = { oefeningId: oefening.id, titel: oefening.titel, duur: oefening.duur, notitie: '', deel }
+              await bewaarPlan({ ...huidig, delen, blokken: voegBlokToe(huidig.blokken, nieuwBlok, delen) })
+              return `${media.soort === 'foto' ? 'Foto' : 'Filmpje'} "${oefening.titel}" toegevoegd aan de training en de bibliotheek.`
+            })
+            return ''
+          }}
+        />
+      )}
       {teken && (() => {
         const blok = teken.blok !== undefined ? huidig.blokken[teken.blok] : undefined
         const bestaand = blok ? oefMap.get(blok.oefeningId) : undefined

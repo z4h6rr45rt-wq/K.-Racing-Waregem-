@@ -16,6 +16,7 @@ export function csp(spHosts: string[]): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
+    "media-src 'self' blob:", // filmpjes bij een oefening, enkel van dit toestel
     `connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com ${sp.join(' ')}`.trim(),
     'frame-src https://login.microsoftonline.com',
     "object-src 'none'",

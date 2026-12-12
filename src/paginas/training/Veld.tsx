@@ -8,6 +8,7 @@ import { heeftInhoud } from '../../data/schets'
 import { Laden, cn, useLaden } from '../../ui'
 import { Icoon } from '../../iconen'
 import { SchetsSpeler } from '../tekentool/schets/Speler'
+import { OefeningMedia } from './Media'
 import { useTrainingRecht } from './Training'
 
 /** Veldmodus: de training blok per blok, groot en donker, voor op de gsm aan de zijlijn */
@@ -79,6 +80,11 @@ export function TrainingVeld() {
       {o && heeftInhoud(o.schets) && (
         <div className="mt-3.5 rounded-2xl bg-white p-2 text-tekst">
           <SchetsSpeler key={o.id} schets={o.schets} titel={o.titel} compact />
+        </div>
+      )}
+      {o && (o.foto || o.video) && (
+        <div className="mt-3.5 rounded-2xl bg-white p-2 text-tekst">
+          <OefeningMedia key={o.id} o={o} />
         </div>
       )}
 

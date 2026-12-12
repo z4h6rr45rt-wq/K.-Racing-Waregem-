@@ -194,6 +194,8 @@ export const LIJSTEN = {
       Schets: 'lang', // JSON
       Status: 'tekst', // concept | goedgekeurd
       Door: 'tekst',
+      Foto: 'lang', // foto van een tekening op papier (verkleinde JPEG als data-URL); ontbreekt = geen
+      Video: 'tekst', // filmpje: sleutel van een filmpje dat enkel op het toestel staat (lokaal:...); ontbreekt = geen
     },
     later: true,
   },

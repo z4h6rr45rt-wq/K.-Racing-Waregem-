@@ -219,6 +219,8 @@ export const map = {
     schets: leesSchets(i.Schets),
     status: s(i.Status) === 'goedgekeurd' ? 'goedgekeurd' : 'concept',
     door: s(i.Door),
+    foto: s(i.Foto),
+    video: s(i.Video),
   }),
   evenement: (i: Item): Evenement => ({
     id: i.id,

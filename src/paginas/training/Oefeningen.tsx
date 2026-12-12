@@ -10,6 +10,7 @@ import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLa
 import { SchetsEditor } from '../tekentool/schets/Editor'
 import { SchetsSpeler } from '../tekentool/schets/Speler'
 import { SchetsSvg } from '../tekentool/schets/Teken'
+import { OefeningMedia } from './Media'
 
 /** Een tekening uit de module Tekentool overnemen als schets van de oefening */
 function UitTekentool({ kies }: { kies: (s: Schets) => void }) {
@@ -116,6 +117,10 @@ export function Oefeningen() {
                       </span>
                     )}
                   </div>
+                ) : o.foto ? (
+                  <img src={o.foto} alt={`Foto van de tekening: ${o.titel}`} className="mb-2 block aspect-[100/64] w-full rounded bg-white object-contain" />
+                ) : o.video ? (
+                  <div className="mb-2 flex aspect-[100/64] items-center justify-center rounded bg-black/80 text-sm text-white">🎥 filmpje</div>
                 ) : (
                   <div className="mb-2 flex aspect-[100/64] items-center justify-center rounded bg-zinc-500/10 text-xs text-gedempt">geen schets</div>
                 )}
@@ -391,7 +396,8 @@ export function OefeningInfo({ o }: { o: Oefening }) {
         )}
       </Kaart>
       <Kaart>
-        {heeftInhoud(o.schets) ? <SchetsSpeler schets={o.schets} titel={o.titel} /> : <p className="text-sm text-gedempt">Geen schets.</p>}
+        {heeftInhoud(o.schets) ? <SchetsSpeler schets={o.schets} titel={o.titel} /> : !o.foto && !o.video && <p className="text-sm text-gedempt">Geen schets.</p>}
+        {(o.foto || o.video) && <div className={heeftInhoud(o.schets) ? 'mt-3' : ''}><OefeningMedia o={o} /></div>}
       </Kaart>
     </div>
   )
