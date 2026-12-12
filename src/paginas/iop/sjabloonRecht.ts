@@ -1,5 +1,5 @@
 import { useSessie } from '../../sessie'
-import { STANDAARD_SJABLOON, type IopSjabloon } from '../../data/iop'
+import { isAppSjabloon, type IopSjabloon } from '../../data/iop'
 
 /** Wie templates maakt, wijzigt en verwijdert */
 export function useSjabloonRecht() {
@@ -7,6 +7,6 @@ export function useSjabloonRecht() {
   const maken = s.heeftErgens('iop', 'A') || s.heeftErgens('iop', 'W')
   return {
     maken,
-    beheren: (x: Pick<IopSjabloon, 'id' | 'door'>) => x.id !== STANDAARD_SJABLOON.id && ((maken && x.door === s.email) || s.heeftErgens('iop', 'V')),
+    beheren: (x: Pick<IopSjabloon, 'id' | 'door'>) => !isAppSjabloon(x.id) && ((maken && x.door === s.email) || s.heeftErgens('iop', 'V')),
   }
 }

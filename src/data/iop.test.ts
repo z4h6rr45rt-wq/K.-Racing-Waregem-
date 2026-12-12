@@ -115,3 +115,13 @@ describe('POP/PAP: doel kiezen uit een formulier', () => {
     expect(keuzesUitFormulier(f, undefined, [])[0].items[0].label).toBe('Testding B')
   })
 })
+
+describe('POP/PAP-basistemplate', () => {
+  it('één doel per rubriek, app-templates herkenbaar', async () => {
+    const { BASIS_SJABLOON, APP_SJABLONEN, isAppSjabloon, doelenUitSjabloon } = await import('./iop')
+    expect(BASIS_SJABLOON.doelen.map((d) => d.rubriek)).toEqual(['techniek', 'inzicht', 'fysiek', 'mentaal'])
+    expect(APP_SJABLONEN.map((x) => x.id)).toEqual(['basis', 'standaard'])
+    expect(isAppSjabloon('basis') && isAppSjabloon('standaard') && !isAppSjabloon('abc')).toBe(true)
+    expect(doelenUitSjabloon(BASIS_SJABLOON.doelen, '2026-12-12', 'b').map((d) => d.deadline)).toEqual(['2027-02-06', '2027-02-06', '2027-03-06', '2027-03-06'])
+  })
+})

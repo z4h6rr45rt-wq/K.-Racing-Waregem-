@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM, formulierenVoor, magZien as magEvalZien, vorigeEvaluatie, type Formulier } from '../../data/evaluaties'
-import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, keuzesUitFormulier, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
+import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, keuzesUitFormulier, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, APP_SJABLONEN, BASIS_SJABLOON, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
 import { useSjabloonRecht } from './sjabloonRecht'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
@@ -70,14 +70,14 @@ export function Iops() {
 
   const [kiezen, setKiezen] = useState(false)
   const leeftijdId = s.teams.find((t) => t.id === teamId)?.leeftijdId
-  const sjablonen = [...sjablonenVoor(data?.sjablonen ?? [], leeftijdId), STANDAARD_SJABLOON]
+  const sjablonen = [...sjablonenVoor(data?.sjablonen ?? [], leeftijdId), ...APP_SJABLONEN]
   const [sjabloonKeuze, setSjabloonKeuze] = useState<string | null>(null)
   const sjabloonId = sjabloonKeuze === '' || sjablonen.some((x) => x.id === sjabloonKeuze) ? (sjabloonKeuze as string) : sjablonen[0].id
   const sjabloon = sjablonen.find((x) => x.id === sjabloonId) ?? null
 
   function starten(p: Persoon, sj: IopSjabloon | null = null) {
     void actie.voer(async () => {
-      const bron = sj ? (sj.id === STANDAARD_SJABLOON.id ? 'Voorbeeld: aanpassen aan de speler' : `Template: ${sj.titel}`) : ''
+      const bron = sj ? (sj.id === STANDAARD_SJABLOON.id ? 'Voorbeeld: aanpassen aan de speler' : sj.id === BASIS_SJABLOON.id ? 'Basistemplate: invullen' : `Template: ${sj.titel}`) : ''
       const item = await s.repo.maak('iops', {
         Title: `POP/PAP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
         Doelen: sj ? JSON.stringify(doelenUitSjabloon(sj.doelen, vandaag(), bron)) : '[]', Opvolging: '[]',

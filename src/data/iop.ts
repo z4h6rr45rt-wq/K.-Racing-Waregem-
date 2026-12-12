@@ -268,6 +268,45 @@ export const STANDAARD_SJABLOON: IopSjabloon = {
   afspraken: 'Speler oefent thuis 2x per week met de zwakke voet. Trainer geeft om de 2 weken kort feedback. Over 3 maanden bespreken we samen met de ouders hoe het loopt.',
 }
 
+/**
+ * Basistemplate van de app: de structuur van een POP/PAP, één doel per rubriek met invulhulp.
+ * De trainer vervangt de titels en teksten; wat niet nodig is, verwijdert hij of zij. Geen norm of leerplan.
+ */
+export const BASIS_SJABLOON: IopSjabloon = {
+  id: 'basis',
+  titel: 'Basistemplate (app)',
+  omschrijving: 'Lege structuur: één doel per rubriek met invulhulp. Vervang de titels en teksten, en houd 2 à 3 doelen over.',
+  leeftijdId: '',
+  door: '',
+  doelen: [
+    {
+      titel: 'Technisch doel: …', rubriek: 'techniek', weken: 8,
+      toelichting: 'Wat wil je concreet zien in de match of op training? (bv. welke techniek, in welke situatie, hoe vaak)',
+      acties: 'Op training: … / Thuis: … / Wie helpt: …',
+    },
+    {
+      titel: 'Tactisch doel (spelinzicht): …', rubriek: 'inzicht', weken: 8,
+      toelichting: 'Welke keuze of positie wil je zien? In welke spelfase (balbezit, balverlies, omschakeling)?',
+      acties: 'Op training: … / Beelden bekijken: … / Afspraak in de match: …',
+    },
+    {
+      titel: 'Fysiek doel: …', rubriek: 'fysiek', weken: 12,
+      toelichting: 'Wat wil je zien verbeteren (bv. snelheid, wendbaarheid, uithouding) en waaraan merk je het?',
+      acties: 'Extra oefeningen: … / Hoe vaak: … / Opvolging door: …',
+    },
+    {
+      titel: 'Mentaal doel: …', rubriek: 'mentaal', weken: 12,
+      toelichting: 'Welk gedrag wil je zien (bv. inzet, omgaan met fouten, communicatie, leiderschap)?',
+      acties: 'Afspraak met de speler: … / Hoe geeft de trainer feedback: …',
+    },
+  ],
+  afspraken: 'Wat doet de speler? … / Wat doet de trainer? … / Wanneer bespreken we het opnieuw (met de ouders)? …',
+}
+
+/** Templates die de app zelf meebrengt (niet aan te passen, wel te kopiëren) */
+export const APP_SJABLONEN = [BASIS_SJABLOON, STANDAARD_SJABLOON]
+export const isAppSjabloon = (id: string) => APP_SJABLONEN.some((x) => x.id === id)
+
 /** Voorbeelddoelen van het standaardtemplate */
 export const voorbeeldDoelen = (vandaag: string): Doel[] => doelenUitSjabloon(STANDAARD_SJABLOON.doelen, vandaag, 'Voorbeeld: aanpassen aan de speler')
 

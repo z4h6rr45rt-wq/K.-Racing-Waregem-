@@ -996,7 +996,10 @@ try {
   )
   await popLijst.getByRole('button', { name: /nieuw$/i }).filter({ hasNotText: 'Kobe' }).first().click()
   await page.getByLabel('Doel 1 titel').waitFor()
-  check((await page.getByLabel('Doel 1 titel').inputValue()) === 'Bal aannemen met de zwakke voet' && (await page.getByLabel('Doel 3 titel').count()) === 1, 'nieuwe POP/PAP-fiche start met de voorbeelddoelen')
+  check(
+    (await page.getByLabel('Doel 1 titel').inputValue()) === 'Technisch doel: …' && (await page.getByLabel('Doel 4 rubriek').inputValue()) === 'mentaal' && (await page.getByText('uit Basistemplate: invullen').count()) === 4,
+    'nieuwe POP/PAP-fiche start standaard met het basistemplate (één doel per rubriek)',
+  )
   await nav('POP/PAP').click()
   await page.getByRole('heading', { name: 'POP/PAP', exact: true }).waitFor()
   // Templates: kopie van het standaardvoorbeeld voor U12, aangepast en gebruikt voor een nieuwe fiche

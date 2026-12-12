@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM } from '../../data/evaluaties'
-import { STANDAARD_SJABLOON, leesSjabloonDoelen, type IopSjabloon, type SjabloonDoel } from '../../data/iop'
+import { APP_SJABLONEN, isAppSjabloon, leesSjabloonDoelen, type IopSjabloon, type SjabloonDoel } from '../../data/iop'
 import { hoofdletter } from '../../data/tekst'
 import { useSjabloonRecht } from './sjabloonRecht'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLaden } from '../../ui'
@@ -63,12 +63,12 @@ export function IopSjablonen() {
         <Laden />
       ) : (
         <div className="grid gap-4 md:grid-cols-2" aria-label="Templates">
-          {[STANDAARD_SJABLOON, ...[...data].sort((a, b) => a.titel.localeCompare(b.titel))].map((x) => (
+          {[...APP_SJABLONEN, ...[...data].sort((a, b) => a.titel.localeCompare(b.titel))].map((x) => (
             <Kaart key={x.id} aria-label={`Template ${x.titel}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold">{x.titel}</h2>
                 <Badge>{x.leeftijdId ? leeftijd(x.leeftijdId) || 'leeftijd' : 'alle leeftijden'}</Badge>
-                {x.id === STANDAARD_SJABLOON.id && <Badge>van de app</Badge>}
+                {isAppSjabloon(x.id) && <Badge>van de app</Badge>}
               </div>
               {x.omschrijving && <p className="mt-1 text-sm text-gedempt">{x.omschrijving}</p>}
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
@@ -82,7 +82,7 @@ export function IopSjablonen() {
               {x.afspraken && <p className="mt-2 text-sm"><i>Afspraken:</i> {x.afspraken}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {recht.maken && (
-                  <Knop variant="secundair" aria-label={`Kopie maken van ${x.titel}`} onClick={() => setBewerk({ ...x, id: '', titel: `${x.id === STANDAARD_SJABLOON.id ? 'Eigen template' : x.titel} (kopie)`, door: s.email })}>Kopie maken</Knop>
+                  <Knop variant="secundair" aria-label={`Kopie maken van ${x.titel}`} onClick={() => setBewerk({ ...x, id: '', titel: `${isAppSjabloon(x.id) ? 'Eigen template' : x.titel} (kopie)`, door: s.email })}>Kopie maken</Knop>
                 )}
                 {recht.beheren(x) && (
                   <>
