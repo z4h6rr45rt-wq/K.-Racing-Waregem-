@@ -184,3 +184,4 @@ E182;Spelersprofielen per positie (Excel van de club) importeren als evaluatiefo
 E183;POP/PAP: doel zelf kiezen uit een evaluatieformulier of spelersprofiel, per rubriek, met de scores van coach en speler;gebruiker;POP/PAP;1;getest;unit + e2e demo
 E184;Evaluatiemomenten: TVJO plant rondes met deadline per leeftijd; voortgang per team; evaluatie hoort bij het lopende moment; trainers zien Te evalueren op de startpagina; nieuwe lijst RO_Evaluatiemomenten en kolom MomentId;gebruiker;Evaluaties;1;getest;unit + e2e demo
 E185;Spelersdossier: verloop van de evaluaties per rubriek over de seizoenen (coach en speler zelf, als percentage van de schaal, met tabel) en POP/PAP per seizoen;gebruiker;Evaluaties;1;getest;unit + e2e demo
+E186;Evaluaties: knop Evaluatie aanmaken toont alle huidige spelers van het team; klik op een naam start de evaluatiefiche;gebruiker;Evaluaties;1;getest;e2e demo

@@ -351,6 +351,7 @@ Dit test de lege proefomgeving: inrichten, elke module openen zonder voorbeeldge
 ## Evaluaties (fase 3)
 
 - **Overzicht per team**: elke speler met de laatste evaluatie, de status en het gemiddelde. Met *Evalueren* start een nieuwe evaluatie.
+- **Evaluatie aanmaken**: wie voor een team evaluaties mag aanmaken (trainers), ziet bovenaan de knop *+ Evaluatie aanmaken*. Die toont alle spelers die op dat moment in het team zitten (met de laatste evaluatie en, tijdens een evaluatiemoment, *gedaan* of *nog te doen*); een klik op een naam opent een nieuwe evaluatiefiche. Wie meer teams heeft, kiest eerst het team.
 - **Evaluatie invullen**: per criterium een score op de schaal van het formulier (tik op het getal), met een optionele opmerking, en daarna sterktes en werkpunten. Bij elk criterium staat of de speler beter of minder scoort dan bij de vorige goedgekeurde evaluatie.
 - **Verloop**: *concept* → *ingediend* (wacht op goedkeuring) → *goedgekeurd* → *gepubliceerd*. Wie mag goedkeuren, kan een evaluatie met een opmerking terugsturen naar concept. *Gepubliceerd* betekent klaar om met speler en ouders te bespreken; spelers en ouders hebben nog geen eigen toegang.
 - **Rechten** (startvoorstel uit de blauwdruk, aanpasbaar): TVJO maakt formulieren, keurt goed en publiceert; sportief coördinator keurt goed en publiceert voor zijn teams; hoofdtrainer vult in en dient in; assistent-, keepers- en fysieke trainer maken een concept en zien enkel hun eigen evaluaties; clubadministrator en bestuur bekijken.

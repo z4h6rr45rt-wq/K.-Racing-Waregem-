@@ -89,6 +89,9 @@ export function Evaluaties() {
     </button>
   )
   const teKeuren = (data?.evaluaties ?? []).filter((e) => e.status === 'ingediend' && recht(e.teamId).heeft('G'))
+  // Teams waarvoor de gebruiker een evaluatie mag aanmaken
+  const aanmaakTeams = teams.filter((t) => recht(t.id).heeft('A') || recht(t.id).heeft('W'))
+  const [kiezen, setKiezen] = useState(false)
 
   return (
     <Vereist ok={toegang}>
@@ -100,6 +103,9 @@ export function Evaluaties() {
           {magFormulieren && knop('momenten', 'Momenten')}
           {magFormulieren && knop('formulieren', 'Formulieren')}
         </div>
+        {aanmaakTeams.length > 0 && (
+          <Knop onClick={() => { setTab('spelers'); setKiezen(!kiezen) }} aria-expanded={kiezen}>+ Evaluatie aanmaken</Knop>
+        )}
         {tab === 'spelers' && (
           <div className="ml-auto">
             <label className="label" htmlFor="e-team">Team</label>
@@ -109,6 +115,16 @@ export function Evaluaties() {
           </div>
         )}
       </Kaart>
+      {kiezen && data && tab === 'spelers' && (
+        <SpelerKiezen
+          data={data}
+          teams={aanmaakTeams}
+          teamId={aanmaakTeams.some((t) => t.id === teamId) ? teamId : aanmaakTeams[0].id}
+          kiesTeam={setTeam}
+          sluit={() => setKiezen(false)}
+          open={(pad) => nav(pad)}
+        />
+      )}
       {fout ? (
         <p className="text-sm text-rood">{fout}</p>
       ) : !data ? (
@@ -205,6 +221,68 @@ function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<
       </table>
     </Kaart>
     </>
+  )
+}
+
+/** Na "Evaluatie aanmaken": alle huidige spelers van het team; een klik op een naam start de evaluatiefiche */
+function SpelerKiezen({ data, teams, teamId, kiesTeam, sluit, open }: {
+  data: Awaited<ReturnType<typeof laadAlles>>
+  teams: { id: string; naam: string; seizoenId: string; leeftijdId: string | null }[]
+  teamId: string
+  kiesTeam: (id: string) => void
+  sluit: () => void
+  open: (pad: string) => void
+}) {
+  const s = useSessie()
+  const recht = useEvalRecht()(teamId)
+  const nu = vandaag()
+  const spelers = spelersVan(data, teamId, nu)
+  const team = teams.find((t) => t.id === teamId)
+  const code = s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? ''
+  const moment = lopendeMomenten(data.momenten.filter((m) => m.seizoenId === team?.seizoenId), code, nu)[0]
+  const zichtbaar = data.evaluaties.filter((e) => magZien(e, recht))
+  const ontbreekt = moment ? voortgang(moment, spelers.map((p) => p.id), zichtbaar).ontbreekt : null
+  return (
+    <Kaart className="mb-4" aria-label="Kies een speler om te evalueren">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Wie wil je evalueren?</h2>
+          <p className="text-sm text-gedempt">Klik op een naam om de evaluatiefiche in te vullen.{moment ? ` Evaluatiemoment: ${moment.naam} (deadline ${datumNl(moment.tot)}).` : ''}</p>
+        </div>
+        <div className="flex items-end gap-2">
+          {teams.length > 1 && (
+            <div>
+              <label className="label" htmlFor="k-team">Team</label>
+              <select id="k-team" className="veld min-w-36" value={teamId} onChange={(e) => kiesTeam(e.target.value)}>
+                {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(String(t.naam))}</option>)}
+              </select>
+            </div>
+          )}
+          <Knop variant="secundair" onClick={sluit}>Sluiten</Knop>
+        </div>
+      </div>
+      {spelers.length === 0 ? (
+        <p className="text-sm text-gedempt">Dit team heeft op dit moment geen spelers.</p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Spelers van het team">
+          {spelers.map((p) => {
+            const laatste = zichtbaar.filter((e) => e.persoonId === p.id).sort((a, b) => b.datum.localeCompare(a.datum))[0]
+            return (
+              <li key={p.id}>
+                <button type="button" onClick={() => open(`/evaluaties/nieuw/${teamId}/${p.id}`)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-rand bg-kaart px-3 py-2.5 text-left hover:border-inkt">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{zonderFictief(volledigeNaam(p))}</span>
+                    <span className="block truncate text-xs text-gedempt">{laatste ? `laatste: ${laatste.periode} · ${datumNl(laatste.datum)}` : 'nog geen evaluatie'}</span>
+                  </span>
+                  {ontbreekt && (ontbreekt.includes(p.id) ? <Badge kleur="rood">nog te doen</Badge> : <Badge kleur="groen">gedaan</Badge>)}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Kaart>
   )
 }
 
