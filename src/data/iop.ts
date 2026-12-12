@@ -149,32 +149,93 @@ function plusDagen(dag: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-/**
- * Voorbeeldfiche om mee te starten: drie algemene doelen (techniek, spelinzicht, mentaal) die de trainer
- * aanpast aan de speler. Geen norm of leerplan, enkel een invulvoorbeeld.
- */
-export function voorbeeldDoelen(vandaag: string): Doel[] {
-  const bron = 'Voorbeeld: aanpassen aan de speler'
-  return [
-    {
-      id: 'd1', titel: 'Bal aannemen met de zwakke voet', rubriek: 'techniek', status: 'open', bron,
-      toelichting: 'Neemt een pass met de zwakke voet in één keer mee naar de open ruimte, ook onder lichte druk.',
-      acties: 'Op training bij elke pass- en trapvorm bewust de zwakke voet gebruiken. Thuis 2x per week 10 minuten tegen een muur.',
-      deadline: plusDagen(vandaag, 42),
-    },
-    {
-      id: 'd2', titel: 'Kijken vóór de bal komt', rubriek: 'inzicht', status: 'open', bron,
-      toelichting: 'Kijkt over de schouder voor hij of zij de bal krijgt en weet al waar de bal naartoe gaat.',
-      acties: 'Trainer roept bij positiespelen af en toe "wat zag je?". Na de match samen 2 fragmenten bekijken.',
-      deadline: plusDagen(vandaag, 70),
-    },
-    {
-      id: 'd3', titel: 'Na een fout meteen weer meedoen', rubriek: 'mentaal', status: 'open', bron,
-      toelichting: 'Na balverlies of een gemiste kans binnen enkele seconden terug in positie en opnieuw aanspeelbaar.',
-      acties: 'Afspraak: een vast "reset"-gebaar (bv. handen klappen). Trainer geeft complimenten voor de reactie, niet enkel voor het resultaat.',
-      deadline: plusDagen(vandaag, 98),
-    },
-  ]
+/** Doel in een template: zonder datum, met het aantal weken tot de deadline */
+export type SjabloonDoel = Pick<Doel, 'titel' | 'rubriek' | 'toelichting' | 'acties'> & { weken: number }
+
+export type IopSjabloon = {
+  id: string
+  titel: string
+  omschrijving: string
+  leeftijdId: string // leeg = alle leeftijden
+  doelen: SjabloonDoel[]
+  afspraken: string
+  door: string
 }
 
-export const VOORBEELD_AFSPRAKEN = 'Voorbeeld: speler oefent thuis 2x per week met de zwakke voet. Trainer geeft om de 2 weken kort feedback. Over 3 maanden bespreken we samen met de ouders hoe het loopt.'
+export function leesSjabloonDoelen(v: unknown): SjabloonDoel[] {
+  const ruw = json(v, [])
+  if (!Array.isArray(ruw)) return []
+  return ruw
+    .filter((d): d is Record<string, unknown> => !!d && typeof d === 'object' && !!tekst((d as Record<string, unknown>).titel).trim())
+    .map((d) => {
+      const w = Math.round(Number(d.weken))
+      return {
+        titel: tekst(d.titel).trim(),
+        rubriek: isRubriek(d.rubriek) ? d.rubriek : 'techniek',
+        toelichting: tekst(d.toelichting),
+        acties: tekst(d.acties),
+        weken: Number.isFinite(w) && w > 0 && w <= 104 ? w : 0,
+      }
+    })
+}
+
+/** Doelen voor een nieuwe fiche uit een template: deadline = vandaag + weken (geen deadline bij 0 weken) */
+export function doelenUitSjabloon(doelen: SjabloonDoel[], vandaag: string, bron: string): Doel[] {
+  return doelen.map((d, i) => ({
+    id: `d${i + 1}`, titel: d.titel, rubriek: d.rubriek, toelichting: d.toelichting, acties: d.acties,
+    deadline: d.weken ? plusDagen(vandaag, d.weken * 7) : '', status: 'open', bron,
+  }))
+}
+
+/** Template uit de doelen van een bestaande fiche: deadline wordt een aantal weken vanaf vandaag (minstens 1), zonder deadline 0 */
+export function sjabloonUitDoelen(doelen: Doel[], vandaag: string): SjabloonDoel[] {
+  const dag = (x: string) => Date.parse(`${x}T12:00:00Z`)
+  return doelen
+    .filter((d) => d.titel.trim())
+    .map((d) => ({
+      titel: d.titel.trim(), rubriek: d.rubriek, toelichting: d.toelichting, acties: d.acties,
+      weken: d.deadline ? Math.min(104, Math.max(1, Math.round((dag(d.deadline) - dag(vandaag)) / (7 * 864e5)))) : 0,
+    }))
+}
+
+/** Templates die passen bij de leeftijd van het team: eerst die van de leeftijd, dan die voor alle leeftijden */
+export function sjablonenVoor(sjablonen: IopSjabloon[], leeftijdId: string | null | undefined): IopSjabloon[] {
+  return sjablonen
+    .filter((x) => !x.leeftijdId || x.leeftijdId === leeftijdId)
+    .sort((a, b) => Number(!!b.leeftijdId) - Number(!!a.leeftijdId) || a.titel.localeCompare(b.titel))
+}
+
+/**
+ * Standaardtemplate van de app: drie algemene doelen (techniek, spelinzicht, mentaal) die de trainer
+ * aanpast aan de speler. Geen norm of leerplan, enkel een invulvoorbeeld. De club maakt eigen templates.
+ */
+export const STANDAARD_SJABLOON: IopSjabloon = {
+  id: 'standaard',
+  titel: 'Standaardvoorbeeld (app)',
+  omschrijving: 'Drie algemene invulvoorbeelden om mee te starten. Pas ze aan aan de speler.',
+  leeftijdId: '',
+  door: '',
+  doelen: [
+    {
+      titel: 'Bal aannemen met de zwakke voet', rubriek: 'techniek', weken: 6,
+      toelichting: 'Neemt een pass met de zwakke voet in één keer mee naar de open ruimte, ook onder lichte druk.',
+      acties: 'Op training bij elke pass- en trapvorm bewust de zwakke voet gebruiken. Thuis 2x per week 10 minuten tegen een muur.',
+    },
+    {
+      titel: 'Kijken vóór de bal komt', rubriek: 'inzicht', weken: 10,
+      toelichting: 'Kijkt over de schouder voor hij of zij de bal krijgt en weet al waar de bal naartoe gaat.',
+      acties: 'Trainer roept bij positiespelen af en toe "wat zag je?". Na de match samen 2 fragmenten bekijken.',
+    },
+    {
+      titel: 'Na een fout meteen weer meedoen', rubriek: 'mentaal', weken: 14,
+      toelichting: 'Na balverlies of een gemiste kans binnen enkele seconden terug in positie en opnieuw aanspeelbaar.',
+      acties: 'Afspraak: een vast "reset"-gebaar (bv. handen klappen). Trainer geeft complimenten voor de reactie, niet enkel voor het resultaat.',
+    },
+  ],
+  afspraken: 'Speler oefent thuis 2x per week met de zwakke voet. Trainer geeft om de 2 weken kort feedback. Over 3 maanden bespreken we samen met de ouders hoe het loopt.',
+}
+
+/** Voorbeelddoelen van het standaardtemplate */
+export const voorbeeldDoelen = (vandaag: string): Doel[] => doelenUitSjabloon(STANDAARD_SJABLOON.doelen, vandaag, 'Voorbeeld: aanpassen aan de speler')
+
+export const VOORBEELD_AFSPRAKEN = `Voorbeeld: ${STANDAARD_SJABLOON.afspraken}`

@@ -64,3 +64,22 @@ describe('POP/PAP voorbeeld', () => {
     expect(leesDoelen(JSON.stringify(d))).toEqual(d)
   })
 })
+
+describe('POP/PAP-templates', () => {
+  it('leest templatedoelen veilig en zet weken om naar deadlines', async () => {
+    const { leesSjabloonDoelen, doelenUitSjabloon, sjabloonUitDoelen, sjablonenVoor } = await import('./iop')
+    const t = leesSjabloonDoelen(JSON.stringify([{ titel: ' Koppen ', rubriek: 'raar', weken: '4' }, { titel: 'Zonder', weken: -3 }, { titel: '' }, 7]))
+    expect(t).toEqual([
+      { titel: 'Koppen', rubriek: 'techniek', toelichting: '', acties: '', weken: 4 },
+      { titel: 'Zonder', rubriek: 'techniek', toelichting: '', acties: '', weken: 0 },
+    ])
+    expect(leesSjabloonDoelen('{kapot')).toEqual([])
+    const d = doelenUitSjabloon(t, '2026-12-12', 'Template: Test')
+    expect(d.map((x) => [x.id, x.deadline, x.status, x.bron])).toEqual([['d1', '2027-01-09', 'open', 'Template: Test'], ['d2', '', 'open', 'Template: Test']])
+    // terug naar een template: weken vanaf vandaag, lege titels vallen weg
+    expect(sjabloonUitDoelen([...d, { ...d[0], titel: ' ' }], '2026-12-12').map((x) => x.weken)).toEqual([4, 0])
+    expect(sjabloonUitDoelen([{ ...d[0], deadline: '2026-01-01' }], '2026-12-12')[0].weken).toBe(1)
+    const s = (id: string, titel: string, leeftijdId: string) => ({ id, titel, leeftijdId, omschrijving: '', doelen: [], afspraken: '', door: '' })
+    expect(sjablonenVoor([s('a', 'Alle', ''), s('b', 'U12', 'l12'), s('c', 'U15', 'l15')], 'l12').map((x) => x.id)).toEqual(['b', 'a'])
+  })
+})

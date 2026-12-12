@@ -34,7 +34,7 @@ import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDo
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
-import { leesDoelen, leesOpvolging, type Iop } from './iop'
+import { leesDoelen, leesOpvolging, leesSjabloonDoelen, type Iop, type IopSjabloon } from './iop'
 import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesDelen, leesOpbouw, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
@@ -655,6 +655,15 @@ export const map = {
     afspraken: s(i.Afspraken),
     besproken: s(i.Besproken),
     status: s(i.Status) === 'afgerond' ? 'afgerond' : 'actief',
+    door: s(i.Door),
+  }),
+  iopSjabloon: (i: Item): IopSjabloon => ({
+    id: i.id,
+    titel: s(i.Title),
+    omschrijving: s(i.Omschrijving),
+    leeftijdId: s(i.LeeftijdId),
+    doelen: leesSjabloonDoelen(i.Doelen),
+    afspraken: s(i.Afspraken),
     door: s(i.Door),
   }),
   wedstrijdfiche: (i: Item): Fiche => ({

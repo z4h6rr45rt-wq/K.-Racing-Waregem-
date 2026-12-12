@@ -16,6 +16,7 @@ import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { IopDetail, Iops } from './paginas/iop/Iop'
+import { IopSjablonen } from './paginas/iop/Sjablonen'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
 import { NieuweFiche, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { TestVandaag, TesttrainingPagina } from './paginas/scouting/Testtraining'
@@ -246,6 +247,7 @@ export function App() {
             <Route path="/formulieren/:id/bewerken" element={<FormulierBewerken />} />
             <Route path="/formulieren/:id/resultaten" element={<FormulierResultaten />} />
             <Route path="/iop" element={<Iops />} />
+            <Route path="/iop/templates" element={<IopSjablonen />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/evaluaties" element={<Evaluaties />} />
             <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />

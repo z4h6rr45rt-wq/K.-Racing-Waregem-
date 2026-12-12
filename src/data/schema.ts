@@ -564,6 +564,13 @@ export const LIJSTEN = {
     kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
     later: true,
   },
+  iopSjablonen: {
+    naam: 'RO_IOP_Templates',
+    site: 'hoofd',
+    omschrijving: 'Templates voor een nieuwe POP/PAP-fiche (Title = naam; Doelen = JSON met titel, rubriek, toelichting, acties, weken; LeeftijdId leeg = alle leeftijden). Geen spelersgegevens',
+    kolommen: { Omschrijving: 'lang', LeeftijdId: 'tekst', Doelen: 'lang', Afspraken: 'lang', Door: 'tekst' },
+    later: true,
+  },
 } satisfies Record<string, Lijstdefinitie>
 
 export type LijstSleutel = keyof typeof LIJSTEN

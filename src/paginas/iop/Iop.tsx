@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM, magZien as magEvalZien, vorigeEvaluatie } from '../../data/evaluaties'
-import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, VOORBEELD_AFSPRAKEN, voorbeeldDoelen, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop } from '../../data/iop'
+import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
+import { useSjabloonRecht } from './sjabloonRecht'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -48,12 +49,13 @@ export function Iops() {
   const [team, setTeam] = useState('')
   const teamId = team || teams[0]?.id || ''
   const { data, fout } = useLaden(async () => {
-    const [iops, st, ps] = await Promise.all([
+    const [iops, st, ps, sj] = await Promise.all([
       s.repo.lijst('iops', map.iop),
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('personen', map.persoon),
+      s.repo.lijst('iopSjablonen', map.iopSjabloon).catch(() => []),
     ])
-    return { iops, st, personen: new Map(ps.map((p) => [p.id, p])) }
+    return { iops, st, personen: new Map(ps.map((p) => [p.id, p])), sjablonen: sj }
   }, [s])
 
   const nu = vandaag()
@@ -68,15 +70,20 @@ export function Iops() {
 
   const zonderFiche = data ? spelers.filter((p) => !data.iops.some((x) => x.persoonId === p.id && x.seizoenId === seizoen)) : []
   const [kies, setKies] = useState('')
-  const [metVoorbeeld, setMetVoorbeeld] = useState(true)
   const gekozen = zonderFiche.find((p) => p.id === kies) ?? zonderFiche[0]
+  const leeftijdId = s.teams.find((t) => t.id === teamId)?.leeftijdId
+  const sjablonen = [...sjablonenVoor(data?.sjablonen ?? [], leeftijdId), STANDAARD_SJABLOON]
+  const [sjabloonKeuze, setSjabloonKeuze] = useState<string | null>(null)
+  const sjabloonId = sjabloonKeuze === '' || sjablonen.some((x) => x.id === sjabloonKeuze) ? (sjabloonKeuze as string) : sjablonen[0].id
+  const sjabloon = sjablonen.find((x) => x.id === sjabloonId) ?? null
 
-  function starten(p: Persoon, voorbeeld = false) {
+  function starten(p: Persoon, sj: IopSjabloon | null = null) {
     void actie.voer(async () => {
+      const bron = sj ? (sj.id === STANDAARD_SJABLOON.id ? 'Voorbeeld: aanpassen aan de speler' : `Template: ${sj.titel}`) : ''
       const item = await s.repo.maak('iops', {
         Title: `POP/PAP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
-        Doelen: voorbeeld ? JSON.stringify(voorbeeldDoelen(vandaag())) : '[]', Opvolging: '[]',
-        Afspraken: voorbeeld ? VOORBEELD_AFSPRAKEN : '', Besproken: '', Status: 'actief', Door: s.email,
+        Doelen: sj ? JSON.stringify(doelenUitSjabloon(sj.doelen, vandaag(), bron)) : '[]', Opvolging: '[]',
+        Afspraken: sj?.afspraken ?? '', Besproken: '', Status: 'actief', Door: s.email,
       })
       nav(`/iop/${item.id}`)
       return 'POP/PAP gestart.'
@@ -100,7 +107,10 @@ export function Iops() {
       )}
       {data && r.bewerken && (
         <Kaart className="mb-4">
-          <h2 className="mb-2 font-semibold">Nieuwe POP/PAP-fiche</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Nieuwe POP/PAP-fiche</h2>
+            <Link to="/iop/templates" className="text-sm font-semibold text-rood hover:underline">Templates bekijken en beheren</Link>
+          </div>
           {zonderFiche.length ? (
             <div className="flex flex-wrap items-end gap-3">
               <div>
@@ -109,10 +119,14 @@ export function Iops() {
                   {zonderFiche.map((p) => <option key={p.id} value={p.id}>{zonderFictief(volledigeNaam(p))}</option>)}
                 </select>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={metVoorbeeld} onChange={(e) => setMetVoorbeeld(e.target.checked)} /> Starten met voorbeelddoelen
-              </label>
-              <Knop disabled={actie.bezig || !gekozen} onClick={() => gekozen && starten(gekozen, metVoorbeeld)}>Fiche aanmaken</Knop>
+              <div>
+                <label className="label" htmlFor="i-sjabloon">Starten met</label>
+                <select id="i-sjabloon" value={sjabloonId} onChange={(e) => setSjabloonKeuze(e.target.value)} className="veld min-w-48">
+                  {sjablonen.map((x) => <option key={x.id} value={x.id}>{x.titel}</option>)}
+                  <option value="">Lege fiche</option>
+                </select>
+              </div>
+              <Knop disabled={actie.bezig || !gekozen} onClick={() => gekozen && starten(gekozen, sjabloon)}>Fiche aanmaken</Knop>
             </div>
           ) : (
             <p className="text-sm text-gedempt">{spelers.length ? 'Elke speler van dit team heeft al een POP/PAP voor dit seizoen.' : 'Dit team heeft nog geen spelers. Voeg ze toe in Spelersbeheer.'}</p>
@@ -130,11 +144,11 @@ export function Iops() {
             </ol>
             <p className="mt-2 font-semibold">Voorbeeld (fictief)</p>
             <ul className="mt-1 space-y-1 pl-5" aria-label="Voorbeelddoelen">
-              {voorbeeldDoelen(vandaag()).map((d) => (
-                <li key={d.id} className="list-disc"><b>{d.titel}</b> ({RUBRIEK_NAAM[d.rubriek]}): {d.toelichting} <i>Aanpak:</i> {d.acties}</li>
+              {STANDAARD_SJABLOON.doelen.map((d) => (
+                <li key={d.titel} className="list-disc"><b>{d.titel}</b> ({RUBRIEK_NAAM[d.rubriek]}): {d.toelichting} <i>Aanpak:</i> {d.acties}</li>
               ))}
             </ul>
-            <p className="mt-1"><i>Afspraken:</i> {VOORBEELD_AFSPRAKEN.replace(/^Voorbeeld: /, '')}</p>
+            <p className="mt-1"><i>Afspraken:</i> {STANDAARD_SJABLOON.afspraken}</p>
           </details>
         </Kaart>
       )}
@@ -208,6 +222,8 @@ export function IopDetail() {
   }, [s, id])
   const [concept, setConcept] = useState<Concept | null>(null)
   const [notitie, setNotitie] = useState({ tekst: '', doelId: '', datum: vandaag() })
+  const sjabloonRecht = useSjabloonRecht()
+  const [alsTemplate, setAlsTemplate] = useState<string | null>(null)
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
@@ -246,6 +262,18 @@ export function IopDetail() {
       return 'Opvolging toegevoegd.'
     })
   }
+  function bewaarAlsTemplate() {
+    void actie.voer(async () => {
+      const titel = (alsTemplate ?? '').trim()
+      if (!titel) throw new Error('Geef de template een naam.')
+      const doelen = sjabloonUitDoelen(huidig.doelen, vandaag())
+      if (!doelen.length) throw new Error('Deze fiche heeft nog geen doelen.')
+      // Enkel de doelen en de afspraken: geen speler, opvolging of status
+      await s.repo.maak('iopSjablonen', { Title: titel, Omschrijving: '', LeeftijdId: leeftijdId ?? '', Doelen: JSON.stringify(doelen), Afspraken: huidig.afspraken.trim(), Door: s.email })
+      setAlsTemplate(null)
+      return `Template "${titel}" bewaard. Kijk de tekst na: haal er namen en persoonlijke details uit.`
+    })
+  }
   function zetStatus(status: 'actief' | 'afgerond') {
     void actie.voer(async () => {
       await s.repo.wijzig('iops', iop!.id, { Status: status })
@@ -271,9 +299,25 @@ export function IopDetail() {
             <div className="text-[11px] font-semibold tracking-wider text-geel uppercase">Doelen bereikt</div>
             <div className="font-kop text-4xl leading-none font-extrabold">{st.bereikt}<span className="text-lg text-[#A9A9B2]">/{st.totaal}</span></div>
           </div>
+          {sjabloonRecht.maken && huidig.doelen.length > 0 && alsTemplate === null && (
+            <Knop variant="secundair" className="niet-afdrukken" onClick={() => setAlsTemplate(`Template ${code || team?.naam || ''}`.trim())}>Bewaren als template</Knop>
+          )}
           <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
         </div>
       </div>
+      {alsTemplate !== null && (
+        <Kaart className="niet-afdrukken mb-4" aria-label="Bewaren als template">
+          <p className="mb-2 text-sm">De doelen, de aanpak en de afspraken van deze fiche worden een template voor andere spelers. De naam van de speler, de opvolging en de status gaan niet mee. Deadlines worden een aantal weken.</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-60 flex-1">
+              <label className="label" htmlFor="i-template">Naam van de template</label>
+              <input id="i-template" className="veld" value={alsTemplate} onChange={(e) => setAlsTemplate(e.target.value)} />
+            </div>
+            <Knop disabled={actie.bezig} onClick={bewaarAlsTemplate}>Template bewaren</Knop>
+            <Knop variant="secundair" onClick={() => setAlsTemplate(null)}>Annuleren</Knop>
+          </div>
+        </Kaart>
+      )}
       <Melding ok={actie.ok} fout={actie.fout} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
