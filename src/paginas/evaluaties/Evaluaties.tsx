@@ -8,6 +8,9 @@ import {
   RUBRIEK_NAAM,
   STATUS_NAAM,
   formulierenVoor,
+  lopendeMomenten,
+  voortgang,
+  type Moment,
   gemiddelden,
   ingevuld,
   mag,
@@ -47,13 +50,22 @@ export function StatusBadge({ status }: { status: Status }) {
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 
 async function laadAlles(s: ReturnType<typeof useSessie>) {
-  const [formulieren, evaluaties, st, ps] = await Promise.all([
+  const [formulieren, evaluaties, st, ps, momenten] = await Promise.all([
     s.repo.lijst('evaluatieformulieren', map.evaluatieformulier),
     s.repo.lijst('evaluaties', map.evaluatie),
     s.repo.lijst('spelerTeams', map.spelerTeam),
     s.repo.lijst('personen', map.persoon),
+    s.repo.lijst('evaluatiemomenten', map.evaluatiemoment).catch(() => []),
   ])
-  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])) }
+  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])), momenten }
+}
+
+/** Huidige spelers van een team (niet gearchiveerd), op achternaam */
+function spelersVan(data: Pick<Awaited<ReturnType<typeof laadAlles>>, 'st' | 'personen'>, teamId: string, nu: string): Persoon[] {
+  return [...new Set(data.st.filter((x) => x.teamId === teamId && x.van <= nu && (!x.tot || x.tot >= nu)).map((x) => x.persoonId))]
+    .map((id) => data.personen.get(id))
+    .filter((p): p is Persoon => !!p && !p.gearchiveerd)
+    .sort((a, b) => a.achternaam.localeCompare(b.achternaam))
 }
 
 // ---------------------------------------------------------- overzicht
@@ -66,7 +78,7 @@ export function Evaluaties() {
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && (s.heeft('evaluaties', 'B', t.id) || s.heeft('evaluaties', 'A', t.id)))
   const magKeuren = s.heeftErgens('evaluaties', 'G')
   const magFormulieren = s.heeft('evaluaties', 'W') && magKeuren
-  const [tab, setTab] = useState<'spelers' | 'keuren' | 'formulieren'>('spelers')
+  const [tab, setTab] = useState<'spelers' | 'keuren' | 'momenten' | 'formulieren'>('spelers')
   const [team, setTeam] = useState('')
   const teamId = team || teams[0]?.id || ''
   const { data, fout, herlaad } = useLaden(() => laadAlles(s), [s])
@@ -85,6 +97,7 @@ export function Evaluaties() {
         <div className="flex overflow-hidden rounded-xl border border-rand text-sm">
           {knop('spelers', 'Spelers')}
           {magKeuren && knop('keuren', `Te keuren${teKeuren.length ? ` (${teKeuren.length})` : ''}`)}
+          {magFormulieren && knop('momenten', 'Momenten')}
           {magFormulieren && knop('formulieren', 'Formulieren')}
         </div>
         {tab === 'spelers' && (
@@ -102,6 +115,8 @@ export function Evaluaties() {
         <Laden />
       ) : tab === 'formulieren' ? (
         <FormulierLijst formulieren={data.formulieren} herlaad={herlaad} />
+      ) : tab === 'momenten' ? (
+        <MomentenBeheer data={data} herlaad={herlaad} />
       ) : tab === 'keuren' ? (
         <Kaart className="overflow-x-auto p-0">
           {teKeuren.length === 0 ? (
@@ -134,17 +149,30 @@ export function Evaluaties() {
 
 function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<ReturnType<typeof laadAlles>>; open: (pad: string) => void }) {
   const recht = useEvalRecht()(teamId)
+  const s = useSessie()
   const nu = vandaag()
-  const spelers = [...new Set(data.st.filter((x) => x.teamId === teamId && x.van <= nu && (!x.tot || x.tot >= nu)).map((x) => x.persoonId))]
-    .map((id) => data.personen.get(id))
-    .filter((p): p is Persoon => !!p && !p.gearchiveerd)
-    .sort((a, b) => a.achternaam.localeCompare(b.achternaam))
+  const spelers = spelersVan(data, teamId, nu)
   const magNieuw = recht.heeft('A') || recht.heeft('W')
   const formMap = new Map(data.formulieren.map((f) => [f.id, f]))
+  const team = s.teams.find((t) => t.id === teamId)
+  const code = s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? ''
+  const lopend = lopendeMomenten(data.momenten.filter((m) => m.seizoenId === team?.seizoenId), code, nu)
+  const moment = lopend[0]
+  const zichtbaar = data.evaluaties.filter((e) => magZien(e, recht))
+  const vg = moment ? voortgang(moment, spelers.map((p) => p.id), zichtbaar) : null
   return (
+    <>
+    {lopend.map((m) => {
+      const v = voortgang(m, spelers.map((p) => p.id), zichtbaar)
+      return (
+        <Kaart key={m.id} aria-label={`Evaluatiemoment ${m.naam}`} className={cn('mb-4 text-sm', m.tot < nu && v.ontbreekt.length > 0 && 'border-rood')}>
+          <b>Evaluatiemoment {m.naam}</b> · deadline {datumNl(m.tot)}{m.tot < nu ? ' (voorbij)' : ''} · <b>{v.gestart} van {v.totaal}</b> spelers geëvalueerd, {v.ingediend} ingediend
+        </Kaart>
+      )
+    })}
     <Kaart className="overflow-x-auto p-0">
       <table className="tabel" aria-label="Evaluaties per speler">
-        <thead><tr><th>Speler</th><th>Laatste evaluatie</th><th>Status</th><th>Gemiddelde</th><th /></tr></thead>
+        <thead><tr><th>Speler</th><th>Laatste evaluatie</th><th>Status</th><th>Gemiddelde</th>{moment && <th>{moment.naam}</th>}<th /></tr></thead>
         <tbody>
           {spelers.map((p) => {
             const lijst = data.evaluaties.filter((e) => e.persoonId === p.id && magZien(e, recht)).sort((a, b) => b.datum.localeCompare(a.datum))
@@ -164,6 +192,7 @@ function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<
                 </td>
                 <td>{laatste && <StatusBadge status={laatste.status} />}</td>
                 <td>{g !== null && f ? <span className="font-semibold">{g.toFixed(1)}<span className="text-xs font-normal text-gedempt"> / {f.schaal.max}</span></span> : ''}</td>
+                {moment && <td>{vg!.ontbreekt.includes(p.id) ? <Badge kleur="rood">nog te doen</Badge> : <Badge kleur="groen">gedaan</Badge>}</td>}
                 <td className="text-right">
                   {magNieuw && (
                     <Knop variant="secundair" onClick={() => open(`/evaluaties/nieuw/${teamId}/${p.id}`)} aria-label={`Evalueren: ${volledigeNaam(p)}`}>Evalueren</Knop>
@@ -175,12 +204,166 @@ function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<
         </tbody>
       </table>
     </Kaart>
+    </>
+  )
+}
+
+/** Evaluatierondes plannen (TVJO) en de voortgang per team volgen */
+function MomentenBeheer({ data, herlaad }: { data: Awaited<ReturnType<typeof laadAlles>>; herlaad: () => void }) {
+  const s = useSessie()
+  const actie = useActie()
+  const leeg = { id: '', naam: '', seizoenId: s.actiefSeizoen?.id ?? '', van: vandaag(), tot: '', leeftijden: [] as string[], door: s.email }
+  const [bewerk, setBewerk] = useState<Moment | null>(null)
+  const nu = vandaag()
+  const momenten = data.momenten.filter((m) => m.seizoenId === s.actiefSeizoen?.id).sort((a, b) => a.van.localeCompare(b.van))
+  const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
+  const codeVan = (t: { leeftijdId: string | null }) => s.leeftijden.find((l) => l.id === t.leeftijdId)?.code ?? ''
+
+  function opslaan(m: Moment) {
+    void actie.voer(async () => {
+      if (!m.naam.trim()) throw new Error('Geef het evaluatiemoment een naam.')
+      if (!m.van || !m.tot || m.tot < m.van) throw new Error('Kies een start en een deadline (de deadline na de start).')
+      const velden = { Title: m.naam.trim(), SeizoenId: m.seizoenId, Van: m.van, Tot: m.tot, Leeftijden: m.leeftijden.join(',') }
+      if (m.id) await s.repo.wijzig('evaluatiemomenten', m.id, velden)
+      else await s.repo.maak('evaluatiemomenten', { ...velden, Door: s.email })
+      setBewerk(null)
+      herlaad()
+      return `Evaluatiemoment "${m.naam.trim()}" opgeslagen.`
+    })
+  }
+  function verwijderen(m: Moment) {
+    if (!window.confirm(`Evaluatiemoment "${m.naam}" verwijderen? De evaluaties zelf blijven bestaan.`)) return
+    void actie.voer(async () => {
+      await s.repo.verwijder('evaluatiemomenten', m.id)
+      herlaad()
+      return `Evaluatiemoment "${m.naam}" verwijderd.`
+    })
+  }
+
+  return (
+    <>
+      <Melding ok={actie.ok} fout={actie.fout} />
+      {bewerk ? (
+        <Kaart className="mb-4" aria-label="Evaluatiemoment bewerken">
+          <h2 className="mb-3 text-lg font-bold">{bewerk.id ? 'Evaluatiemoment wijzigen' : 'Nieuw evaluatiemoment'}</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="label" htmlFor="m-naam">Naam</label>
+              <input id="m-naam" className="veld" placeholder="bv. Winterevaluatie" value={bewerk.naam} onChange={(e) => setBewerk({ ...bewerk, naam: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="m-van">Start</label>
+              <input id="m-van" type="date" className="veld" value={bewerk.van} onChange={(e) => setBewerk({ ...bewerk, van: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="m-tot">Deadline</label>
+              <input id="m-tot" type="date" className="veld" value={bewerk.tot} onChange={(e) => setBewerk({ ...bewerk, tot: e.target.value })} />
+            </div>
+          </div>
+          <fieldset className="mt-3">
+            <legend className="label">Leeftijden (geen = alle)</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {s.leeftijden.map((l) => {
+                const aan = bewerk.leeftijden.includes(l.code)
+                return (
+                  <button key={l.id} type="button" aria-pressed={aan} onClick={() => setBewerk({ ...bewerk, leeftijden: aan ? bewerk.leeftijden.filter((x) => x !== l.code) : [...bewerk.leeftijden, l.code] })}
+                    className={cn('rounded-full border px-2.5 py-1 text-xs', aan ? 'border-inkt bg-inkt text-white' : 'border-rand')}>
+                    {l.code}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+          <div className="mt-4 flex gap-2">
+            <Knop disabled={actie.bezig} onClick={() => opslaan(bewerk)}>Evaluatiemoment opslaan</Knop>
+            <Knop variant="secundair" onClick={() => setBewerk(null)}>Annuleren</Knop>
+          </div>
+        </Kaart>
+      ) : (
+        <div className="mb-4"><Knop onClick={() => setBewerk(leeg)}>Nieuw evaluatiemoment</Knop></div>
+      )}
+      {momenten.length === 0 ? (
+        <Kaart className="text-sm text-gedempt">Nog geen evaluatiemomenten dit seizoen. Plan er bv. één in het najaar en één in de lente: de trainers zien dan op hun startpagina hoeveel spelers ze nog moeten evalueren.</Kaart>
+      ) : (
+        <div className="space-y-4">
+          {momenten.map((m) => (
+            <Kaart key={m.id} aria-label={`Moment ${m.naam}`} className="overflow-x-auto">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold">{m.naam}</h2>
+                <span className="text-sm text-gedempt">{datumNl(m.van)} – {datumNl(m.tot)} · {m.leeftijden.length ? m.leeftijden.join(', ') : 'alle leeftijden'}</span>
+                {m.tot < nu ? <Badge>afgelopen</Badge> : m.van <= nu ? <Badge kleur="groen">loopt</Badge> : <Badge>gepland</Badge>}
+                <span className="ml-auto flex gap-2">
+                  <Knop variant="secundair" aria-label={`${m.naam} wijzigen`} onClick={() => setBewerk(m)}>Wijzigen</Knop>
+                  <Knop variant="stil" aria-label={`${m.naam} verwijderen`} onClick={() => verwijderen(m)}>Verwijderen</Knop>
+                </span>
+              </div>
+              <table className="tabel" aria-label={`Voortgang ${m.naam}`}>
+                <thead><tr><th>Team</th><th>Geëvalueerd</th><th>Ingediend</th><th>Nog te doen</th></tr></thead>
+                <tbody>
+                  {teams.filter((t) => !m.leeftijden.length || m.leeftijden.includes(codeVan(t))).map((t) => {
+                    const sp = spelersVan(data, t.id, nu)
+                    const v = voortgang(m, sp.map((p) => p.id), data.evaluaties)
+                    return (
+                      <tr key={t.id}>
+                        <td className="font-semibold">{t.naam}</td>
+                        <td>{v.gestart}/{v.totaal}</td>
+                        <td>{v.ingediend}/{v.totaal}</td>
+                        <td className="text-xs text-gedempt">{v.ontbreekt.length ? v.ontbreekt.map((id) => zonderFictief(volledigeNaam(data.personen.get(id)!))).join(', ') : <Badge kleur="groen">volledig</Badge>}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </Kaart>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Startpagina: hoeveel spelers de trainer nog moet evalueren in een lopend evaluatiemoment */
+export function EvaluatieHerinnering() {
+  const s = useSessie()
+  const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief && !s.heeft('evaluaties', 'W') && (s.heeft('evaluaties', 'A', t.id) || s.heeft('evaluaties', 'W', t.id)))
+  const { data } = useLaden(async () => (teams.length ? laadAlles(s).catch(() => null) : null), [s, teams.length])
+  if (!data) return null
+  const nu = vandaag()
+  const regels = teams.flatMap((t) => {
+    const code = s.leeftijden.find((l) => l.id === t.leeftijdId)?.code ?? ''
+    const sp = spelersVan(data, t.id, nu).map((p) => p.id)
+    const zichtbaar = data.evaluaties.filter((e) => magZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
+    return lopendeMomenten(data.momenten.filter((m) => m.seizoenId === t.seizoenId), code, nu)
+      .map((m) => ({ t, m, v: voortgang(m, sp, zichtbaar) }))
+      .filter((x) => x.v.ontbreekt.length > 0)
+  })
+  if (!regels.length) return null
+  return (
+    <section aria-label="Te evalueren">
+      <div className="mb-2 flex items-baseline justify-between px-1">
+        <h2 className="font-kop text-2xl font-bold">Te evalueren</h2>
+        <Link to="/evaluaties" className="text-sm text-gedempt hover:text-rood">evaluaties</Link>
+      </div>
+      <ul className="space-y-2">
+        {regels.map(({ t, m, v }) => (
+          <li key={t.id + m.id}>
+            <Link to="/evaluaties" className="flex items-center gap-3 rounded-2xl border border-rand bg-kaart px-3 py-2.5 hover:border-inkt">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{m.naam} · {t.naam}</span>
+                <span className="block truncate text-xs text-gedempt">nog {v.ontbreekt.length} van {v.totaal} spelers · deadline {datumNl(m.tot)}</span>
+              </span>
+              <Badge kleur={m.tot < nu ? 'rood' : 'geel'}>{m.tot < nu ? 'deadline voorbij' : 'loopt'}</Badge>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
 // ------------------------------------------------------------ detail
 
-type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'zelfscores' | 'opmerkingen' | 'sterktes' | 'werkpunten'>
+type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'zelfscores' | 'opmerkingen' | 'sterktes' | 'werkpunten' | 'momentId'>
 
 export function EvaluatieDetail() {
   const { id = '', teamId: nieuwTeam = '', persoonId: nieuwSpeler = '' } = useParams()
@@ -202,8 +385,11 @@ export function EvaluatieDetail() {
   const speler = data.personen.get(persoonId)
   const team = s.teams.find((t) => t.id === teamId)
   const leeftijd = s.leeftijden.find((l) => l.id === team?.leeftijdId)?.code ?? ''
+  const momenten = data.momenten.filter((m) => m.seizoenId === team?.seizoenId && (!m.leeftijden.length || m.leeftijden.includes(leeftijd)))
+  const lopend = lopendeMomenten(momenten, leeftijd, vandaag())[0]
   const e: Evaluatie = bestaand ?? {
-    id: '', persoonId, teamId, formulierId: formulierenVoor(data.formulieren, leeftijd)[0]?.id ?? '', periode: '', datum: vandaag(),
+    momentId: lopend?.id ?? '',
+    id: '', persoonId, teamId, formulierId: formulierenVoor(data.formulieren, leeftijd)[0]?.id ?? '', periode: lopend?.naam ?? '', datum: vandaag(),
     scores: {}, opmerkingen: {}, sterktes: '', werkpunten: '', status: 'concept', door: s.email, goedgekeurdDoor: '', feedback: '',
   }
   if (!speler || !team || !magZien(e, recht) || (!bestaand && !(recht.heeft('A') || recht.heeft('W'))))
@@ -223,6 +409,7 @@ export function EvaluatieDetail() {
   async function bewaar(status?: Status, extra: Record<string, unknown> = {}) {
     const velden: Record<string, unknown> = {
       Title: huidig.periode.trim() || 'Evaluatie',
+      MomentId: huidig.momentId ?? '',
       FormulierId: huidig.formulierId,
       Datum: huidig.datum,
       Scores: JSON.stringify(huidig.scores),
@@ -281,7 +468,19 @@ export function EvaluatieDetail() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
-          <Kaart className="grid gap-3 sm:grid-cols-3">
+          <Kaart className={cn('grid gap-3', momenten.length ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
+            {momenten.length > 0 && (
+              <div>
+                <label className="label" htmlFor="ev-moment">Evaluatiemoment</label>
+                <select id="ev-moment" className="veld" disabled={!bewerkbaar} value={huidig.momentId ?? ''} onChange={(x) => {
+                  const m = momenten.find((y) => y.id === x.target.value)
+                  zet({ momentId: x.target.value, ...(m && !huidig.periode.trim() ? { periode: m.naam } : {}) })
+                }}>
+                  <option value="">Geen</option>
+                  {momenten.map((m) => <option key={m.id} value={m.id}>{m.naam}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label className="label" htmlFor="ev-periode">Periode</label>
               <input id="ev-periode" className="veld" disabled={!bewerkbaar} placeholder="bv. Winterevaluatie" value={huidig.periode} onChange={(x) => zet({ periode: x.target.value })} />

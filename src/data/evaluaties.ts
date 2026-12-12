@@ -49,6 +49,8 @@ export type Evaluatie = {
   scores: Record<string, number> // criteriumId -> score
   /** Score die de speler zichzelf gaf (enkel bij formulieren met zelfscore) */
   zelfscores?: Record<string, number>
+  /** Evaluatiemoment (ronde) waarvoor deze evaluatie is, of leeg */
+  momentId?: string
   opmerkingen: Record<string, string>
   sterktes: string
   werkpunten: string
@@ -164,6 +166,75 @@ export function verschilSpelerCoach(scores: Record<string, number>, zelf: Record
   const uit: Record<string, number> = {}
   for (const [k, v] of Object.entries(zelf ?? {})) if (scores[k] && Math.abs(v - scores[k]) >= drempel) uit[k] = v - scores[k]
   return uit
+}
+
+// ------------------------------------------------------------- verloop
+
+export type VerloopPunt = {
+  id: string
+  datum: string
+  periode: string
+  formulier: string
+  max: number
+  /** Gemiddelde per rubriek van de coach en van de speler zelf */
+  per: Partial<Record<Rubriek, { coach: number | null; zelf: number | null }>>
+}
+
+/** Verloop over de goedgekeurde en gepubliceerde evaluaties, oudste eerst */
+export function verloop(evaluaties: Evaluatie[], formulieren: Formulier[]): VerloopPunt[] {
+  const fm = new Map(formulieren.map((f) => [f.id, f]))
+  return evaluaties
+    .filter((e) => (e.status === 'goedgekeurd' || e.status === 'gepubliceerd') && fm.has(e.formulierId) && Object.keys(e.scores).length)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.id.localeCompare(b.id))
+    .map((e) => {
+      const f = fm.get(e.formulierId)!
+      const coach = gemiddelden(f, e.scores).per
+      const zelf = gemiddelden(f, e.zelfscores ?? {}).per
+      const per: VerloopPunt['per'] = {}
+      for (const r of RUBRIEKEN) if (coach[r] != null || zelf[r] != null) per[r] = { coach: coach[r] ?? null, zelf: zelf[r] ?? null }
+      return { id: e.id, datum: e.datum, periode: e.periode, formulier: f.naam, max: f.schaal.max, per }
+    })
+}
+
+/** Score als percentage van de schaal (1 = 0 %, max = 100 %), zodat formulieren met een andere schaal vergelijkbaar zijn */
+export const procentVanSchaal = (score: number, max: number) => Math.round(((score - 1) / Math.max(1, max - 1)) * 100)
+
+// ------------------------------------------------------ evaluatiemomenten
+
+/** Evaluatieronde van de club, bv. "Winterevaluatie", met een deadline (tot) */
+export type Moment = { id: string; naam: string; seizoenId: string; van: string; tot: string; leeftijden: string[]; door: string }
+
+/** Hoe lang na de deadline een moment nog als herinnering getoond wordt */
+export const NA_DEADLINE_DAGEN = 14
+
+const plusDagen = (dag: string, n: number) => {
+  const d = new Date(`${dag}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Momenten die nu lopen voor een leeftijd: vanaf de startdatum tot kort na de deadline */
+export function lopendeMomenten(momenten: Moment[], leeftijdCode: string, vandaag: string): Moment[] {
+  return momenten
+    .filter((m) => m.van && m.tot && m.van <= vandaag && vandaag <= plusDagen(m.tot, NA_DEADLINE_DAGEN) && (!m.leeftijden.length || m.leeftijden.includes(leeftijdCode)))
+    .sort((a, b) => a.tot.localeCompare(b.tot))
+}
+
+/** Hoort een evaluatie bij een moment: gekoppeld, of zonder koppeling en gedateerd binnen het moment */
+export const hoortBij = (e: Pick<Evaluatie, 'momentId' | 'datum'>, m: Pick<Moment, 'id' | 'van' | 'tot'>) =>
+  e.momentId ? e.momentId === m.id : !!e.datum && e.datum >= m.van && e.datum <= m.tot
+
+/** Voortgang van een moment voor een groep spelers */
+export function voortgang(m: Moment, spelerIds: string[], evaluaties: Pick<Evaluatie, 'persoonId' | 'momentId' | 'datum' | 'status'>[]) {
+  const per = new Map<string, Pick<Evaluatie, 'status'>[]>()
+  for (const e of evaluaties) if (spelerIds.includes(e.persoonId) && hoortBij(e, m)) per.set(e.persoonId, [...(per.get(e.persoonId) ?? []), e])
+  const ingediend = spelerIds.filter((id) => (per.get(id) ?? []).some((e) => e.status !== 'concept'))
+  return {
+    totaal: spelerIds.length,
+    gestart: spelerIds.filter((id) => per.has(id)).length,
+    ingediend: ingediend.length,
+    ontbreekt: spelerIds.filter((id) => !per.has(id)),
+  }
 }
 
 /** Vorige evaluatie van dezelfde speler (goedgekeurd of gepubliceerd, eerder dan deze) */

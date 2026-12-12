@@ -1,7 +1,7 @@
 // POP/PAP, persoonlijk ontwikkelingsplan / persoonlijk actieplan (module 09, vroeger IOP): zuivere functies, getest in iop.test.ts.
 // Eén POP/PAP per speler per seizoen, met doelen, acties en opvolging.
 
-import { isRubriek, type Evaluatie, type Formulier, type Rubriek } from './evaluaties'
+import { RUBRIEKEN, RUBRIEK_NAAM, isRubriek, type Evaluatie, type Formulier, type Rubriek } from './evaluaties'
 import { DOELVAKKEN, DOELVAK_CODES, type Doelvak, type PlanDoelen } from './jaarplanWeken'
 
 export const DOEL_STATUSSEN = ['open', 'loopt', 'bereikt', 'niet bereikt'] as const
@@ -102,6 +102,39 @@ export function voorstellenUitEvaluatie(e: Pick<Evaluatie, 'scores' | 'periode' 
     .sort((a, b) => e.scores[a.id] - e.scores[b.id] || f.criteria.indexOf(a) - f.criteria.indexOf(b))
     .slice(0, max)
     .map((c) => ({ titel: c.titel, rubriek: c.rubriek, toelichting: c.uitleg, bron: `${e.periode || 'Evaluatie'}: ${c.titel} (${e.scores[c.id]}/${f.schaal.max}${e.zelfscores?.[c.id] ? `, speler zelf ${e.zelfscores[c.id]}/${f.schaal.max}` : ''})` }))
+}
+
+/**
+ * Alle criteria van een formulier (bv. een spelersprofiel) om zelf een doel uit te kiezen, per rubriek,
+ * met de scores van de evaluatie erbij (als die er is). Criteria die al een doel zijn, vallen weg.
+ */
+export function keuzesUitFormulier(
+  f: Pick<Formulier, 'naam' | 'criteria' | 'schaal'>,
+  e: Pick<Evaluatie, 'scores' | 'zelfscores' | 'periode'> | undefined,
+  bestaand: { titel: string }[],
+) {
+  const score = (id: string) => {
+    const c = e?.scores[id]
+    const z = e?.zelfscores?.[id]
+    return [c ? `coach ${c}/${f.schaal.max}` : '', z ? `speler zelf ${z}/${f.schaal.max}` : ''].filter(Boolean).join(', ')
+  }
+  return RUBRIEKEN.map((rubriek) => ({
+    rubriek,
+    naam: RUBRIEK_NAAM[rubriek],
+    items: f.criteria
+      .filter((c) => c.rubriek === rubriek && !bestaand.some((d) => zelfdeTitel(d.titel, c.titel)))
+      .map((c) => {
+        const sc = score(c.id)
+        return {
+          id: c.id,
+          titel: c.titel,
+          rubriek: c.rubriek,
+          toelichting: c.uitleg,
+          label: sc ? `${c.titel} (${sc})` : c.titel,
+          bron: sc ? `${e?.periode || 'Evaluatie'}: ${c.titel} (${sc})` : f.naam,
+        }
+      }),
+  })).filter((g) => g.items.length)
 }
 
 const KLEINE_WOORDEN = new Set(['de', 'het', 'een', 'en', 'bij', 'van', 'met', 'in', 'op', 'aan', 'voor', 'naar', 'tot', 'om', 'te', 'of', 'onder', 'over'])

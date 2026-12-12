@@ -72,3 +72,41 @@ describe('verloop en rechten', () => {
     for (const a of ['bewerken', 'indienen', 'goedkeuren', 'publiceren', 'verwijderen'] as const) expect(mag(ev({}), a, lezer)).toBe(false)
   })
 })
+
+describe('evaluatiemomenten', () => {
+  it('lopende momenten per leeftijd, tot 14 dagen na de deadline', async () => {
+    const { lopendeMomenten } = await import('./evaluaties')
+    const m = (id: string, van: string, tot: string, leeftijden: string[] = []) => ({ id, naam: id, seizoenId: 's', van, tot, leeftijden, door: '' })
+    const alle = [m('winter', '2026-11-15', '2026-12-20'), m('u17', '2026-12-01', '2026-12-31', ['U17']), m('lente', '2027-03-01', '2027-04-15'), m('oud', '2026-09-01', '2026-11-20')]
+    expect(lopendeMomenten(alle, 'U12', '2026-12-12').map((x) => x.id)).toEqual(['winter'])
+    expect(lopendeMomenten(alle, 'U17', '2026-12-12').map((x) => x.id)).toEqual(['winter', 'u17'])
+    expect(lopendeMomenten(alle, 'U12', '2027-01-03').map((x) => x.id)).toEqual(['winter'])
+    expect(lopendeMomenten(alle, 'U12', '2027-01-04').map((x) => x.id)).toEqual([])
+  })
+  it('voortgang: gekoppeld of gedateerd binnen het moment', async () => {
+    const { voortgang } = await import('./evaluaties')
+    const m = { id: 'w', naam: 'Winter', seizoenId: 's', van: '2026-11-15', tot: '2026-12-20', leeftijden: [], door: '' }
+    const ev = [
+      { persoonId: 'a', momentId: 'w', datum: '2027-01-02', status: 'ingediend' as const },
+      { persoonId: 'b', momentId: '', datum: '2026-12-01', status: 'concept' as const },
+      { persoonId: 'c', momentId: 'ander', datum: '2026-12-01', status: 'gepubliceerd' as const },
+      { persoonId: 'd', momentId: '', datum: '2026-10-01', status: 'gepubliceerd' as const },
+      { persoonId: 'x', momentId: 'w', datum: '2026-12-01', status: 'gepubliceerd' as const },
+    ]
+    expect(voortgang(m, ['a', 'b', 'c', 'd'], ev)).toEqual({ totaal: 4, gestart: 2, ingediend: 1, ontbreekt: ['c', 'd'] })
+  })
+})
+
+describe('verloop', () => {
+  it('enkel goedgekeurde en gepubliceerde evaluaties, gemiddelde per rubriek van coach en speler', async () => {
+    const { verloop, procentVanSchaal } = await import('./evaluaties')
+    const f = form({ id: 'f', naam: 'Profiel', schaal: leesSchaal(JSON.stringify({ max: 5 })), criteria: leesCriteria(JSON.stringify([{ id: 'a', rubriek: 'inzicht', titel: 'A' }, { id: 'b', rubriek: 'inzicht', titel: 'B' }, { id: 'c', rubriek: 'mentaal', titel: 'C' }])) })
+    const ev = (id: string, datum: string, status: string, scores: Record<string, number>, zelfscores?: Record<string, number>) =>
+      ({ id, persoonId: 'p', teamId: 't', formulierId: 'f', periode: id, datum, scores, zelfscores, opmerkingen: {}, sterktes: '', werkpunten: '', status, door: '', goedgekeurdDoor: '', feedback: '' }) as Evaluatie
+    const v = verloop([ev('lente', '2027-04-01', 'gepubliceerd', { a: 4, b: 5 }), ev('winter', '2026-12-01', 'goedgekeurd', { a: 2, c: 3 }, { a: 4 }), ev('concept', '2026-12-05', 'concept', { a: 1 })], [f])
+    expect(v.map((x) => x.periode)).toEqual(['winter', 'lente'])
+    expect(v[0].per).toEqual({ inzicht: { coach: 2, zelf: 4 }, mentaal: { coach: 3, zelf: null } })
+    expect(v[1].per).toEqual({ inzicht: { coach: 4.5, zelf: null } })
+    expect([procentVanSchaal(1, 5), procentVanSchaal(3, 5), procentVanSchaal(5, 5), procentVanSchaal(2.5, 4)]).toEqual([0, 50, 100, 50])
+  })
+})

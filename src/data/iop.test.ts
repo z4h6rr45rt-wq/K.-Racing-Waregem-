@@ -92,3 +92,26 @@ describe('POP/PAP-voorstel met zelfscore', () => {
     expect(voorstellenUitEvaluatie({ periode: 'Profiel', scores: { p1: 1 }, zelfscores: { p1: 4 } }, f, [{ titel: 'x', bron: v[0].bron }])).toEqual([])
   })
 })
+
+describe('POP/PAP: doel kiezen uit een formulier', () => {
+  it('groepeert per rubriek, toont scores en laat bestaande doelen weg', async () => {
+    const { keuzesUitFormulier } = await import('./iop')
+    const f = {
+      naam: 'Spelersprofiel test',
+      schaal: leesSchaal(JSON.stringify({ max: 4 })),
+      criteria: leesCriteria(JSON.stringify([
+        { id: 'p1', rubriek: 'mentaal', titel: 'Testding A', uitleg: 'Blok · fase' },
+        { id: 'p2', rubriek: 'inzicht', titel: 'Testding B', uitleg: '' },
+        { id: 'p3', rubriek: 'inzicht', titel: 'Testding C', uitleg: '' },
+      ])),
+    }
+    const g = keuzesUitFormulier(f, { periode: 'Najaar', scores: { p2: 2 }, zelfscores: { p2: 3 } }, [{ titel: 'testding c' }])
+    expect(g.map((x) => [x.rubriek, x.items.map((i) => i.label)])).toEqual([
+      ['inzicht', ['Testding B (coach 2/4, speler zelf 3/4)']],
+      ['mentaal', ['Testding A']],
+    ])
+    expect(g[0].items[0].bron).toBe('Najaar: Testding B (coach 2/4, speler zelf 3/4)')
+    expect(g[1].items[0]).toMatchObject({ bron: 'Spelersprofiel test', toelichting: 'Blok · fase' })
+    expect(keuzesUitFormulier(f, undefined, [])[0].items[0].label).toBe('Testding B')
+  })
+})

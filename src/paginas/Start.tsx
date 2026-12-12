@@ -1,3 +1,4 @@
+import { EvaluatieHerinnering } from './evaluaties/Evaluaties'
 import { hoofdletter } from '../data/tekst'
 import { Link } from 'react-router-dom'
 import { useSessie } from '../sessie'
@@ -76,6 +77,7 @@ export function Start() {
           <ScoutingOpvolging />
           <OngelezenMededelingen />
           <TeBeantwoorden />
+          <EvaluatieHerinnering />
           <MijnEvenementTaken />
           <MijnTrainersontwikkeling />
           <InfrastructuurTeDoen />

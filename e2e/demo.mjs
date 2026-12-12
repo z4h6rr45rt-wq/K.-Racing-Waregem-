@@ -922,10 +922,23 @@ try {
   await page.getByRole('button', { name: 'Importeren' }).click()
   await page.getByText('1 spelersprofiel(en) geïmporteerd als evaluatieformulier.').waitFor()
   check((await page.getByRole('link', { name: 'Spelersprofiel testpositie' }).count()) === 1, 'spelersprofiel geïmporteerd als evaluatieformulier')
+  // Evaluatiemoment plannen
+  await page.getByRole('button', { name: 'Momenten' }).click()
+  await page.getByRole('button', { name: 'Nieuw evaluatiemoment' }).click()
+  await page.getByLabel('Naam', { exact: true }).fill('Wintertest')
+  await page.getByLabel('Deadline').fill(new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10))
+  await page.getByRole('button', { name: 'Evaluatiemoment opslaan' }).click()
+  await page.getByText('Evaluatiemoment "Wintertest" opgeslagen.').waitFor()
+  check((await page.getByRole('table', { name: 'Voortgang Wintertest' }).getByRole('row', { name: /U12 A/ }).count()) === 1, 'evaluatiemoment met voortgang per team')
 
   await alsDemo('Kris Trainer')
+  await page.getByRole('region', { name: 'Te evalueren' }).getByText('Wintertest · U12 A').waitFor()
+  ok('trainer ziet het evaluatiemoment op de startpagina')
   await nav('Evaluaties').click()
+  await page.getByRole('region', { name: 'Evaluatiemoment Wintertest' }).waitFor()
+  const momentVoor = Number((await page.getByRole('region', { name: 'Evaluatiemoment Wintertest' }).textContent()).match(/(\d+) van \d+ spelers/)[1])
   await page.getByRole('button', { name: /Evalueren: Kobe/ }).click()
+  check((await page.getByLabel('Evaluatiemoment').locator('option:checked').textContent()) === 'Wintertest' && (await page.getByLabel('Periode').inputValue()) === 'Wintertest', 'nieuwe evaluatie hoort bij het lopende evaluatiemoment')
   await page.getByLabel('Formulier').selectOption({ label: 'Spelersprofiel testpositie' })
   await page.getByLabel('Periode').fill('Profiel (test)')
   await page.getByRole('radiogroup', { name: 'Ik doe testding 1', exact: true }).getByRole('radio', { name: /^1:/ }).click()
@@ -939,6 +952,19 @@ try {
     (await page.getByRole('radiogroup', { name: 'Speler zelf: Ik doe testding 1' }).getByRole('radio', { name: /^speler 4:/ }).getAttribute('aria-checked')) === 'true' &&
       (await page.getByRole('region', { name: 'Spelinzicht' }).count()) === 1,
     'score van de speler zelf bewaard naast die van de coach',
+  )
+  await nav('Evaluaties').click()
+  await page.getByRole('region', { name: 'Evaluatiemoment Wintertest' }).waitFor()
+  const momentNa = Number((await page.getByRole('region', { name: 'Evaluatiemoment Wintertest' }).textContent()).match(/(\d+) van \d+ spelers/)[1])
+  check(momentNa === momentVoor + 1, 'voortgang van het evaluatiemoment telt de nieuwe evaluatie')
+  // Verloop in het spelersdossier (goedgekeurde evaluatie van Thibo)
+  await nav('Spelers').click()
+  await page.getByRole('link', { name: /Thibo/ }).first().click()
+  await page.getByRole('region', { name: 'Verloop van de evaluaties' }).waitFor()
+  await page.getByText('Als tabel').click()
+  check(
+    (await page.getByRole('figure', { name: 'Verloop Techniek' }).count()) === 1 && (await page.getByRole('table', { name: 'Verloop als tabel' }).getByRole('link', { name: 'Winterevaluatie (test)' }).count()) === 1,
+    'spelersdossier toont het verloop van de evaluaties per rubriek',
   )
 
   await alsDemo('Lien Secretaris')
@@ -1028,6 +1054,14 @@ try {
       (await page.getByRole('list', { name: 'Opvolging' }).getByText('Schiet al meer op doel (test)').count()) === 1,
     'POP/PAP met doelen en opvolging bewaard',
   )
+  await page.getByLabel('Doel uit het formulier').selectOption({ label: 'Ik doe testding 1 (coach 1/4, speler zelf 4/4)' })
+  check(
+    (await page.getByLabel('Doel 3 titel').inputValue()) === 'Ik doe testding 1' && (await page.getByLabel('Doel 3 rubriek').inputValue()) === 'inzicht' &&
+      (await page.getByText('uit Profiel (test): Ik doe testding 1 (coach 1/4, speler zelf 4/4)').count()) === 1,
+    'doel zelf gekozen uit het spelersprofiel, met de scores van coach en speler',
+  )
+  await page.getByRole('button', { name: 'POP/PAP opslaan' }).click()
+  await page.getByText('POP/PAP opgeslagen.').waitFor()
   await alsDemo('Joke Assistent')
   await nav('POP/PAP').click()
   await page.getByRole('link', { name: /POP\/PAP van .* openen/ }).first().click()

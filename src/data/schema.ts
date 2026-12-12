@@ -307,6 +307,7 @@ export const LIJSTEN = {
       GoedgekeurdDoor: 'tekst',
       Feedback: 'lang',
       Zelfscores: 'lang', // JSON criteriumId -> score van de speler zelf (ontbreekt = geen)
+      MomentId: 'tekst', // evaluatiemoment (ontbreekt = geen)
     },
     later: true,
   },
@@ -564,6 +565,13 @@ export const LIJSTEN = {
     site: 'sportief',
     omschrijving: 'Scoutingverslagen per externe speler (Scores = JSON rubriek -> 1-4)',
     kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  evaluatiemomenten: {
+    naam: 'RO_Evaluatiemomenten',
+    site: 'hoofd',
+    omschrijving: 'Evaluatierondes van de club (Title = naam; Van = start; Tot = deadline; Leeftijden = komma-gescheiden codes, leeg = alle)',
+    kolommen: { SeizoenId: 'tekst', Van: 'tekst', Tot: 'tekst', Leeftijden: 'tekst', Door: 'tekst' },
     later: true,
   },
   iopSjablonen: {

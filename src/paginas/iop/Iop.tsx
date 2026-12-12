@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
-import { RUBRIEKEN, RUBRIEK_NAAM, magZien as magEvalZien, vorigeEvaluatie } from '../../data/evaluaties'
-import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
+import { RUBRIEKEN, RUBRIEK_NAAM, formulierenVoor, magZien as magEvalZien, vorigeEvaluatie, type Formulier } from '../../data/evaluaties'
+import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, keuzesUitFormulier, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
 import { useSjabloonRecht } from './sjabloonRecht'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
@@ -224,6 +224,7 @@ export function IopDetail() {
   const [notitie, setNotitie] = useState({ tekst: '', doelId: '', datum: vandaag() })
   const sjabloonRecht = useSjabloonRecht()
   const [alsTemplate, setAlsTemplate] = useState<string | null>(null)
+  const [profielId, setProfielId] = useState('')
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
@@ -242,6 +243,18 @@ export function IopDetail() {
   const voorstellen = laatsteEval && laatsteForm ? voorstellenUitEvaluatie(laatsteEval, laatsteForm, huidig.doelen) : []
   const code = s.leeftijden.find((l) => l.id === leeftijdId)?.code ?? ''
   const uitJaarplan = voorstellenUitJaarplan(jaarplan?.doelen, code, huidig.doelen)
+  // Zelf een doel kiezen uit een formulier (bv. spelersprofiel): eerst de formulieren van de eigen evaluaties, dan die van de leeftijd
+  const eigenEvals = [...evaluaties].sort((a, b) => b.datum.localeCompare(a.datum))
+  const profielen = [
+    ...new Map(
+      [...eigenEvals.map((x) => formulieren.find((f) => f.id === x.formulierId)), ...formulierenVoor(formulieren, code)]
+        .filter((f): f is Formulier => !!f)
+        .map((f) => [f.id, f]),
+    ).values(),
+  ]
+  const profiel = profielen.find((f) => f.id === profielId) ?? profielen[0]
+  const profielEval = profiel && eigenEvals.find((x) => x.formulierId === profiel.id)
+  const uitProfiel = profiel ? keuzesUitFormulier(profiel, profielEval, huidig.doelen) : []
   const nieuwDoel = (v: Partial<Doel> = {}): Doel => ({ id: nieuwId('d', huidig.doelen), titel: '', rubriek: 'techniek', toelichting: '', acties: '', deadline: '', status: 'open', bron: '', ...v })
 
   function opslaan() {
@@ -408,6 +421,33 @@ export function IopDetail() {
                     </optgroup>
                   ))}
                 </select>
+              )}
+              {profielen.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Doel uit een evaluatieformulier">
+                  {profielen.length > 1 && (
+                    <select aria-label="Formulier om een doel uit te kiezen" className="veld w-auto max-w-full text-sm" value={profiel?.id ?? ''} onChange={(x) => setProfielId(x.target.value)}>
+                      {profielen.map((f) => <option key={f.id} value={f.id}>{hoofdletter(String(f.naam))}</option>)}
+                    </select>
+                  )}
+                  {uitProfiel.length > 0 && (
+                    <select
+                      aria-label="Doel uit het formulier"
+                      className="veld w-auto max-w-full text-sm"
+                      value=""
+                      onChange={(x) => {
+                        const v = uitProfiel.flatMap((g) => g.items).find((d) => d.id === x.target.value)
+                        if (v) zet({ doelen: [...huidig.doelen, nieuwDoel({ titel: v.titel, rubriek: v.rubriek, toelichting: v.toelichting, bron: v.bron })] })
+                      }}
+                    >
+                      <option value="">+ Doel uit {profiel?.naam}{profielEval ? ` (scores van ${profielEval.periode || 'de evaluatie'})` : ''}...</option>
+                      {uitProfiel.map((g) => (
+                        <optgroup key={g.rubriek} label={g.naam}>
+                          {g.items.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+                        </optgroup>
+                      ))}
+                    </select>
+                  )}
+                </div>
               )}
             </div>
           )}

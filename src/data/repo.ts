@@ -35,7 +35,7 @@ import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap
 import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesDoelen, leesOpvolging, leesSjabloonDoelen, type Iop, type IopSjabloon } from './iop'
-import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier } from './evaluaties'
+import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier, type Moment } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesDelen, leesOpbouw, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
@@ -417,6 +417,15 @@ export const map = {
     door: s(i.Door),
     zelfscore: b(i.Zelfscore),
   }),
+  evaluatiemoment: (i: Item): Moment => ({
+    id: i.id,
+    naam: s(i.Title),
+    seizoenId: s(i.SeizoenId),
+    van: s(i.Van),
+    tot: s(i.Tot),
+    leeftijden: s(i.Leeftijden).split(',').map((x) => x.trim()).filter(Boolean),
+    door: s(i.Door),
+  }),
   evaluatie: (i: Item): Evaluatie => ({
     id: i.id,
     persoonId: s(i.PersoonId),
@@ -426,6 +435,7 @@ export const map = {
     datum: s(i.Datum),
     scores: leesScores(i.Scores),
     zelfscores: leesScores(i.Zelfscores),
+    momentId: s(i.MomentId),
     opmerkingen: leesTeksten(i.Opmerkingen),
     sterktes: s(i.Sterktes),
     werkpunten: s(i.Werkpunten),

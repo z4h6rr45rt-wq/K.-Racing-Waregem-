@@ -5,7 +5,8 @@ import { useSessie } from '../sessie'
 import { map, volledigeNaam, type Persoon } from '../data/repo'
 import { leesDatum } from '../data/importcontrole'
 import { naarTeamPlan, rugnummerFouten, type SelRij } from '../data/spelersSelectie'
-import { magZien as magEvalZien } from '../data/evaluaties'
+import { magZien as magEvalZien, verloop } from '../data/evaluaties'
+import { EvaluatieVerloop } from './evaluaties/Verloop'
 import { StatusBadge } from './evaluaties/Evaluaties'
 import { VideoMomentenSpeler } from './video/Video'
 import { SpelersFicheVelden } from './SpelersFicheVelden'
@@ -488,12 +489,14 @@ export function SpelerDetail() {
   const { data, fout, herlaad } = useLaden(async () => {
     const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
     const iopAan = s.heeftErgens('iop')
-    const [ps, st, bs, ev, iops] = await Promise.all([
+    const [ps, st, bs, ev, iops, forms, sz] = await Promise.all([
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
       evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
       iopAan ? s.repo.lijst('iops', map.iop).catch(() => []) : Promise.resolve([]),
+      evalAan ? s.repo.lijst('evaluatieformulieren', map.evaluatieformulier).catch(() => []) : Promise.resolve([]),
+      s.repo.lijst('seizoenen', map.seizoen).catch(() => []),
     ])
     const persoon = ps.find((p) => p.id === id) ?? null
     const historiek = st.filter((x) => x.persoonId === id).sort((a, b) => b.van.localeCompare(a.van))
@@ -501,13 +504,19 @@ export function SpelerDetail() {
     const evaluaties = ev
       .filter((e) => e.persoonId === id && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
       .sort((a, b) => b.datum.localeCompare(a.datum))
-    const iop = iops.filter((x) => x.persoonId === id && s.heeft('iop', 'B', x.teamId)).sort((a, b) => b.seizoenId.localeCompare(a.seizoenId))[0] ?? null
-    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null, evaluaties, iop }
+    const seizoenNaam = new Map(sz.map((x) => [x.id, x.naam]))
+    const startVan = new Map(sz.map((x) => [x.id, x.start ?? '']))
+    // Alle POP/PAP's van de speler, laatste seizoen eerst
+    const alleIops = iops
+      .filter((x) => x.persoonId === id && s.heeft('iop', 'B', x.teamId))
+      .sort((a, b) => (startVan.get(b.seizoenId) ?? '').localeCompare(startVan.get(a.seizoenId) ?? '') || b.seizoenId.localeCompare(a.seizoenId))
+    const iop = alleIops[0] ?? null
+    return { persoon, historiek, beschikbaarheid: bs.find((b) => b.persoonId === id) ?? null, evaluaties, iop, alleIops, seizoenNaam, punten: verloop(evaluaties, forms) }
   }, [s, id])
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { persoon, historiek, beschikbaarheid, evaluaties, iop } = data
+  const { persoon, historiek, beschikbaarheid, evaluaties, iop, alleIops, seizoenNaam, punten } = data
   // Zichtbaar als de gebruiker een team van deze speler mag zien (of clubbreed)
   const teamIds = historiek.map((h) => h.teamId)
   const magZien = s.heeft('spelers', 'B') || s.heeft('clubadministratie') || teamIds.some((t) => s.heeft('spelers', 'B', t))
@@ -604,6 +613,21 @@ export function SpelerDetail() {
                 ))}
               </ul>
             </>
+          )}
+          <EvaluatieVerloop punten={punten} />
+          {alleIops.length > 1 && (
+            <section aria-label="POP/PAP per seizoen" className="mt-6">
+              <h2 className="mb-2 font-semibold">POP/PAP per seizoen</h2>
+              <ul className="space-y-2 text-sm">
+                {alleIops.map((x) => (
+                  <li key={x.id}>
+                    <Link to={`/iop/${x.id}`} className="font-semibold hover:text-rood">{seizoenNaam.get(x.seizoenId) ?? 'seizoen'}</Link>
+                    <span className="text-gedempt"> · {x.doelen.filter((d) => d.status === 'bereikt').length}/{x.doelen.length} doelen bereikt{x.status === 'afgerond' ? ' · afgerond' : ''}</span>
+                    {x.doelen.length > 0 && <span className="block text-xs text-gedempt">{x.doelen.map((d) => `${d.titel} (${d.status})`).join(' · ')}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {s.heeftErgens('performance') && historiek.some((h) => s.heeft('performance', 'B', h.teamId)) && (
             <Link to={`/performance/speler/${historiek.find((h) => s.heeft('performance', 'B', h.teamId))!.teamId}/${persoon.id}`} className="mt-5 mr-4 inline-block text-sm font-medium text-rood hover:underline">
