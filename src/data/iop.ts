@@ -141,3 +141,40 @@ export function nieuwId(prefix: string, bestaand: { id: string }[]): string {
   while (bestaand.some((x) => x.id === `${prefix}${n}`)) n++
   return `${prefix}${n}`
 }
+
+/** Datum JJJJ-MM-DD plus een aantal dagen */
+function plusDagen(dag: string, n: number): string {
+  const d = new Date(`${dag}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Voorbeeldfiche om mee te starten: drie algemene doelen (techniek, spelinzicht, mentaal) die de trainer
+ * aanpast aan de speler. Geen norm of leerplan, enkel een invulvoorbeeld.
+ */
+export function voorbeeldDoelen(vandaag: string): Doel[] {
+  const bron = 'Voorbeeld: aanpassen aan de speler'
+  return [
+    {
+      id: 'd1', titel: 'Bal aannemen met de zwakke voet', rubriek: 'techniek', status: 'open', bron,
+      toelichting: 'Neemt een pass met de zwakke voet in één keer mee naar de open ruimte, ook onder lichte druk.',
+      acties: 'Op training bij elke pass- en trapvorm bewust de zwakke voet gebruiken. Thuis 2x per week 10 minuten tegen een muur.',
+      deadline: plusDagen(vandaag, 42),
+    },
+    {
+      id: 'd2', titel: 'Kijken vóór de bal komt', rubriek: 'inzicht', status: 'open', bron,
+      toelichting: 'Kijkt over de schouder voor hij of zij de bal krijgt en weet al waar de bal naartoe gaat.',
+      acties: 'Trainer roept bij positiespelen af en toe "wat zag je?". Na de match samen 2 fragmenten bekijken.',
+      deadline: plusDagen(vandaag, 70),
+    },
+    {
+      id: 'd3', titel: 'Na een fout meteen weer meedoen', rubriek: 'mentaal', status: 'open', bron,
+      toelichting: 'Na balverlies of een gemiste kans binnen enkele seconden terug in positie en opnieuw aanspeelbaar.',
+      acties: 'Afspraak: een vast "reset"-gebaar (bv. handen klappen). Trainer geeft complimenten voor de reactie, niet enkel voor het resultaat.',
+      deadline: plusDagen(vandaag, 98),
+    },
+  ]
+}
+
+export const VOORBEELD_AFSPRAKEN = 'Voorbeeld: speler oefent thuis 2x per week met de zwakke voet. Trainer geeft om de 2 weken kort feedback. Over 3 maanden bespreken we samen met de ouders hoe het loopt.'

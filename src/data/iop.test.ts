@@ -53,3 +53,14 @@ describe('IOP', () => {
     expect(voorstellenUitJaarplan(null, 'U12', [])).toEqual([])
   })
 })
+
+describe('POP/PAP voorbeeld', () => {
+  it('geeft drie open doelen met deadlines na vandaag', async () => {
+    const { voorbeeldDoelen } = await import('./iop')
+    const d = voorbeeldDoelen('2026-12-12')
+    expect(d.map((x) => x.rubriek)).toEqual(['techniek', 'inzicht', 'mentaal'])
+    expect(d.map((x) => x.deadline)).toEqual(['2027-01-23', '2027-02-20', '2027-03-20'])
+    expect(d.every((x) => x.status === 'open' && x.bron.startsWith('Voorbeeld'))).toBe(true)
+    expect(leesDoelen(JSON.stringify(d))).toEqual(d)
+  })
+})

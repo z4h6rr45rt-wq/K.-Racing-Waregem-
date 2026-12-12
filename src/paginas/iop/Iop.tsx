@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM, magZien as magEvalZien, vorigeEvaluatie } from '../../data/evaluaties'
-import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop } from '../../data/iop'
+import { DOEL_STATUSSEN, achterstallig, nieuwId, stand, VOORBEELD_AFSPRAKEN, voorbeeldDoelen, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop } from '../../data/iop'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -66,11 +66,17 @@ export function Iops() {
   const r = recht(teamId)
   const seizoen = s.teams.find((t) => t.id === teamId)?.seizoenId ?? ''
 
-  function starten(p: Persoon) {
+  const zonderFiche = data ? spelers.filter((p) => !data.iops.some((x) => x.persoonId === p.id && x.seizoenId === seizoen)) : []
+  const [kies, setKies] = useState('')
+  const [metVoorbeeld, setMetVoorbeeld] = useState(true)
+  const gekozen = zonderFiche.find((p) => p.id === kies) ?? zonderFiche[0]
+
+  function starten(p: Persoon, voorbeeld = false) {
     void actie.voer(async () => {
       const item = await s.repo.maak('iops', {
         Title: `POP/PAP ${s.actiefSeizoen?.naam ?? ''}`.trim(), PersoonId: p.id, TeamId: teamId, SeizoenId: seizoen,
-        Doelen: '[]', Opvolging: '[]', Afspraken: '', Besproken: '', Status: 'actief', Door: s.email,
+        Doelen: voorbeeld ? JSON.stringify(voorbeeldDoelen(vandaag())) : '[]', Opvolging: '[]',
+        Afspraken: voorbeeld ? VOORBEELD_AFSPRAKEN : '', Besproken: '', Status: 'actief', Door: s.email,
       })
       nav(`/iop/${item.id}`)
       return 'POP/PAP gestart.'
@@ -89,6 +95,49 @@ export function Iops() {
           </select>
         </div>
       </Kaart>
+      {!teams.length && (
+        <Kaart className="mb-4 text-sm">Er is nog geen team van het actieve seizoen waarvoor u POP/PAP mag bekijken. Vraag de clubadministratie om u als trainer aan een team te koppelen.</Kaart>
+      )}
+      {data && r.bewerken && (
+        <Kaart className="mb-4">
+          <h2 className="mb-2 font-semibold">Nieuwe POP/PAP-fiche</h2>
+          {zonderFiche.length ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="label" htmlFor="i-speler">Speler of speelster</label>
+                <select id="i-speler" value={gekozen?.id ?? ''} onChange={(e) => setKies(e.target.value)} className="veld min-w-48">
+                  {zonderFiche.map((p) => <option key={p.id} value={p.id}>{zonderFictief(volledigeNaam(p))}</option>)}
+                </select>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={metVoorbeeld} onChange={(e) => setMetVoorbeeld(e.target.checked)} /> Starten met voorbeelddoelen
+              </label>
+              <Knop disabled={actie.bezig || !gekozen} onClick={() => gekozen && starten(gekozen, metVoorbeeld)}>Fiche aanmaken</Knop>
+            </div>
+          ) : (
+            <p className="text-sm text-gedempt">{spelers.length ? 'Elke speler van dit team heeft al een POP/PAP voor dit seizoen.' : 'Dit team heeft nog geen spelers. Voeg ze toe in Spelersbeheer.'}</p>
+          )}
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer font-semibold text-rood">Hoe pak je een POP/PAP aan? (met voorbeeld)</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li><b>Kijk eerst</b>: gebruik de laatste evaluatie en wat je op training en match ziet.</li>
+              <li><b>Gesprek</b> met de speler (en bij jonge spelers de ouders): wat gaat goed, wat wil hij of zij zelf beter doen?</li>
+              <li><b>Kies 2 à 3 doelen</b>, niet meer. Maak ze concreet: wat wil je zien gebeuren?</li>
+              <li><b>Aanpak</b>: wat doen we op training, wat doet de speler thuis, wie helpt?</li>
+              <li><b>Deadline</b> per doel (enkele weken tot een paar maanden).</li>
+              <li><b>Opvolgen</b>: om de paar weken een korte notitie, en complimenten voor de inzet.</li>
+              <li><b>Bespreken en bijsturen</b>: doel bereikt? Dan een nieuw doel. Niet bereikt? Aanpak aanpassen.</li>
+            </ol>
+            <p className="mt-2 font-semibold">Voorbeeld (fictief)</p>
+            <ul className="mt-1 space-y-1 pl-5" aria-label="Voorbeelddoelen">
+              {voorbeeldDoelen(vandaag()).map((d) => (
+                <li key={d.id} className="list-disc"><b>{d.titel}</b> ({RUBRIEK_NAAM[d.rubriek]}): {d.toelichting} <i>Aanpak:</i> {d.acties}</li>
+              ))}
+            </ul>
+            <p className="mt-1"><i>Afspraken:</i> {VOORBEELD_AFSPRAKEN.replace(/^Voorbeeld: /, '')}</p>
+          </details>
+        </Kaart>
+      )}
       {fout ? (
         <p className="text-sm text-rood">{fout}</p>
       ) : !data ? (
