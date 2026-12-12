@@ -150,7 +150,7 @@ export function App() {
         </aside>
 
         {/* Gsm: kop bovenaan, menubalk onderaan, "Meer" opent het volledige menu */}
-        <header className="niet-afdrukken flex items-center gap-3 px-4 pt-4 md:hidden">
+        <header className="niet-afdrukken flex items-center gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:hidden">
           <NavLink to="/" className="flex items-center gap-2.5">
             <Logo grootte={20} />
             <span className="font-kop text-lg leading-none font-extrabold">K. Racing Waregem</span>
