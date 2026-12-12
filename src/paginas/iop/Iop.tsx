@@ -6,6 +6,7 @@ import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import { RUBRIEKEN, RUBRIEK_NAAM, formulierenVoor, magZien as magEvalZien, vorigeEvaluatie, type Formulier } from '../../data/evaluaties'
 import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, keuzesUitFormulier, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, APP_SJABLONEN, BASIS_SJABLOON, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
 import { useSjabloonRecht } from './sjabloonRecht'
+import { geenSpelersUitleg } from '../../data/teamleden'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -128,7 +129,7 @@ export function Iops() {
                 </div>
               </div>
               {spelers.length === 0 ? (
-                <p className="text-sm text-gedempt">Dit team heeft op dit moment geen spelers. Voeg ze toe in Spelersbeheer.</p>
+                <p className="text-sm text-gedempt" role="status">{geenSpelersUitleg(data.st, teamId, nu)}</p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Spelers van het team">
                   {spelers.map((p) => {
@@ -187,6 +188,7 @@ export function Iops() {
           <table className="tabel" aria-label="POP/PAP per speler">
             <thead><tr><th>Speler</th><th>Doelen</th><th>Aandacht</th><th>Laatste opvolging</th><th>Besproken</th><th /></tr></thead>
             <tbody>
+              {spelers.length === 0 && <tr><td colSpan={6} className="text-sm text-gedempt">{geenSpelersUitleg(data.st, teamId, nu)}</td></tr>}
               {spelers.map((p) => {
                 const iop = data.iops.find((x) => x.persoonId === p.id && x.seizoenId === seizoen)
                 const st = iop ? stand(iop, nu) : null

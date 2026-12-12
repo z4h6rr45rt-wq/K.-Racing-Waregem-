@@ -25,6 +25,7 @@ import {
   type Formulier,
   type Status,
 } from '../../data/evaluaties'
+import { geenSpelersUitleg } from '../../data/teamleden'
 import { codesBehouden, leesSpelersprofiel, type Profiel } from '../../data/spelersprofiel'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
@@ -190,6 +191,7 @@ function SpelersVanTeam({ teamId, data, open }: { teamId: string; data: Awaited<
       <table className="tabel" aria-label="Evaluaties per speler">
         <thead><tr><th>Speler</th><th>Laatste evaluatie</th><th>Status</th><th>Gemiddelde</th>{moment && <th>{moment.naam}</th>}<th /></tr></thead>
         <tbody>
+          {spelers.length === 0 && <tr><td colSpan={6} className="text-sm text-gedempt">{geenSpelersUitleg(data.st, teamId, nu)}</td></tr>}
           {spelers.map((p) => {
             const lijst = data.evaluaties.filter((e) => e.persoonId === p.id && magZien(e, recht)).sort((a, b) => b.datum.localeCompare(a.datum))
             const laatste = lijst[0]
@@ -262,7 +264,7 @@ function SpelerKiezen({ data, teams, teamId, kiesTeam, sluit, open }: {
         </div>
       </div>
       {spelers.length === 0 ? (
-        <p className="text-sm text-gedempt">Dit team heeft op dit moment geen spelers.</p>
+        <p className="text-sm text-gedempt" role="status">{geenSpelersUitleg(data.st, teamId, nu)}</p>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Spelers van het team">
           {spelers.map((p) => {

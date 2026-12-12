@@ -187,3 +187,4 @@ E185;Spelersdossier: verloop van de evaluaties per rubriek over de seizoenen (co
 E186;Evaluaties: knop Evaluatie aanmaken toont alle huidige spelers van het team; klik op een naam start de evaluatiefiche;gebruiker;Evaluaties;1;getest;e2e demo
 E187;POP/PAP: knop POP/PAP aanmaken toont alle huidige spelers van het team (zoals bij Evaluaties); klik op een naam start of opent de POP/PAP-fiche, met keuze van de template;gebruiker;POP/PAP;1;getest;e2e demo
 E188;POP/PAP: Basistemplate van de app (één doel per rubriek met invulhulp), standaard gekozen zonder eigen template van de club;gebruiker;POP/PAP;1;getest;unit + e2e demo
+E189;Evaluaties en POP/PAP: bij een team zonder spelers uitleg waarom (startdatum later, einddatum voorbij of nog geen spelers);gebruiker;POP/PAP;1;getest;unit
