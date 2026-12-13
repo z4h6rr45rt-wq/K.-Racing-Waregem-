@@ -441,6 +441,20 @@ Ontwikkelingsgericht evalueren van trainers: zelfevaluatie, observatie, gesprek 
 - Gegevens: `RO_TrainersevaluatieTemplate`, `RO_TrainersevaluatieEvaluatoren` en `RO_Trainersevaluaties` (scores, observaties, werkpunten, opvolging en logboek als JSON).
 
 
+## Evaluatieformulieren zelf opbouwen
+
+Wie de formulieren beheert (*Evaluaties → Formulieren*), bouwt een formulier volledig zelf op:
+
+- **Categorieën**: eigen blokken van de club (bv. per fase of thema), in een zelfgekozen volgorde (↑ ↓), hernoemen of verwijderen. Bij het invullen staan de vaardigheden per categorie, met een gemiddelde per categorie. Zonder categorieën groepeert de app zoals vroeger per rubriek.
+- **Vaardigheden (criteria)**: titel, uitleg, categorie, volgorde (↑ ↓) en een rubriek. De rubriek blijft nodig voor het verloop in het spelersdossier en de statistieken.
+- **Invulveld** per vaardigheid: *score en opmerking* (standaard), *enkel score* of *enkel tekst* (een open vraag, telt niet mee in de gemiddelden).
+- **Verplicht**: een evaluatie kan pas ingediend worden als elke verplichte vaardigheid een score, een antwoord of n.v.t. heeft.
+- **N.v.t.**: per formulier aan te zetten; dan kan bij elke score ook *n.v.t.* gekozen worden. Dat telt niet mee in de gemiddelden.
+- **Schaal**: 3, 4, 5 of 10 niveaus met eigen labels (bv. 3 · 6 · 9).
+- **Kopiëren**: *Formulier kopiëren* maakt een kopie (nog niet actief) om een variant te maken, bv. per positie.
+- Verder zoals voorheen: leeftijden, alle spelers / veldspelers / keepers, zelfevaluatie van de speler, actief of niet. Een gebruikt formulier kan niet verwijderd worden, wel uitgezet.
+- Opslag: de criteria blijven in de kolom `Criteria` (met de nieuwe velden `categorie`, `invulveld`, `verplicht`); nieuwe kolommen `Categorieen` en `Nvt` in `RO_Evaluatieformulieren`, en `Nvt` in `RO_Evaluaties`. Alles mag ontbreken: bestaande formulieren en evaluaties werken zoals voorheen.
+
 ## Word-sjablonen voor evaluaties
 
 De club kan voor elke soort evaluatie zelf een Word-sjabloon (.docx) opladen: in *Trainersevaluatie* (beheerder) en in *Evaluaties* (wie de formulieren beheert) via het tabblad *Word-sjablonen*. Een spelerssjabloon geldt voor alle formulieren of voor één formulier.

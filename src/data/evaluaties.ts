@@ -26,7 +26,21 @@ export type FormulierVoor = 'spelers' | 'trainers'
 export const leesVoor = (v: unknown): FormulierVoor => (v === 'trainers' ? 'trainers' : 'spelers')
 export const rubriekenVoor = (voor: FormulierVoor | undefined): readonly Rubriek[] => (voor === 'trainers' ? TRAINER_RUBRIEKEN : RUBRIEKEN)
 
-export type Criterium = { id: string; rubriek: Rubriek; titel: string; uitleg: string }
+/** Wat er per vaardigheid ingevuld wordt: een score, enkel tekst, of een score met een opmerking (standaard) */
+export const INVULVELDEN = { beide: 'Score en opmerking', score: 'Enkel score', tekst: 'Enkel tekst' } as const
+export type Invulveld = keyof typeof INVULVELDEN
+export type Criterium = {
+  id: string
+  rubriek: Rubriek
+  titel: string
+  uitleg: string
+  /** Categorie (naam) van het formulier; ontbreekt = groeperen per rubriek */
+  categorie?: string
+  /** Ontbreekt = beide */
+  invulveld?: Invulveld
+  /** Moet ingevuld zijn (score, tekst of n.v.t.) voor het indienen */
+  verplicht?: boolean
+}
 export type Schaal = { max: number; labels: string[] }
 export type Doelgroep = 'alle' | 'veldspelers' | 'keepers'
 
@@ -43,6 +57,10 @@ export type Formulier = {
   zelfscore?: boolean
   /** Voor spelers (ontbreekt = spelers) of voor trainers */
   voor?: FormulierVoor
+  /** Eigen categorieën van de club, in volgorde (ontbreekt of leeg = groeperen per rubriek) */
+  categorieen?: string[]
+  /** Mag "n.v.t." gekozen worden in plaats van een score? */
+  nvt?: boolean
 }
 
 export const STATUSSEN = ['concept', 'ingediend', 'goedgekeurd', 'gepubliceerd'] as const
@@ -74,6 +92,8 @@ export type Evaluatie = {
   goedgekeurdDoor: string
   /** Opmerking van wie terugstuurde */
   feedback: string
+  /** Criteria waarvoor n.v.t. gekozen werd */
+  nvt?: string[]
 }
 
 export const STANDAARD_SCHAAL: Schaal = { max: 4, labels: ['werkpunt', 'in ontwikkeling', 'goed', 'sterk'] }
@@ -107,7 +127,12 @@ export function leesCriteria(v: unknown): Criterium[] {
     let id = String(c.id ?? '') || `c${i + 1}`
     while (gezien.has(id)) id += 'x'
     gezien.add(id)
-    uit.push({ id, rubriek: isRubriek(c.rubriek) ? c.rubriek : 'techniek', titel: String(c.titel).trim(), uitleg: String(c.uitleg ?? '') })
+    const invulveld = c.invulveld === 'score' || c.invulveld === 'tekst' ? c.invulveld : undefined
+    const categorie = typeof c.categorie === 'string' && c.categorie.trim() ? c.categorie.trim() : undefined
+    uit.push({
+      id, rubriek: isRubriek(c.rubriek) ? c.rubriek : 'techniek', titel: String(c.titel).trim(), uitleg: String(c.uitleg ?? ''),
+      ...(categorie ? { categorie } : {}), ...(invulveld ? { invulveld } : {}), ...(c.verplicht === true ? { verplicht: true } : {}),
+    })
   })
   return uit
 }
@@ -139,6 +164,61 @@ export function leesTeksten(v: unknown): Record<string, string> {
   const uit: Record<string, string> = {}
   if (ruw && typeof ruw === 'object' && !Array.isArray(ruw)) for (const [k, x] of Object.entries(ruw)) if (typeof x === 'string' && x.trim()) uit[k] = x
   return uit
+}
+
+/** Lijst van namen (JSON of komma-gescheiden), zonder lege en dubbele */
+export function leesNamen(v: unknown): string[] {
+  let ruw: unknown = []
+  try {
+    ruw = typeof v === 'string' && v.trim().startsWith('[') ? JSON.parse(v) : typeof v === 'string' ? v.split(',') : v
+  } catch {
+    ruw = []
+  }
+  if (!Array.isArray(ruw)) return []
+  return [...new Set(ruw.map((x) => String(x ?? '').trim()).filter(Boolean))]
+}
+
+export const heeftScore = (c: Pick<Criterium, 'invulveld'>) => c.invulveld !== 'tekst'
+export const heeftTekst = (c: Pick<Criterium, 'invulveld'>) => c.invulveld !== 'score'
+
+export type Groep = { sleutel: string; titel: string; rubriek?: Rubriek; criteria: Criterium[] }
+/** Groepen voor het invullen: per categorie van de club (in volgorde, de rest onder "Overige") of anders per rubriek */
+export function groepen(f: Pick<Formulier, 'criteria' | 'categorieen'>): Groep[] {
+  const cats = f.categorieen ?? []
+  if (cats.length) {
+    const uit: Groep[] = cats.map((c) => ({ sleutel: `cat:${c}`, titel: c, criteria: f.criteria.filter((x) => x.categorie === c) }))
+    const rest = f.criteria.filter((x) => !x.categorie || !cats.includes(x.categorie))
+    if (rest.length) uit.push({ sleutel: 'cat:', titel: 'Overige', criteria: rest })
+    return uit.filter((g) => g.criteria.length)
+  }
+  return ALLE_RUBRIEKEN.filter((r) => f.criteria.some((c) => c.rubriek === r)).map((r) => ({ sleutel: r, titel: RUBRIEK_NAAM[r], rubriek: r, criteria: f.criteria.filter((c) => c.rubriek === r) }))
+}
+
+/** Gemiddelde van de scores in een groep, of null */
+export const groepGemiddelde = (g: Groep, scores: Record<string, number>) => gem(g.criteria.filter((c) => heeftScore(c) && scores[c.id]).map((c) => scores[c.id]))
+
+/** Verplichte vaardigheden die nog niet ingevuld zijn (titels) */
+export function ontbrekendVerplicht(f: Pick<Formulier, 'criteria'>, e: { scores: Record<string, number>; opmerkingen: Record<string, string>; nvt?: string[] }): string[] {
+  return f.criteria
+    .filter((c) => c.verplicht)
+    .filter((c) => !(e.nvt ?? []).includes(c.id) && !(heeftScore(c) && e.scores[c.id]) && !(c.invulveld === 'tekst' && e.opmerkingen[c.id]?.trim()))
+    .map((c) => c.titel)
+}
+
+/** Element i een plaats op (-1) of neer (+1) schuiven */
+export function verschuif<T>(lijst: T[], i: number, richting: -1 | 1): T[] {
+  const j = i + richting
+  if (i < 0 || j < 0 || i >= lijst.length || j >= lijst.length) return lijst
+  const uit = [...lijst]
+  ;[uit[i], uit[j]] = [uit[j], uit[i]]
+  return uit
+}
+
+/** Kopie van een formulier: nieuwe naam, niet actief tot de club ze aanzet; de codes van de criteria blijven */
+export function kopie(f: Omit<Formulier, 'id' | 'door'>, bestaandeNamen: string[]): Omit<Formulier, 'id' | 'door'> {
+  let naam = `${f.naam} (kopie)`
+  for (let n = 2; bestaandeNamen.includes(naam); n++) naam = `${f.naam} (kopie ${n})`
+  return { ...f, naam, actief: false, criteria: f.criteria.map((c) => ({ ...c })), categorieen: [...(f.categorieen ?? [])] }
 }
 
 export const isStatus = (v: unknown): v is Status => (STATUSSEN as readonly unknown[]).includes(v)

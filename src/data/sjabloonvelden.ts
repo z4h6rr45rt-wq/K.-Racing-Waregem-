@@ -154,9 +154,10 @@ export function spelersWaarden(e: Evaluatie | null, f: Formulier, c: SpelersCont
   const rijen: Rij[] = f.criteria.map((k, i) => ({
     nummer: String(i + 1),
     rubriek: RUBRIEK_NAAM[k.rubriek] ?? k.rubriek,
+    categorie: k.categorie ?? '',
     titel: k.titel,
     uitleg: k.uitleg,
-    score: sc(e?.scores[k.id]),
+    score: e?.nvt?.includes(k.id) ? 'n.v.t.' : sc(e?.scores[k.id]),
     zelfscore: sc(e?.zelfscores?.[k.id]),
     opmerking: e?.opmerkingen[k.id] ?? '',
   }))
@@ -177,7 +178,7 @@ export function spelersWaarden(e: Evaluatie | null, f: Formulier, c: SpelersCont
     criteria: rijen,
   }
   for (let i = 0; i < Math.max(VASTE_CRITERIA, rijen.length); i++) {
-    for (const k of ['rubriek', 'titel', 'score', 'zelfscore', 'opmerking']) w[`k${i + 1}_${k}`] = rijen[i]?.[k] ?? ''
+    for (const k of ['rubriek', 'categorie', 'titel', 'score', 'zelfscore', 'opmerking']) w[`k${i + 1}_${k}`] = rijen[i]?.[k] ?? ''
   }
   return w
 }
@@ -192,14 +193,14 @@ export const SPELERS_VELDEN: VeldUitleg[] = [
   { veld: 'status', uitleg: 'concept, wacht op goedkeuring, …' },
   { veld: 'door', uitleg: 'wie de evaluatie maakte; ook goedgekeurd_door' },
   { veld: 'schaal', uitleg: 'de schaal van het formulier' },
-  { veld: 'k1_titel … k40_titel', uitleg: 'criterium 1, 2, … van het formulier; ook k1_rubriek, k1_score, k1_zelfscore (zelfevaluatie speler), k1_opmerking' },
+  { veld: 'k1_titel … k40_titel', uitleg: 'criterium 1, 2, … van het formulier; ook k1_rubriek, k1_categorie, k1_score (of n.v.t.), k1_zelfscore (zelfevaluatie speler), k1_opmerking' },
   { veld: 'sterktes', uitleg: 'sterke punten' },
   { veld: 'werkpunten', uitleg: 'werkpunten' },
   { veld: 'vandaag', uitleg: 'datum van het afdrukken' },
-  { veld: '#criteria', uitleg: 'lus in een tabelrij: {#criteria}{rubriek} | {titel} | {score} | {zelfscore} | {opmerking}{/criteria}' },
+  { veld: '#criteria', uitleg: 'lus in een tabelrij: {#criteria}{categorie} | {rubriek} | {titel} | {score} | {zelfscore} | {opmerking}{/criteria}' },
 ]
 
 export const spelersVeldnamen = (f: Formulier) => [
   ...Object.keys(spelersWaarden(null, f, { speler: '', team: '', seizoen: '', door: '', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })).map((k) => (k === 'criteria' ? '#criteria' : k)),
-  'nummer', 'rubriek', 'titel', 'uitleg', 'score', 'zelfscore', 'opmerking',
+  'nummer', 'rubriek', 'categorie', 'titel', 'uitleg', 'score', 'zelfscore', 'opmerking',
 ]

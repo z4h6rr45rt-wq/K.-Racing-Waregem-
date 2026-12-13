@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map, volledigeNaam, type Persoon } from '../../data/repo'
 import {
-  RUBRIEKEN,
   RUBRIEK_NAAM,
   STATUS_NAAM,
   formulierenVoor,
@@ -20,6 +19,15 @@ import {
   trend,
   verschilSpelerCoach,
   vorigeEvaluatie,
+  INVULVELDEN,
+  groepen,
+  groepGemiddelde,
+  heeftScore,
+  heeftTekst,
+  kopie,
+  ontbrekendVerplicht,
+  verschuif,
+  type Invulveld,
   type EvalActie,
   type EvalRecht,
   type Evaluatie,
@@ -467,7 +475,7 @@ export function EvaluatieHerinnering() {
 
 // ------------------------------------------------------------ detail
 
-type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'zelfscores' | 'opmerkingen' | 'sterktes' | 'werkpunten' | 'momentId'>
+type Concept = Pick<Evaluatie, 'formulierId' | 'periode' | 'datum' | 'scores' | 'zelfscores' | 'opmerkingen' | 'sterktes' | 'werkpunten' | 'momentId' | 'nvt'>
 
 export function EvaluatieDetail() {
   const { id = '', teamId: nieuwTeam = '', persoonId: nieuwSpeler = '' } = useParams()
@@ -508,6 +516,7 @@ export function EvaluatieDetail() {
   const verschil = trend(huidig.scores, vorige?.formulierId === huidig.formulierId ? vorige.scores : undefined)
   const gem = f ? gemiddelden(f, huidig.scores) : null
   const zelf = huidig.zelfscores ?? {}
+  const nvt = huidig.nvt ?? []
   const kloof = verschilSpelerCoach(huidig.scores, zelf)
 
   async function bewaar(status?: Status, extra: Record<string, unknown> = {}) {
@@ -519,6 +528,7 @@ export function EvaluatieDetail() {
       Scores: JSON.stringify(huidig.scores),
       ...(f?.zelfscore || Object.keys(huidig.zelfscores ?? {}).length ? { Zelfscores: JSON.stringify(huidig.zelfscores ?? {}) } : {}),
       Opmerkingen: JSON.stringify(huidig.opmerkingen),
+      ...(f?.nvt || (huidig.nvt ?? []).length ? { Nvt: JSON.stringify(huidig.nvt ?? []) } : {}),
       Sterktes: huidig.sterktes.trim(),
       Werkpunten: huidig.werkpunten.trim(),
       ...(status ? { Status: status } : {}),
@@ -613,18 +623,20 @@ export function EvaluatieDetail() {
           {!f ? (
             <Kaart><p className="text-sm text-gedempt">Er is geen formulier voor {leeftijd || 'deze leeftijd'}. De TVJO maakt formulieren aan onder Evaluaties → Formulieren.</p></Kaart>
           ) : (
-            RUBRIEKEN.filter((r) => f.criteria.some((c) => c.rubriek === r)).map((r) => (
-              <Kaart key={r} aria-label={RUBRIEK_NAAM[r]}>
+            groepen(f).map((g) => {
+              const gg = groepGemiddelde(g, huidig.scores)
+              return (
+              <Kaart key={g.sleutel} aria-label={g.titel}>
                 <div className="mb-3 flex items-baseline justify-between">
-                  <h2 className="text-lg font-bold">{RUBRIEK_NAAM[r]}</h2>
-                  {gem?.per[r] != null && <span className="text-sm text-gedempt">gemiddeld {gem.per[r]!.toFixed(1)}</span>}
+                  <h2 className="text-lg font-bold">{g.titel}</h2>
+                  {gg != null && <span className="text-sm text-gedempt">gemiddeld {gg.toFixed(1)}</span>}
                 </div>
                 <ul className="divide-y divide-rand">
-                  {f.criteria.filter((c) => c.rubriek === r).map((c) => (
+                  {g.criteria.map((c) => (
                     <li key={c.id} className="py-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-48 flex-1">
-                          <div className="font-semibold">{c.titel}</div>
+                          <div className="font-semibold">{c.titel}{c.verplicht && <span className="text-rood" title="verplicht"> *</span>}</div>
                           {c.uitleg && <div className="text-xs text-gedempt">{c.uitleg}</div>}
                           {verschil[c.id] !== undefined && verschil[c.id] !== 0 && (
                             <div className={cn('mt-0.5 text-xs font-semibold', verschil[c.id] > 0 ? 'text-emerald-700' : 'text-rood')}>
@@ -632,7 +644,19 @@ export function EvaluatieDetail() {
                             </div>
                           )}
                         </div>
-                        <div role="radiogroup" aria-label={c.titel} className="flex flex-wrap gap-1">
+                        {heeftScore(c) && <div role="radiogroup" aria-label={c.titel} className="flex flex-wrap gap-1">
+                          {f.nvt && (
+                            <button type="button" role="radio" aria-checked={nvt.includes(c.id)} aria-label="n.v.t." disabled={!bewerkbaar}
+                              onClick={() => {
+                                const aan = nvt.includes(c.id)
+                                const sc = { ...huidig.scores }
+                                delete sc[c.id]
+                                zet({ scores: sc, nvt: aan ? nvt.filter((x) => x !== c.id) : [...nvt, c.id] })
+                              }}
+                              className={cn('flex min-w-11 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-xs disabled:cursor-default', nvt.includes(c.id) ? 'border-inkt bg-inkt text-white' : 'border-rand bg-kaart text-gedempt enabled:hover:border-inkt')}>
+                              n.v.t.
+                            </button>
+                          )}
                           {f.schaal.labels.map((label, i) => {
                             const waarde = i + 1
                             const gekozen = huidig.scores[c.id] === waarde
@@ -649,7 +673,7 @@ export function EvaluatieDetail() {
                                   const sc = { ...huidig.scores }
                                   if (gekozen) delete sc[c.id]
                                   else sc[c.id] = waarde
-                                  zet({ scores: sc })
+                                  zet({ scores: sc, nvt: nvt.filter((x) => x !== c.id) })
                                 }}
                                 className={cn(
                                   'flex min-w-11 flex-col items-center rounded-xl border px-2 py-1.5 text-xs disabled:cursor-default',
@@ -661,9 +685,9 @@ export function EvaluatieDetail() {
                               </button>
                             )
                           })}
-                        </div>
+                        </div>}
                       </div>
-                      {f.zelfscore && (bewerkbaar || zelf[c.id]) && (
+                      {f.zelfscore && heeftScore(c) && (bewerkbaar || zelf[c.id]) && (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="text-gedempt">Speler zelf:</span>
                           <div role="radiogroup" aria-label={`Speler zelf: ${c.titel}`} className="flex flex-wrap gap-1">
@@ -689,11 +713,11 @@ export function EvaluatieDetail() {
                           )}
                         </div>
                       )}
-                      {(bewerkbaar || huidig.opmerkingen[c.id]) && (
+                      {heeftTekst(c) && (bewerkbaar || huidig.opmerkingen[c.id]) && (
                         <input
                           className="veld mt-2 py-1.5"
                           aria-label={`Opmerking ${c.titel}`}
-                          placeholder="opmerking (optioneel)"
+                          placeholder={c.invulveld === 'tekst' ? (c.verplicht ? 'antwoord' : 'antwoord (optioneel)') : 'opmerking (optioneel)'}
                           disabled={!bewerkbaar}
                           value={huidig.opmerkingen[c.id] ?? ''}
                           onChange={(x) => {
@@ -708,7 +732,8 @@ export function EvaluatieDetail() {
                   ))}
                 </ul>
               </Kaart>
-            ))
+              )
+            })
           )}
 
           <Kaart className="grid gap-3 md:grid-cols-2">
@@ -748,7 +773,11 @@ export function EvaluatieDetail() {
                 </Knop>
               )}
               {kan('indienen') && f && (
-                <Knop disabled={actie.bezig || ingevuld(f, huidig.scores) === 0} onClick={() => voer(() => bewaar('ingediend', { Feedback: '' }), 'Evaluatie ingediend ter goedkeuring.')}>
+                <Knop disabled={actie.bezig || (ingevuld(f, huidig.scores) === 0 && !Object.keys(huidig.opmerkingen).length && !nvt.length)} onClick={() => voer(async () => {
+                  const mist = ontbrekendVerplicht(f, { scores: huidig.scores, opmerkingen: huidig.opmerkingen, nvt })
+                  if (mist.length) throw new Error(`Vul eerst de verplichte vragen in: ${mist.join(', ')}.`)
+                  await bewaar('ingediend', { Feedback: '' })
+                }, 'Evaluatie ingediend ter goedkeuring.')}>
                   Indienen ter goedkeuring
                 </Knop>
               )}
@@ -824,7 +853,7 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
                   <td><Link to={`/evaluaties/formulieren/${f.id}`} className="font-semibold hover:text-rood">{f.naam}</Link></td>
                   <td>{f.voor === 'trainers' ? '' : f.leeftijden.length ? f.leeftijden.join(', ') : 'alle'}</td>
                   <td>{f.voor === 'trainers' ? 'trainers' : f.doelgroep}</td>
-                  <td>{f.criteria.length}</td>
+                  <td>{f.criteria.length}{f.categorieen?.length ? ` in ${f.categorieen.length} categorieën` : ''}</td>
                   <td>1 tot {f.schaal.max}</td>
                   <td>{f.actief ? <Badge kleur="groen">actief</Badge> : <Badge>uit</Badge>}</td>
                 </tr>
@@ -959,6 +988,7 @@ export function FormulierDetail() {
   )
   const data = geladen?.formulieren
   const [concept, setConcept] = useState<Omit<Formulier, 'id' | 'door'> | null>(null)
+  const [nieuweCat, setNieuweCat] = useState('')
   const magBeheren = s.heeft('evaluaties', 'W') && s.heeftErgens('evaluaties', 'G')
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
@@ -968,10 +998,15 @@ export function FormulierDetail() {
   const zet = (v: Partial<typeof f>) => setConcept({ ...f, ...v })
   const codes = s.leeftijden.map((l) => l.code)
   const zetCrit = (i: number, v: Partial<Formulier['criteria'][number]>) => zet({ criteria: f.criteria.map((c, k) => (k === i ? { ...c, ...v } : c)) })
+  const cats = f.categorieen ?? []
+  const hernoemCat = (i: number, naam: string) =>
+    zet({ categorieen: cats.map((c, k) => (k === i ? naam : c)), criteria: f.criteria.map((x) => (x.categorie === cats[i] ? { ...x, categorie: naam } : x)) })
 
   function opslaan() {
     void actie.voer(async () => {
       if (!f.naam.trim()) throw new Error('Geef het formulier een naam.')
+      if ((f.categorieen ?? []).some((c) => !c.trim())) throw new Error('Geef elke categorie een naam.')
+      if (new Set(f.categorieen ?? []).size !== (f.categorieen ?? []).length) throw new Error('Twee categorieën hebben dezelfde naam.')
       const criteria = f.criteria.filter((c) => c.titel.trim())
       if (!criteria.length) throw new Error('Voeg minstens één criterium toe.')
       const trainers = f.voor === 'trainers'
@@ -979,6 +1014,7 @@ export function FormulierDetail() {
       const velden = {
         Title: f.naam.trim(), Leeftijden: trainers ? '' : f.leeftijden.join(','), Doelgroep: trainers ? 'alle' : f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(criteria),
         Actief: f.actief, Zelfscore: !trainers && !!f.zelfscore, Voor: trainers ? 'trainers' : 'spelers',
+        Categorieen: JSON.stringify(f.categorieen ?? []), Nvt: !!f.nvt,
       }
       if (bestaand) await s.repo.wijzig('evaluatieformulieren', bestaand.id, velden)
       else {
@@ -1002,21 +1038,61 @@ export function FormulierDetail() {
       <Melding ok={actie.ok} fout={actie.fout} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Kaart>
-          <h2 className="mb-3 text-lg font-bold">Criteria</h2>
-          <ol className="space-y-2">
-            {f.criteria.map((c, i) => (
-              <li key={c.id} className="grid gap-2 rounded-xl border border-rand p-2 sm:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <select aria-label={`Criterium ${i + 1} rubriek`} className="veld" value={c.rubriek} onChange={(x) => zetCrit(i, { rubriek: x.target.value as typeof c.rubriek })}>
-                  {rubriekenVoor(f.voor).map((r) => <option key={r} value={r}>{hoofdletter(String(RUBRIEK_NAAM[r]))}</option>)}
-                  {!rubriekenVoor(f.voor).includes(c.rubriek) && <option value={c.rubriek}>{RUBRIEK_NAAM[c.rubriek]} (past niet)</option>}
-                </select>
-                <input aria-label={`Criterium ${i + 1} titel`} className="veld" value={c.titel} onChange={(x) => zetCrit(i, { titel: x.target.value })} />
-                <input aria-label={`Criterium ${i + 1} uitleg`} className="veld" placeholder="uitleg (optioneel)" value={c.uitleg} onChange={(x) => zetCrit(i, { uitleg: x.target.value })} />
-                <Knop variant="stil" aria-label={`Criterium ${i + 1} verwijderen`} onClick={() => zet({ criteria: f.criteria.filter((_, k) => k !== i) })}>×</Knop>
+          <h2 className="mb-1 text-lg font-bold">Categorieën</h2>
+          <p className="mb-2 text-xs text-gedempt">Eigen blokken van de club (bv. per fase of thema), in volgorde. Zonder categorieën groepeert de app per rubriek.</p>
+          <ol className="mb-3 space-y-1.5" aria-label="Categorieën">
+            {cats.map((c, i) => (
+              <li key={i} className="flex items-center gap-1.5">
+                <input aria-label={`Categorie ${i + 1}`} className="veld" value={c} onChange={(x) => hernoemCat(i, x.target.value)} />
+                <Knop variant="stil" aria-label={`Categorie ${i + 1} omhoog`} disabled={i === 0} onClick={() => zet({ categorieen: verschuif(cats, i, -1) })}>↑</Knop>
+                <Knop variant="stil" aria-label={`Categorie ${i + 1} omlaag`} disabled={i === cats.length - 1} onClick={() => zet({ categorieen: verschuif(cats, i, 1) })}>↓</Knop>
+                <Knop variant="stil" aria-label={`Categorie ${i + 1} verwijderen`} onClick={() => zet({ categorieen: cats.filter((_, k) => k !== i), criteria: f.criteria.map((x) => (x.categorie === c ? { ...x, categorie: undefined } : x)) })}>×</Knop>
               </li>
             ))}
           </ol>
-          <Knop variant="secundair" className="mt-3" onClick={() => zet({ criteria: [...f.criteria, { id: nieuwId(), rubriek: rubriekenVoor(f.voor)[0], titel: '', uitleg: '' }] })}>
+          <div className="mb-5 flex gap-2">
+            <input aria-label="Nieuwe categorie" className="veld" value={nieuweCat} onChange={(x) => setNieuweCat(x.target.value)} placeholder="Nieuwe categorie" />
+            <Knop variant="secundair" onClick={() => {
+              const n = nieuweCat.trim()
+              if (!n) return actie.setFout('Geef de categorie een naam.')
+              if (cats.includes(n)) return actie.setFout(`${n} bestaat al.`)
+              zet({ categorieen: [...cats, n] })
+              setNieuweCat('')
+            }}>Categorie toevoegen</Knop>
+          </div>
+          <h2 className="mb-3 text-lg font-bold">Criteria (vaardigheden)</h2>
+          <ol className="space-y-2">
+            {f.criteria.map((c, i) => (
+              <li key={c.id} className="rounded-xl border border-rand p-2">
+                <div className="grid gap-2 sm:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                  <select aria-label={`Criterium ${i + 1} rubriek`} title="Rubriek (voor de gemiddelden en het verloop)" className="veld" value={c.rubriek} onChange={(x) => zetCrit(i, { rubriek: x.target.value as typeof c.rubriek })}>
+                    {rubriekenVoor(f.voor).map((r) => <option key={r} value={r}>{hoofdletter(String(RUBRIEK_NAAM[r]))}</option>)}
+                    {!rubriekenVoor(f.voor).includes(c.rubriek) && <option value={c.rubriek}>{RUBRIEK_NAAM[c.rubriek]} (past niet)</option>}
+                  </select>
+                  <input aria-label={`Criterium ${i + 1} titel`} className="veld" value={c.titel} onChange={(x) => zetCrit(i, { titel: x.target.value })} />
+                  <input aria-label={`Criterium ${i + 1} uitleg`} className="veld" placeholder="uitleg (optioneel)" value={c.uitleg} onChange={(x) => zetCrit(i, { uitleg: x.target.value })} />
+                  <Knop variant="stil" aria-label={`Criterium ${i + 1} verwijderen`} onClick={() => zet({ criteria: f.criteria.filter((_, k) => k !== i) })}>×</Knop>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  {cats.length > 0 && (
+                    <select aria-label={`Criterium ${i + 1} categorie`} className="veld w-auto py-1" value={c.categorie && cats.includes(c.categorie) ? c.categorie : ''} onChange={(x) => zetCrit(i, { categorie: x.target.value || undefined })}>
+                      <option value="">Geen categorie</option>
+                      {cats.map((k) => <option key={k} value={k}>{k}</option>)}
+                    </select>
+                  )}
+                  <select aria-label={`Criterium ${i + 1} invulveld`} className="veld w-auto py-1" value={c.invulveld ?? 'beide'} onChange={(x) => zetCrit(i, { invulveld: x.target.value === 'beide' ? undefined : (x.target.value as Invulveld) })}>
+                    {Object.entries(INVULVELDEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={`Criterium ${i + 1} verplicht`} checked={!!c.verplicht} onChange={(x) => zetCrit(i, { verplicht: x.target.checked || undefined })} /> verplicht</label>
+                  <span className="ml-auto flex gap-1">
+                    <Knop variant="stil" className="px-2 py-1" aria-label={`Criterium ${i + 1} omhoog`} disabled={i === 0} onClick={() => zet({ criteria: verschuif(f.criteria, i, -1) })}>↑</Knop>
+                    <Knop variant="stil" className="px-2 py-1" aria-label={`Criterium ${i + 1} omlaag`} disabled={i === f.criteria.length - 1} onClick={() => zet({ criteria: verschuif(f.criteria, i, 1) })}>↓</Knop>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Knop variant="secundair" className="mt-3" onClick={() => zet({ criteria: [...f.criteria, { id: nieuwId(), rubriek: rubriekenVoor(f.voor)[0], titel: '', uitleg: '', ...(cats.length ? { categorie: cats[cats.length - 1] } : {}) }] })}>
             Criterium toevoegen
           </Knop>
         </Kaart>
@@ -1081,7 +1157,21 @@ export function FormulierDetail() {
               <input type="checkbox" checked={!!f.zelfscore} onChange={(x) => zet({ zelfscore: x.target.checked })} /> Zelfevaluatie speler: ook een score van de speler zelf
             </label>
           )}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!f.nvt} onChange={(x) => zet({ nvt: x.target.checked })} /> N.v.t. toelaten (in plaats van een score)
+          </label>
           <Knop onClick={opslaan} disabled={actie.bezig || !concept}>Formulier opslaan</Knop>
+          {bestaand && (
+            <Knop variant="secundair" disabled={actie.bezig || !!concept} title={concept ? 'Sla eerst je wijzigingen op' : undefined} onClick={() => void actie.voer(async () => {
+              const k = kopie(bestaand, data.map((x) => x.naam))
+              const item = await s.repo.maak('evaluatieformulieren', {
+                Title: k.naam, Leeftijden: k.leeftijden.join(','), Doelgroep: k.doelgroep, Schaal: JSON.stringify(k.schaal), Criteria: JSON.stringify(k.criteria), Actief: false,
+                Zelfscore: !!k.zelfscore, Voor: k.voor === 'trainers' ? 'trainers' : 'spelers', Categorieen: JSON.stringify(k.categorieen ?? []), Nvt: !!k.nvt, Door: s.email,
+              })
+              nav(`/evaluaties/formulieren/${item.id}`)
+              return `Kopie "${k.naam}" gemaakt (nog niet actief).`
+            })}>Formulier kopiëren</Knop>
+          )}
           {bestaand && s.heeft('evaluaties', 'V') && (
             geladen?.gebruikt.has(bestaand.id) ? (
               <p className="text-xs text-gedempt">Dit formulier is al gebruikt voor evaluaties en kan niet verwijderd worden. Zet het op niet actief.</p>

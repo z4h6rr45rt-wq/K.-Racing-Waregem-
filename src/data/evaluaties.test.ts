@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   formulierenVoor, gemiddelden, ingevuld, laatsteZelf, leesCriteria, leesSchaal, leesScores, leesVoor, mag, magStafDelen, magStafWijzigen, magStafZien, magZien, rubriekenVoor, standaardFormulieren, trainerFormulieren, trend, vorigeEvaluatie,
   type EvalRecht, type Evaluatie, type Formulier, type StafEvaluatie,
+  leesNamen,
+  groepen,
+  groepGemiddelde,
+  ontbrekendVerplicht,
+  verschuif,
+  kopie,
 } from './evaluaties'
 
 const form = (v: Partial<Formulier>): Formulier => ({ id: 'f', naam: 'F', leeftijden: [], doelgroep: 'alle', schaal: leesSchaal(''), criteria: [], actief: true, door: '', ...v })
@@ -150,5 +156,46 @@ describe('trainers en zelfevaluatie', () => {
     expect(formulierenVoor([t], 'U10')).toHaveLength(0) // geen trainersformulier bij spelers
     expect(leesVoor(undefined)).toBe('spelers')
     expect(gemiddelden(t, { c1: 4, c3: 2 }).per).toEqual({ voorbereiding: 4, coaching: 2 })
+  })
+})
+
+describe('formulierbouwer: categorieën, invulvelden, verplicht, kopie', () => {
+  const f: Formulier = {
+    id: 'f', naam: 'Profiel', leeftijden: [], doelgroep: 'alle', schaal: { max: 3, labels: ['3', '6', '9'] }, actief: true, door: '', nvt: true,
+    categorieen: ['Opbouwen', 'Verdedigen', 'Leeg'],
+    criteria: [
+      { id: 'a', rubriek: 'inzicht', titel: 'A', uitleg: '', categorie: 'Verdedigen', verplicht: true },
+      { id: 'b', rubriek: 'inzicht', titel: 'B', uitleg: '', categorie: 'Opbouwen', invulveld: 'tekst', verplicht: true },
+      { id: 'c', rubriek: 'techniek', titel: 'C', uitleg: '', categorie: 'Opbouwen', invulveld: 'score' },
+      { id: 'd', rubriek: 'techniek', titel: 'D', uitleg: '' },
+    ],
+  }
+  it('leest de nieuwe velden en laat oude criteria ongemoeid', () => {
+    const c = leesCriteria(JSON.stringify([...f.criteria, { id: 'x', rubriek: 'fysiek', titel: 'Oud', uitleg: '' }, { id: 'y', titel: 'Raar', invulveld: 'iets', verplicht: 'ja' }]))
+    expect(c[1]).toEqual(f.criteria[1])
+    expect(c[4]).toEqual({ id: 'x', rubriek: 'fysiek', titel: 'Oud', uitleg: '' })
+    expect(c[5]).toEqual({ id: 'y', rubriek: 'techniek', titel: 'Raar', uitleg: '' })
+    expect(leesNamen('["Opbouwen"," ","Opbouwen","Druk"]')).toEqual(['Opbouwen', 'Druk'])
+    expect(leesNamen(undefined)).toEqual([])
+  })
+  it('groepeert per categorie in volgorde (lege weg, rest onder Overige), anders per rubriek', () => {
+    expect(groepen(f).map((g) => [g.titel, g.criteria.map((c) => c.id)])).toEqual([['Opbouwen', ['b', 'c']], ['Verdedigen', ['a']], ['Overige', ['d']]])
+    expect(groepen({ ...f, categorieen: [] }).map((g) => g.titel)).toEqual(['Techniek', 'Spelinzicht'])
+    expect(groepGemiddelde(groepen(f)[0], { b: 3, c: 2 })).toBe(2) // tekstvraag telt niet mee
+  })
+  it('verplicht: score, tekst of n.v.t.', () => {
+    expect(ontbrekendVerplicht(f, { scores: {}, opmerkingen: {} })).toEqual(['A', 'B'])
+    expect(ontbrekendVerplicht(f, { scores: { a: 2 }, opmerkingen: { b: ' ' } })).toEqual(['B'])
+    expect(ontbrekendVerplicht(f, { scores: {}, opmerkingen: { b: 'ok' }, nvt: ['a'] })).toEqual([])
+  })
+  it('verschuiven en kopiëren', () => {
+    expect(verschuif([1, 2, 3], 0, 1)).toEqual([2, 1, 3])
+    expect(verschuif([1, 2, 3], 0, -1)).toEqual([1, 2, 3])
+    const k = kopie(f, ['Profiel (kopie)'])
+    expect(k.naam).toBe('Profiel (kopie 2)')
+    expect(k.actief).toBe(false)
+    expect(k.criteria.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd'])
+    k.criteria[0].titel = 'gewijzigd'
+    expect(f.criteria[0].titel).toBe('A')
   })
 })

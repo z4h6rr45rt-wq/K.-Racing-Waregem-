@@ -91,7 +91,8 @@ describe('velden per soort evaluatie', () => {
   })
   it('spelersevaluatie: criteria met score, zelfscore en opmerking', () => {
     const f: Formulier = { id: 'f', naam: 'Form', leeftijden: [], doelgroep: 'alle', schaal: { max: 4, labels: ['a', 'b', 'c', 'd'] }, criteria: [{ id: 'k', rubriek: 'techniek', titel: 'Pas', uitleg: '' }], actief: true, door: '', zelfscore: true }
-    const w = spelersWaarden({ id: 'x', persoonId: 'p', teamId: 't', formulierId: 'f', periode: 'P1', datum: '2031-01-01', scores: { k: 3 }, zelfscores: { k: 4 }, opmerkingen: { k: 'goed' }, sterktes: 'S', werkpunten: 'W', status: 'concept', door: '', goedgekeurdDoor: '', feedback: '' }, f, { speler: 'Sam', team: 'U9', seizoen: 's', door: 'd', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })
+    const w = spelersWaarden({ id: 'x', persoonId: 'p', teamId: 't', formulierId: 'f', periode: 'P1', datum: '2031-01-01', scores: { k: 3 }, zelfscores: { k: 4 }, opmerkingen: { k: 'goed' }, nvt: [], sterktes: 'S', werkpunten: 'W', status: 'concept', door: '', goedgekeurdDoor: '', feedback: '' }, f, { speler: 'Sam', team: 'U9', seizoen: 's', door: 'd', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })
+    expect(spelersWaarden({ id: 'x', persoonId: 'p', teamId: 't', formulierId: 'f', periode: '', datum: '', scores: {}, opmerkingen: {}, nvt: ['k'], sterktes: '', werkpunten: '', status: 'concept', door: '', goedgekeurdDoor: '', feedback: '' }, { ...f, criteria: [{ ...f.criteria[0], categorie: 'Cat' }] }, { speler: '', team: '', seizoen: '', door: '', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })).toMatchObject({ k1_score: 'n.v.t.', k1_categorie: 'Cat' })
     expect(w).toMatchObject({ speler: 'Sam', formulier: 'Form', schaal: '1 a · 2 b · 3 c · 4 d', k1_rubriek: 'Techniek', k1_titel: 'Pas', k1_score: '3', k1_zelfscore: '4', k1_opmerking: 'goed', k2_titel: '' })
   })
 })

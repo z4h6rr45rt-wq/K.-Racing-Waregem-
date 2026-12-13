@@ -42,7 +42,7 @@ import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as lees
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesSpelers as leesHuiswerkSpelers, type Inzending as HuiswerkInzending, type Opdracht as HuiswerkOpdracht } from './huiswerk'
 import { leesDoelen, leesOpvolging, leesSjabloonDoelen, type Iop, type IopSjabloon } from './iop'
-import { isStatus, leesCriteria, leesSchaal, leesScores, leesStafSoort, leesStafStatus, leesTeksten, leesVoor, type Doelgroep, type Evaluatie, type Formulier, type Moment, type StafEvaluatie } from './evaluaties'
+import { isStatus, leesCriteria, leesNamen, leesSchaal, leesScores, leesStafSoort, leesStafStatus, leesTeksten, leesVoor, type Doelgroep, type Evaluatie, type Formulier, type Moment, type StafEvaluatie } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesDelen, leesOpbouw, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
@@ -430,6 +430,8 @@ export const map = {
     door: s(i.Door),
     zelfscore: b(i.Zelfscore),
     voor: leesVoor(i.Voor),
+    categorieen: leesNamen(i.Categorieen),
+    nvt: b(i.Nvt),
   }),
   trainerevalTemplate: (i: Item) => ({
     id: i.id, soort: s(i.Soort), naam: s(i.Title), nummer: Number(i.Nummer) || 0, omschrijving: s(i.Omschrijving), criteria: s(i.Criteria),
@@ -473,6 +475,7 @@ export const map = {
     zelfscores: leesScores(i.Zelfscores),
     momentId: s(i.MomentId),
     opmerkingen: leesTeksten(i.Opmerkingen),
+    nvt: leesNamen(i.Nvt),
     sterktes: s(i.Sterktes),
     werkpunten: s(i.Werkpunten),
     status: isStatus(i.Status) ? i.Status : 'concept',

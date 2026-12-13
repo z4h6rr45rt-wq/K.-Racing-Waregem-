@@ -284,7 +284,9 @@ export const LIJSTEN = {
       Leeftijden: 'tekst', // komma-gescheiden codes; leeg = alle
       Doelgroep: 'tekst', // alle | veldspelers | keepers
       Schaal: 'lang', // JSON { max, labels }
-      Criteria: 'lang', // JSON [{ id, rubriek, titel, uitleg }]
+      Criteria: 'lang', // JSON [{ id, rubriek, titel, uitleg, categorie?, invulveld? (score | tekst; leeg = beide), verplicht? }]
+      Categorieen: 'lang', // JSON [naam, ...]: eigen categorieën in volgorde; ontbreekt = per rubriek
+      Nvt: 'janee', // n.v.t. mag gekozen worden; ontbreekt = nee
       Actief: 'janee',
       Door: 'tekst',
       Zelfscore: 'janee', // ook een score van de speler zelf (ontbreekt = nee)
@@ -303,6 +305,7 @@ export const LIJSTEN = {
       Datum: 'tekst',
       Scores: 'lang', // JSON criteriumId -> score
       Opmerkingen: 'lang', // JSON criteriumId -> tekst
+      Nvt: 'lang', // JSON [criteriumId]: n.v.t. gekozen; ontbreekt = geen
       Sterktes: 'lang',
       Werkpunten: 'lang',
       Status: 'tekst', // concept | ingediend | goedgekeurd | gepubliceerd
