@@ -134,6 +134,8 @@ export function useActie() {
 export function foutTekst(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e)
   if (/Geen toegang|403|401/.test(m)) return 'U heeft in SharePoint geen recht om dit te doen.'
+  if (/quota|QuotaExceeded/i.test(m) || (e instanceof Error && e.name === 'QuotaExceededError'))
+    return 'De opslag in deze browser is vol: er werd niets bewaard. Verwijder wat niet meer nodig is (bv. grote foto\'s of Word-sjablonen) of maak een back-up en ruim op.'
   return m
 }
 

@@ -48,6 +48,7 @@ export const LIJSTEN = {
       Telefoon: 'tekst',
       Gearchiveerd: 'janee',
       ImportId: 'tekst',
+      ClubSinds: 'tekst', // trainersfiche: datum waarop het staflid bij de club begon (ontbreekt = onbekend)
       // Spelersfiche (alles optioneel; zie spelersfiche.ts)
       Geslacht: 'tekst',
       Nationaliteit: 'tekst',

@@ -34,7 +34,7 @@ import { NieuwTornooi, TornooiDetail, Tornooien } from './paginas/tornooien/Torn
 import { Afrekening, FinInstellingen, Financieel, Tarieven } from './paginas/financieel/Financieel'
 import { Rapportage, TeamRapport } from './paginas/rapportage/Rapportage'
 import { AanvragenPagina, DefectenPagina, MateriaalPagina, OnderhoudPagina } from './paginas/infrastructuur/Infrastructuur'
-import { BezoekPagina, TrainerDossierPagina, TrainerKeuzes, Trainersontwikkeling } from './paginas/trainers/Trainers'
+import { DiplomaLijst, TrainersfichePagina } from './paginas/staf/Trainersfiche'
 import { TekeningDetail, Tekentool } from './paginas/tekentool/Tekentool'
 import { FormulierBewerken, FormulierInvullen, FormulierResultaten, Formulieren, NieuwFormulier } from './paginas/formulieren/Formulieren'
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
@@ -87,7 +87,6 @@ function StafApp() {
     evenementen: { naar: '/evenementen', ok: s.heeftErgens('evenementen') },
     tornooien: { naar: '/tornooien', ok: s.heeftErgens('tornooien') },
     trainersevaluatie: { naar: '/trainersevaluatie', ok: s.heeftErgens('trainersevaluatie') },
-    trainersontwikkeling: { naar: '/trainers', ok: s.heeftErgens('trainersontwikkeling') },
     infrastructuur: { naar: '/infrastructuur', ok: s.heeftErgens('infrastructuur') },
     rapportage: { naar: '/rapportage', ok: s.heeftErgens('rapportage') },
     financieel: { naar: '/financieel', ok: s.heeftErgens('financieel') },
@@ -282,10 +281,8 @@ function StafApp() {
             <Route path="/infrastructuur/defecten" element={<DefectenPagina />} />
             <Route path="/infrastructuur/aanvragen" element={<AanvragenPagina />} />
             <Route path="/infrastructuur/onderhoud" element={<OnderhoudPagina />} />
-            <Route path="/trainers" element={<Trainersontwikkeling />} />
-            <Route path="/trainers/instellingen" element={<TrainerKeuzes />} />
-            <Route path="/trainers/t/:email" element={<TrainerDossierPagina />} />
-            <Route path="/trainers/bezoek/:id" element={<BezoekPagina />} />
+            <Route path="/staf/diplomas" element={<DiplomaLijst />} />
+            <Route path="/staf/:id" element={<TrainersfichePagina />} />
             <Route path="/tekentool" element={<Tekentool />} />
             <Route path="/tekentool/:id" element={<TekeningDetail />} />
             <Route path="/formulieren" element={<Formulieren />} />

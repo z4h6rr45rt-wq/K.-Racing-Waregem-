@@ -135,7 +135,7 @@ export function Cluboverzicht() {
                   p={p}
                   url={foto(p.id)?.foto}
                   regel={x.functie}
-                  naar={fotoStaf ? `/admin/gebruikers/${p.id}` : ''}
+                  naar={fotoStaf ? `/admin/gebruikers/${p.id}` : s.heeft('trainersevaluatie', 'G') || p.id === s.persoon.id ? `/staf/${p.id}` : ''}
                   magFoto={magFoto(team.id)}
                   kies={(f) => bewaarFoto(p, f)}
                   weg={() => fotoWeg(p)}

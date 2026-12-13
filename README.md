@@ -449,7 +449,7 @@ De club kan voor elke soort evaluatie zelf een Word-sjabloon (.docx) opladen: in
 - Bij een evaluatie verschijnt per actief sjabloon een knop *Word: (naam)*: de app vult de velden in en maakt een nieuw Word-bestand. Logo, kleuren, lettertype, kop- en voettekst en de vaste teksten blijven zoals in het sjabloon. Een PDF maak je in Word (Opslaan als PDF). *Leeg formulier (Word)* maakt het formulier zonder ingevulde gegevens (bij trainersevaluaties met de competenties van het huidige template).
 - De app toont wat de lezer mag zien: een trainer krijgt de score van de evaluator pas vanaf het gesprek, een evaluator de zelfscore pas vanaf de observatie.
 - Bij het opladen controleert de app de velden; een veld dat de app niet kent, blijft in het document staan en wordt gemeld (ook later via *Velden nakijken*). Een veld mag in Word over meerdere stukjes opmaak verdeeld zijn.
-- Het sjabloon wordt in de gegevens van de club bewaard (lijst `RO_Sjablonen`, max. 1,5 MB), niet in de code. *Uitschakelen* verbergt de knop; *Verwijderen* wist het sjabloon (evaluaties blijven).
+- Het sjabloon wordt in de gegevens van de club bewaard (lijst `RO_Sjablonen`, max. 1,5 MB), niet in de code. In de proefomgeving (gegevens in de browser, enkele MB) blijft het Word-bestand apart op het toestel waar het opgeladen werd (zoals de filmpjes): het komt niet in de back-up en moet op elk toestel opnieuw opgeladen worden. Een volle browseropslag geeft nu een duidelijke melding. *Uitschakelen* verbergt de knop; *Verwijderen* wist het sjabloon (evaluaties blijven).
 - Geen extra rechten nodig: wie de evaluatie mag zien, mag ze als Word-bestand maken.
 
 ## POP/PAP, persoonlijk ontwikkelingsplan / persoonlijk actieplan (fase 3)
@@ -624,29 +624,16 @@ Tornooien, eetfestijnen, kampen, feesten en andere clubactiviteiten, elk met een
 - Lijsten `RO_Evenementen` en `RO_EvenementTaken` op de hoofdsite. Er staan geen persoonsgegevens van spelers of ouders in. De bewaartermijn (voorstel: 2 jaar na het evenement) bevestigen we in de DPIA.
 - Shiften en vrijwilligersroosters met externe inschrijvingen zitten er bewust niet in, want spelers en ouders hebben geen toegang tot de app.
 
-## Trainersontwikkeling (fase 6)
+## Trainersfiche
 
-De opvolging van de trainers: hun diploma's, hun bijscholing en trainingsbezoeken met feedback. Alle trainersrollen worden opgevolgd: hoofdtrainer, assistent-trainer, keeperstrainer en fysieke trainer.
+De module *Trainersontwikkeling* is geschrapt (op vraag van de club): de evaluatie van trainers gebeurt in *Trainersevaluatie*, de gegevens van een trainer staan op de **trainersfiche**. Er werd niets gewist: de lijsten `RO_TrainerKeuzes`, `RO_TrainerDiplomas`, `RO_TrainerBijscholingen` en `RO_Trainingsbezoeken` blijven bestaan (sportieve site) en in de back-up. Diploma's en bijscholing staan nu op de fiche; de trainingsbezoeken zijn niet meer te zien in de app. In een bestaande installatie verdwijnt de module uit het menu; ze blijft in *Administration Center → Modules* staan en kan daar uitgeschakeld worden.
 
-- **Wie ziet wat**:
-  - De trainer ziet enkel het eigen dossier (*Mijn ontwikkeling*).
-  - De TVJO en de coördinatoren (recht W) zien alle trainers.
-  - Andere trainers en de clubadministratie zien niets.
-- **Diploma's**:
-  - De club stelt zelf de lijst van diploma's en attesten op (*Diploma's en aandachtspunten*). De app legt geen externe norm op.
-  - Per trainer vul je het diploma in, met de datum van behalen en de geldigheid (leeg betekent onbeperkt geldig).
-  - Het overzicht toont wie geen diploma heeft, wie een verlopen diploma heeft en wie een diploma heeft dat binnen 90 dagen afloopt. Een filter toont enkel die trainers.
-- **Bijscholing**: naam, datum, uren en organisator. De uren worden opgeteld per seizoen. De trainer kan dit zelf invullen (recht A); de TVJO kan het voor iedereen.
-- **Trainingsbezoeken**:
-  - De TVJO of een coördinator geeft per aandachtspunt *sterk*, *in orde* of *werkpunt*, met feedback in eigen woorden. De club kiest de aandachtspunten zelf.
-  - Een bezoek blijft een **concept** tot het gedeeld wordt. Daarna ziet de trainer het, ook op het startscherm, en kan hij of zij reageren.
-  - De trainer kan de feedback zelf niet aanpassen.
-  - De bezoeker (of iemand met recht V) past het bezoek aan, stopt het delen of verwijdert het.
-- **Lijsten aanpassen**: diploma's en aandachtspunten kan je hernoemen en verbergen. Je kan ze enkel verwijderen zolang ze nergens gebruikt zijn.
-- **Export**: het overzicht gaat als CSV naar bijvoorbeeld een licentieaanvraag (recht E).
-- **Opslag**: de lijsten `RO_TrainerKeuzes`, `RO_TrainerDiplomas`, `RO_TrainerBijscholingen` en `RO_Trainingsbezoeken` staan op de sportieve site.
-- **Bewaartermijn**: voorstel is tot 2 jaar nadat de trainer de club verlaat. Dit moet nog bevestigd worden in de DPIA.
-- Feedback gaat over de training en de trainer, niet over spelers. Gezondheidsgegevens horen er niet in.
+- **Openen**: klik bij *Clubadministratie → Medewerkers* op een naam (de fiche staat onder de rollen), of open ze via de staf in het *Cluboverzicht*, het trainersdossier van de *Trainersevaluatie*, of het blok *Mijn diploma's* op de startpagina (`/staf/…`).
+- **Wie**: de clubadministratie (lezen; aanpassen met recht W), de beheerder van de trainersevaluatie (bv. de TVJO: lezen en diploma's aanvullen) en de trainer zelf (de eigen fiche). Andere trainers zien niets.
+- **Persoonlijke gegevens**: geboortedatum, telefoon, adres, postcode, woonplaats, nationaliteit, lidnummer bij de bond, bij de club sinds (met het aantal jaren), noodcontact en een notitie. Dezelfde kolommen als bij de spelersfiche in `RO_Personen`, plus de nieuwe kolom `ClubSinds` (mag ontbreken). Het e-mailadres pas je aan bij Medewerkers.
+- **Trainersdiploma's en bijscholing**: diploma met datum van behalen en geldigheid (leeg = onbeperkt; signaal bij verlopen of binnen 90 dagen), bijscholing met datum, uren (opgeteld per seizoen) en organisator. Gekoppeld aan het e-mailadres van de trainer. De club stelt de lijst van diploma's zelf op (*Lijst van diploma's van de club beheren*, `/staf/diplomas`); wat gebruikt is, kan je verbergen maar niet verwijderen.
+- **Historiek binnen de club**: de functies per seizoen uit de app (teamfuncties via het seizoen van het team, clubbrede functies). Wat vóór de app gebeurde, kan in de notitie.
+- **Bewaartermijn**: voorstel is tot 2 jaar nadat de trainer de club verlaat (te bevestigen in de DPIA).
 
 ## Infrastructuur en materiaal (fase 6)
 

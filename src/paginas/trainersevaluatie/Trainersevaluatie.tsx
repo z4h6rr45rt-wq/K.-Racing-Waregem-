@@ -289,7 +289,9 @@ export function Trainersdossier() {
   return (
     <div>
       <Link to="/trainersevaluatie" className="text-sm text-gedempt hover:text-rood">← Trainersevaluatie</Link>
-      <PaginaKop titel={`Trainersdossier ${data.naam(persoonId)}`} uitleg="Alle afgesloten evaluaties over de seizoenen heen, met per competentie de zelfscore en de score van de evaluator." />
+      <PaginaKop titel={`Trainersdossier ${data.naam(persoonId)}`} uitleg="Alle afgesloten evaluaties over de seizoenen heen, met per competentie de zelfscore en de score van de evaluator.">
+        <Link to={`/staf/${persoonId}`} className="text-sm text-gedempt hover:text-rood">Trainersfiche</Link>
+      </PaginaKop>
       <Melding ok={actie.ok} fout={actie.fout} />
       <Kaart className="mb-4 overflow-x-auto p-0">
         {evaluaties.length === 0 ? (

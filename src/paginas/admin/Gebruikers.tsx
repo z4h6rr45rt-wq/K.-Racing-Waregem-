@@ -1,3 +1,4 @@
+import { TrainersficheInhoud } from '../staf/Trainersfiche'
 import { hoofdletter } from '../../data/tekst'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -384,6 +385,7 @@ export function GebruikerDetail() {
           </Kaart>
         )}
       </div>
+      <TrainersficheInhoud persoonId={p.id} />
     </Vereist>
   )
 }

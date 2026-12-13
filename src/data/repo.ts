@@ -70,6 +70,8 @@ export type Persoon = {
   gearchiveerd: boolean
   importId: string
   fiche: SpelersFiche // optionele spelersfiche; leeg bij oude items
+  /** Trainersfiche: bij de club sinds (datum), leeg = onbekend */
+  clubSinds?: string
 }
 export type SpelerTeam = {
   id: string
@@ -141,6 +143,7 @@ export const map = {
     telefoon: s(i.Telefoon),
     gearchiveerd: b(i.Gearchiveerd),
     importId: s(i.ImportId),
+    clubSinds: s(i.ClubSinds),
     fiche: leesFiche(i),
   }),
   spelerTeam: (i: Item): SpelerTeam => ({

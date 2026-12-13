@@ -77,7 +77,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   evenementen: 'evenementen',
   trainersevaluatie: 'evaluatie',
   tornooien: 'tornooien',
-  trainersontwikkeling: 'trainers',
   infrastructuur: 'materiaal',
   rapportage: 'rapportage',
   financieel: 'euro',

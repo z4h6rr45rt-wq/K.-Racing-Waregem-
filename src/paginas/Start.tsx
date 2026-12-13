@@ -13,7 +13,7 @@ import { Icoon, type IcoonNaam } from '../iconen'
 import { OngelezenMededelingen } from './communicatie/Communicatie'
 import { TeBeantwoorden } from './formulieren/Formulieren'
 import { MijnEvenementTaken } from './evenementen/Evenementen'
-import { MijnTrainersontwikkeling } from './trainers/Trainers'
+import { MijnDiplomas } from './staf/Trainersfiche'
 import { InfrastructuurTeDoen } from './infrastructuur/Infrastructuur'
 import { FinancieelHerinnering } from './financieel/Financieel'
 import { MijnTesttrainingen, ScoutingOpvolging } from './scouting/Testtraining'
@@ -83,7 +83,7 @@ export function Start() {
           <TrainersevaluatieMeldingen />
           <HuiswerkTeBeoordelen />
           <MijnEvenementTaken />
-          <MijnTrainersontwikkeling />
+          <MijnDiplomas />
           <InfrastructuurTeDoen />
           <FinancieelHerinnering />
           {volgende && data && <Volgende a={volgende} data={data} teamNaam={teamNaam} nu={nu} nuIso={nuIso} />}

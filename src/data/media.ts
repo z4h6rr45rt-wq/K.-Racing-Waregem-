@@ -88,3 +88,8 @@ export async function haalVideo(sleutel: string): Promise<Blob | null> {
   if (!isLokaleVideo(sleutel)) return null
   return ((await doe('readonly', (s) => s.get(sleutel))) as Blob | undefined) ?? null
 }
+
+/** Een bestand (bv. een Word-sjabloon) bewaren op dit toestel, buiten de gegevens van de browser; geeft de sleutel (lokaal:...) */
+export const bewaarOpToestel = (bestand: Blob) => bewaarVideo(bestand)
+/** Bestand van dit toestel, of null als het op een ander toestel bewaard werd */
+export const haalVanToestel = (sleutel: string) => haalVideo(sleutel)
