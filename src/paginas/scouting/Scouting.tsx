@@ -74,6 +74,7 @@ import {
 } from '../../data/testtraining'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { laadStaf } from '../communicatie/staf'
+import type { LijstSleutel } from '../../data/schema'
 import { ExterneContacten } from './Contacten'
 import { SCOUT_VELDEN, dubbels, leesScoutLijst, raadKoppeling, zoekKolommen, type Koppeling, type ScoutRij } from '../../data/scoutingImport'
 
@@ -262,7 +263,7 @@ export function Scouting() {
       ) : tab === 'contacten' ? (
         <ExterneContacten magAanmaken={r.heeft('A')} magVerwijderen={r.heeft('V')} />
       ) : tab === 'opschonen' ? (
-        <Opschonen data={data} herlaad={herlaad} />
+        <Opschonen data={data} herlaad={herlaad} magAllesWissen={isCoordinator(r)} />
       ) : (
         <Overzicht data={data} />
       )}
@@ -571,7 +572,83 @@ async function verwijderFiche(s: Sessie, data: Data, sp: ExterneSpeler) {
   await s.repo.verwijder('scoutspelers', sp.id, sp.naam)
 }
 
-function Opschonen({ data, herlaad }: { data: Data; herlaad: () => void }) {
+const LEEGMAKEN: { lijsten: LijstSleutel[]; naam: string }[] = [
+  { lijsten: ['scoutspelers', 'scoutverslagen', 'testtrainingen', 'testfeedback'], naam: 'Spelerfiches, met verslagen, testtrainingen en feedback' },
+  { lijsten: ['scoutopdrachten'], naam: 'Scoutingopdrachten' },
+  { lijsten: ['rekrutering'], naam: 'Vertrekkende spelers (rekruteringsdossiers)' },
+  { lijsten: ['scoutcontacten'], naam: 'Externe contacten' },
+]
+
+/** Scouting en rekrutering in één keer leegmaken (bv. na een proefimport). Enkel TVJO of hoofdscout, met bevestiging. */
+function AllesLeegmaken({ klaar }: { klaar: () => void }) {
+  const s = useSessie()
+  const actie = useActie()
+  const [open, setOpen] = useState(false)
+  const [keuze, setKeuze] = useState<Set<number>>(() => new Set(LEEGMAKEN.map((_, i) => i)))
+  const [bevestig, setBevestig] = useState('')
+  const { data: aantallen, herlaad } = useLaden(async () => {
+    const uit: Record<string, number> = {}
+    for (const g of LEEGMAKEN) for (const l of g.lijsten) uit[l] = (await s.repo.lijst(l, (i) => i.id).catch(() => [])).length
+    return uit
+  }, [s])
+  const aantal = (i: number) => LEEGMAKEN[i].lijsten.reduce((n, l) => n + (aantallen?.[l] ?? 0), 0)
+
+  function wis() {
+    void actie.voer(async () => {
+      if (bevestig.trim().toUpperCase() !== 'LEEGMAKEN') throw new Error('Typ LEEGMAKEN om te bevestigen.')
+      let n = 0
+      for (const i of keuze)
+        for (const l of LEEGMAKEN[i].lijsten)
+          for (const id of await s.repo.lijst(l, (x) => x.id)) {
+            await s.repo.verwijder(l, id, 'scouting leeggemaakt')
+            n++
+          }
+      setBevestig('')
+      setOpen(false)
+      herlaad()
+      klaar()
+      return `Scouting en rekrutering leeggemaakt: ${n} item(s) verwijderd.`
+    })
+  }
+
+  return (
+    <Kaart className="mb-4 border-rood/40" aria-label="Alles leegmaken">
+      <Melding ok={actie.ok} fout={actie.fout} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Alles leegmaken</h2>
+          <p className="text-sm text-gedempt">Bv. na een proefimport. Verwijdert de gekozen gegevens van scouting en rekrutering voor iedereen; dit kan niet ongedaan gemaakt worden (enkel via een back-up). Spelers die al aangesloten zijn, blijven in Spelersbeheer.</p>
+        </div>
+        {!open && <Knop variant="gevaar" onClick={() => setOpen(true)}>Alles leegmaken …</Knop>}
+      </div>
+      {open && (
+        <div className="mt-3 space-y-3">
+          <fieldset className="space-y-1">
+            <legend className="label">Wat leegmaken</legend>
+            {LEEGMAKEN.map((g, i) => (
+              <label key={g.naam} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={keuze.has(i)} onChange={(e) => setKeuze((k) => { const n = new Set(k); if (e.target.checked) n.add(i); else n.delete(i); return n })} />
+                {g.naam} <span className="text-gedempt">({aantallen ? aantal(i) : '…'})</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="max-w-xs">
+            <label className="label" htmlFor="leeg-bevestig">Typ LEEGMAKEN om te bevestigen</label>
+            <input id="leeg-bevestig" className="veld" autoComplete="off" value={bevestig} onChange={(e) => setBevestig(e.target.value)} />
+          </div>
+          <div className="flex gap-2">
+            <Knop variant="gevaar" disabled={actie.bezig || !keuze.size || bevestig.trim().toUpperCase() !== 'LEEGMAKEN'} onClick={wis}>
+              {actie.bezig ? 'Bezig met leegmaken …' : 'Definitief leegmaken'}
+            </Knop>
+            <Knop variant="secundair" onClick={() => { setOpen(false); setBevestig('') }}>Annuleren</Knop>
+          </div>
+        </div>
+      )}
+    </Kaart>
+  )
+}
+
+function Opschonen({ data, herlaad, magAllesWissen }: { data: Data; herlaad: () => void; magAllesWissen: boolean }) {
   const s = useSessie()
   const actie = useActie()
   const lijst = data.alleSpelers.filter((sp) => overBewaartermijn(sp, data.alleVerslagen, vandaag()) && !(sp.fase === 'akkoord' && !sp.persoonId))
@@ -593,6 +670,7 @@ function Opschonen({ data, herlaad }: { data: Data; herlaad: () => void }) {
           Wie aansloot, staat vanaf dan in Spelersbeheer.
         </p>
       </Kaart>
+      {magAllesWissen && <AllesLeegmaken klaar={herlaad} />}
       <Kaart className="overflow-x-auto p-0">
         {lijst.length === 0 ? <p className="p-5 text-sm text-gedempt">Geen fiches over de bewaartermijn.</p> : (
           <table className="tabel" aria-label="Dossiers over de bewaartermijn">

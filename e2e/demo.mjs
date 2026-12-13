@@ -2319,6 +2319,20 @@ try {
       await contacten.getByRole('button', { name: 'FC Fictief Contact Fictief verwijderen' }).click()
       await page.getByText('Contact verwijderd.').waitFor()
       ok('extern contact verwijderd')
+
+      // alles leegmaken (TVJO/hoofdscout, met bevestiging)
+      await page.getByRole('button', { name: 'Opschonen' }).click()
+      const leeg = page.getByRole('region', { name: 'Alles leegmaken' }).or(page.locator('[aria-label="Alles leegmaken"]'))
+      await leeg.getByRole('button', { name: 'Alles leegmaken …' }).click()
+      check(await leeg.getByRole('button', { name: 'Definitief leegmaken' }).isDisabled(), 'leegmaken pas na bevestiging')
+      await leeg.getByLabel('Typ LEEGMAKEN om te bevestigen').fill('leegmaken')
+      await leeg.getByRole('button', { name: 'Definitief leegmaken' }).click()
+      await page.getByText(/Scouting en rekrutering leeggemaakt: \d+ item\(s\) verwijderd\./).waitFor({ timeout: 60000 })
+      const over = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('racone-demo-v25') || '{}'); return ['scoutspelers', 'scoutverslagen', 'scoutopdrachten', 'testtrainingen', 'testfeedback', 'rekrutering', 'scoutcontacten'].map((l) => (d[l] ?? []).length).join(',') })
+      check(over === '0,0,0,0,0,0,0', `scouting en rekrutering leeg (${over})`)
+      await page.getByRole('button', { name: 'Overzicht' }).click()
+      await page.waitForTimeout(300)
+      check(!(await page.getByText('Lowie Bracke').count()), 'overzicht scouting is leeg')
     }
   }
 
