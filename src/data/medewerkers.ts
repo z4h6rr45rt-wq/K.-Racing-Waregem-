@@ -85,3 +85,24 @@ export function stafPerTeam(
     ]),
   )
 }
+
+/**
+ * Nieuw staflid voor een team (vanuit Spelersbeheer): bestaat er al iemand met dit e-mailadres, dan krijgt die
+ * enkel de functie bij het team erbij; anders een nieuwe persoon. Gearchiveerde personen worden niet hergebruikt.
+ */
+export function staflidVoorTeam(
+  invoer: { email: string; voornaam: string; achternaam: string; rolId: string; teamId: string },
+  personen: { id: string; email: string; gearchiveerd: boolean; voornaam: string; achternaam: string }[],
+): { bestaand: { id: string; email: string; voornaam: string } | null; nieuw: Record<string, unknown> | null } {
+  const email = invoer.email.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Geef een geldig e-mailadres (het Microsoft 365-account van het staflid).')
+  if (!invoer.rolId) throw new Error('Kies een functie.')
+  if (!invoer.teamId) throw new Error('Kies een team.')
+  const zelfde = personen.find((p) => p.email.trim().toLowerCase() === email)
+  if (zelfde?.gearchiveerd) throw new Error('Er is een gearchiveerde persoon met dit e-mailadres. Haal die eerst uit het archief in Administration Center → Gebruikers.')
+  if (zelfde) return { bestaand: { id: zelfde.id, email, voornaam: zelfde.voornaam }, nieuw: null }
+  const voornaam = invoer.voornaam.trim()
+  const achternaam = invoer.achternaam.trim()
+  if (!voornaam || !achternaam) throw new Error('Geef de voornaam en de achternaam van het nieuwe staflid.')
+  return { bestaand: null, nieuw: { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam, Email: email, Gearchiveerd: false } }
+}

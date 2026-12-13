@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, teamToekenningen } from './medewerkers'
+import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, staflidVoorTeam, teamToekenningen } from './medewerkers'
 
 describe('medewerkers aan teams koppelen', () => {
   const p = { id: 'p1', email: 'trainer@voorbeeld.test' }
@@ -49,5 +49,26 @@ describe('medewerkers aan teams koppelen', () => {
     const rollen = [{ id: 'rs', code: 'speler', naam: 'Speler' }, { id: 'ro', code: 'ouder', naam: 'Ouder' }]
     const personen = [{ id: 's', voornaam: 'Speler', achternaam: 'Test', email: 's@voorbeeld.test', gearchiveerd: false }]
     expect(stafPerTeam([{ persoonId: 's', rolId: 'rs', teamId: 't1' }, { persoonId: 's', rolId: 'ro', teamId: 't1' }], personen, rollen).size).toBe(0)
+  })
+})
+
+describe('nieuw staflid vanuit Spelersbeheer', () => {
+  const personen = [
+    { id: 'p1', email: 'Kris@Voorbeeld.test', gearchiveerd: false, voornaam: 'Kris', achternaam: 'Test' },
+    { id: 'p2', email: 'oud@voorbeeld.test', gearchiveerd: true, voornaam: 'Oud', achternaam: 'Test' },
+  ]
+  const basis = { email: '', voornaam: 'Nieuw', achternaam: 'Test', rolId: 'r1', teamId: 't1' }
+  it('bestaand e-mailadres: enkel de functie erbij', () => {
+    expect(staflidVoorTeam({ ...basis, email: ' kris@voorbeeld.test ' }, personen)).toEqual({ bestaand: { id: 'p1', email: 'kris@voorbeeld.test', voornaam: 'Kris' }, nieuw: null })
+  })
+  it('nieuw e-mailadres: nieuwe persoon', () => {
+    expect(staflidVoorTeam({ ...basis, email: 'Nieuw@Voorbeeld.test' }, personen).nieuw).toEqual({ Title: 'Nieuw Test', Voornaam: 'Nieuw', Achternaam: 'Test', Email: 'nieuw@voorbeeld.test', Gearchiveerd: false })
+  })
+  it('fouten', () => {
+    expect(() => staflidVoorTeam({ ...basis, email: 'geen-adres' }, personen)).toThrow(/e-mailadres/)
+    expect(() => staflidVoorTeam({ ...basis, email: 'oud@voorbeeld.test' }, personen)).toThrow(/gearchiveerde/)
+    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', voornaam: '' }, personen)).toThrow(/voornaam/)
+    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', rolId: '' }, personen)).toThrow(/functie/)
+    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', teamId: '' }, personen)).toThrow(/team/)
   })
 })

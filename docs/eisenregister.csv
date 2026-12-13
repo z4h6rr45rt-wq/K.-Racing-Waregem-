@@ -197,3 +197,4 @@ E195;Ouder komt in het portaal via het contact-e-mailadres op de spelersfiche; s
 E196;Administration Center Modules: modules die met een update bijkwamen toevoegen (staat uit), zonder bestaande gegevens te wijzigen;beheer;Admin;1;getest;e2e leeg
 E197;Huiswerk: staf bekijkt het spelersportaal als een speler van het team (zonder af te melden); in demo/proef ook een testfilmpje opladen;gebruiker;Huiswerk;3;getest;e2e demo
 E198;Kolom stafleden toont geen spelers of ouders met een rol voor het spelersportaal;beheer;Admin;1;getest;unit + e2e demo
+E199;Spelersbeheer: knop Nieuw staflid (trainer of afgevaardigde aan een team koppelen, bestaand e-mailadres krijgt enkel de functie erbij) en staf van het gekozen team boven de spelers;gebruiker;Spelers;1;getest;unit + e2e demo

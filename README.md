@@ -50,6 +50,8 @@ De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier 
 - **Vanuit scouting**: bij *Aansluiten* gaan geslacht, nationaliteit, woonplaats, posities, voet, lengte, gewicht en het parcours mee naar de spelersfiche, en de contactgegevens van mama of papa; adres en school (van vroeger) enkel als er een toestemmingsdatum is.
 - **Bestaande installaties**: de nieuwe kolommen van `RO_Personen` worden enkel toegevoegd; bestaande spelers krijgen een lege fiche. Er wordt niets overschreven.
 
+**Nieuw staflid vanuit Spelersbeheer:** wie stafleden mag toevoegen (clubadministratie of beheerder), ziet in *Spelers* de knop *Nieuw staflid*: e-mailadres (het Microsoft 365-account), voornaam, achternaam, functie (hoofdtrainer, assistent-trainer, keeperstrainer, fysieke trainer of afgevaardigde) en team. Bestaat het e-mailadres al, dan krijgt die persoon enkel de functie bij het team erbij (nooit dubbel). Kies je bovenaan een team, dan staat de staf van dat team boven de spelerslijst. Clubbrede functies (TVJO, coördinator, ...) blijven in *Administration Center → Gebruikers*.
+
 ## Planning en kalender
 
 - **Wie plant:** enkel coördinatoren (sportief en jeugd), TVJO, clubadministratie en Super Administrator voegen trainingen, wedstrijden en activiteiten toe, wijzigen ze of verwijderen ze. Trainers en de andere rollen bekijken enkel de planning van hun eigen team(s) en de clubbrede activiteiten. Dit staat in de rechtenmatrix (module *Planning en kalender*) en is daar aanpasbaar.
