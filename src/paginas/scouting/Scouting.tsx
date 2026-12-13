@@ -74,7 +74,7 @@ import {
 } from '../../data/testtraining'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { laadStaf } from '../communicatie/staf'
-import { dubbels, leesScoutLijst, type ScoutRij } from '../../data/scoutingImport'
+import { SCOUT_VELDEN, dubbels, leesScoutLijst, raadKoppeling, zoekKolommen, type Koppeling, type ScoutRij } from '../../data/scoutingImport'
 
 export const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 const getal = (x: number | null | undefined) => (x === null || x === undefined ? '–' : x.toFixed(1).replace('.', ','))
@@ -915,34 +915,66 @@ export function ScoutingImport() {
   const nav = useNavigate()
   const actie = useActie()
   const { data } = useLaden(() => laad(s, r), [s])
-  const [gelezen, setGelezen] = useState<{ bestand: string; rijen: ScoutRij[]; herkend: Record<string, string> } | null>(null)
+  const [bestand, setBestand] = useState<{ naam: string; bladen: { naam: string; data: unknown[][] }[] } | null>(null)
+  const [blad, setBlad] = useState(0)
+  const [koppeling, setKoppeling] = useState<Koppeling | null>(null)
+  const [koppelOpen, setKoppelOpen] = useState(false)
   const [uit, setUit] = useState<Set<number>>(new Set())
 
   async function lees(f: File | undefined) {
     if (!f) return
     actie.setFout(null)
-    setGelezen(null)
+    setBestand(null)
     try {
-      let tabellen: unknown[][][]
+      let bladen: { naam: string; data: unknown[][] }[]
       if (/\.xlsx$/i.test(f.name)) {
         const { default: leesXlsx } = await import('read-excel-file/browser')
-        tabellen = (await leesXlsx(f)).map((b) => b.data as unknown[][])
+        bladen = (await leesXlsx(f)).map((b) => ({ naam: b.sheet, data: b.data as unknown[][] }))
       } else if (/\.(csv|txt)$/i.test(f.name)) {
         const { default: Papa } = await import('papaparse')
         const bytes = new Uint8Array(await f.arrayBuffer())
         const utf = new TextDecoder('utf-8').decode(bytes)
-        tabellen = [Papa.parse<string[]>(utf.includes('�') ? new TextDecoder('windows-1252').decode(bytes) : utf, { skipEmptyLines: true }).data]
+        bladen = [{ naam: f.name, data: Papa.parse<string[]>(utf.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(bytes) : utf, { skipEmptyLines: true }).data }]
       } else throw new Error('Kies een Excel- (.xlsx) of CSV-bestand.')
-      const blad = tabellen.map(leesScoutLijst).find((x) => x.rijen.length) ?? leesScoutLijst(tabellen[0] ?? [])
-      if (!blad.rijen.length) throw new Error(blad.fouten[0])
-      setGelezen({ bestand: f.name, rijen: blad.rijen, herkend: blad.herkend })
+      bladen = bladen.filter((b) => b.data.some((r) => r.some((c) => String(c ?? '').trim())))
+      if (!bladen.length) throw new Error('Het bestand is leeg.')
+      const i = Math.max(0, bladen.findIndex((b) => raadKoppeling(b.data)))
+      setBestand({ naam: f.name, bladen })
+      setBlad(i)
+      setKoppeling(raadKoppeling(bladen[i].data))
+      setKoppelOpen(!raadKoppeling(bladen[i].data))
       setUit(new Set())
     } catch (e) {
       actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
     }
   }
 
+  function kiesBlad(i: number) {
+    setBlad(i)
+    setKoppeling(raadKoppeling(bestand!.bladen[i].data))
+    setUit(new Set())
+  }
+  function kiesKop(kop: number) {
+    const rij = bestand!.bladen[blad].data[kop] ?? []
+    setKoppeling({ kop, kolommen: zoekKolommen(rij.map((c) => String(c ?? ''))) })
+    setUit(new Set())
+  }
+  function kiesKolom(veld: string, i: number) {
+    const k = { ...(koppeling?.kolommen ?? {}) }
+    for (const [v, j] of Object.entries(k)) if (j === i) delete k[v]
+    if (i >= 0) k[veld] = i
+    else delete k[veld]
+    setKoppeling({ kop: koppeling?.kop ?? 0, kolommen: k })
+    setUit(new Set())
+  }
+
   if (!data) return <Vereist ok={r.heeft('A')}><Laden /></Vereist>
+  const tabel = bestand?.bladen[blad]?.data ?? []
+  const lezing = bestand ? leesScoutLijst(tabel, koppeling ?? { kop: 0, kolommen: {} }) : null
+  const gelezen = bestand && lezing?.rijen.length ? { bestand: bestand.naam, rijen: lezing.rijen, herkend: lezing.herkend } : null
+  const kopRij = (tabel[koppeling?.kop ?? 0] ?? []).map((c) => String(c ?? '').trim())
+  const kolomNaam = (i: number) => kopRij[i] || `Kolom ${i + 1}`
+  const breedte = Math.max(0, ...tabel.slice(0, 30).map((r) => r.length))
   const dubbel = gelezen ? dubbels(gelezen.rijen, data.spelers) : new Map<number, string>()
   const kiesbaar = (x: ScoutRij) => !x.fout && !dubbel.has(x.rij)
   const gekozen = (gelezen?.rijen ?? []).filter((x) => kiesbaar(x) && !uit.has(x.rij))
@@ -984,6 +1016,41 @@ export function ScoutingImport() {
           <input id="si-bestand" type="file" accept=".xlsx,.csv,.txt" className="veld" onChange={(e) => void lees(e.target.files?.[0])} />
         </div>
         <p className="text-xs text-gedempt">Geen blessures of andere medische info importeren. Persoonsgegevens van echte spelers en ouders pas na de DPIA en met de nodige toestemming.</p>
+        {bestand && (
+          <details open={koppelOpen || !gelezen} onToggle={(e) => setKoppelOpen(e.currentTarget.open)} className="rounded-xl border border-rand p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Kolommen koppelen {gelezen ? <span className="font-normal text-gedempt">(automatisch herkend, hier aan te passen)</span> : <span className="font-normal text-rood">(kies zelf de kopregel en minstens de kolom met de naam)</span>}</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {bestand.bladen.length > 1 && (
+                <div>
+                  <label className="label" htmlFor="si-blad">Werkblad</label>
+                  <select id="si-blad" className="veld" value={blad} onChange={(e) => kiesBlad(Number(e.target.value))}>
+                    {bestand.bladen.map((b, i) => <option key={i} value={i}>{b.naam}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="si-kop">Regel met de kolomnamen</label>
+                <select id="si-kop" className="veld" value={koppeling?.kop ?? 0} onChange={(e) => kiesKop(Number(e.target.value))}>
+                  {tabel.slice(0, 30).map((r, i) => (
+                    <option key={i} value={i}>Regel {i + 1}: {r.map((c) => String(c ?? '').trim()).filter(Boolean).slice(0, 6).join(' | ').slice(0, 90) || '(leeg)'}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+              {Object.entries(SCOUT_VELDEN).map(([veld, label]) => (
+                <div key={veld}>
+                  <label className="label" htmlFor={`si-${veld}`}>{label}</label>
+                  <select id={`si-${veld}`} className="veld" value={koppeling?.kolommen[veld] ?? -1} onChange={(e) => kiesKolom(veld, Number(e.target.value))}>
+                    <option value={-1}>niet inlezen</option>
+                    {Array.from({ length: breedte }, (_, i) => <option key={i} value={i}>{kolomNaam(i)}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+        {bestand && !gelezen && lezing?.fouten[0] && <p className="text-sm text-rood">{lezing.fouten[0]}</p>}
         {gelezen && (
           <>
             <p className="text-sm text-gedempt">

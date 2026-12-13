@@ -2286,6 +2286,15 @@ try {
       await page.getByText('1 spelerfiche(s) aangemaakt via import.').waitFor()
       const nieuw = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').scoutspelers ?? []).filter((x) => x.Title === 'Ruben Verzonnen').map((x) => `${x.Geboortedatum} ${x.Positie} ${x.Voet} ${x.Fase} ${x.ContactEmail}`))
       check(nieuw.length === 1 && nieuw[0] === '2014-05-02 doelman rechts gespot ouder.ruben@voorbeeld.test', `spelerfiche uit Excel aangemaakt (${nieuw.join(', ')})`)
+      // onbekende kolomnamen: zelf koppelen
+      await page.getByRole('link', { name: 'Importeren (Excel)' }).click()
+      await page.getByLabel('Bestand (.xlsx of .csv)').setInputFiles({ name: 'eigen-lijst-fictief.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx([['Lijst (fictief)'], ['Wie', 'Ploeg'], ['Nora Bedacht (fictief)', 'KV Voorbeeld']]) })
+      await page.getByText(/kies zelf de kopregel/).waitFor()
+      await page.getByLabel('Regel met de kolomnamen').selectOption({ index: 1 })
+      await page.getByLabel('Naam (volledig)').selectOption({ label: 'Wie' })
+      await page.getByLabel('Club', { exact: true }).selectOption({ label: 'Ploeg' })
+      await page.getByRole('table', { name: 'Voorbeeld import' }).getByText('Nora Bedacht (fictief)').waitFor()
+      ok('onbekende kolommen zelf gekoppeld')
     }
   }
 

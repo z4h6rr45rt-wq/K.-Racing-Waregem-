@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dubbels, leesPositie, leesScoutLijst } from './scoutingImport'
+import { dubbels, leesPositie, leesScoutLijst, raadKoppeling } from './scoutingImport'
 import type { ExterneSpeler } from './scouting'
 
 // Fictieve spelers
@@ -40,7 +40,17 @@ describe('scoutinglijst lezen', () => {
   it('enkel een jaartal in de kolom geboortedatum', () => {
     expect(leesScoutLijst([['Naam', 'Geboortedatum'], ['A B', '2014']]).rijen[0]).toMatchObject({ geboortejaar: 2014, geboortedatum: '' })
   })
+  it('ruimere kolomnamen en kopregel lager in het blad', () => {
+    const data = [...Array.from({ length: 14 }, () => ['']), ['NAAM + VOORNAAM', 'Geboortedatum speler', 'Huidige club speler', 'GSM-nummer'], ['Verzonnen Lou', '2015-03-14', 'FC Fictief', '0470']]
+    expect(raadKoppeling(data)).toEqual({ kop: 14, kolommen: { naam: 0, geboortedatum: 1, club: 2 } })
+    expect(leesScoutLijst(data).rijen[0]).toMatchObject({ naam: 'Verzonnen Lou', geboortejaar: 2015, club: 'FC Fictief' })
+  })
+  it('zelf gekoppelde kolommen', () => {
+    const data = [['Wie', 'Wanneer', 'Ploeg'], ['Lou Verzonnen', '14/03/2015', 'FC Fictief']]
+    expect(leesScoutLijst(data).rijen).toHaveLength(0)
+    expect(leesScoutLijst(data, { kop: 0, kolommen: { naam: 0, geboortedatum: 1, club: 2 } }).rijen[0]).toMatchObject({ naam: 'Lou Verzonnen', geboortedatum: '2015-03-14', club: 'FC Fictief' })
+  })
   it('geen kopregel', () => {
-    expect(leesScoutLijst([['Iets', 'Anders']]).fouten[0]).toMatch(/Geen kopregel/)
+    expect(leesScoutLijst([['Iets', 'Anders']]).fouten[0]).toMatch(/Geen kolom met de naam/)
   })
 })

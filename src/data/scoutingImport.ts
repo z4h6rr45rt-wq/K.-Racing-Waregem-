@@ -80,24 +80,55 @@ const getal = (w: unknown, min: number, max: number): number | null => {
   return String(w ?? '').trim() && Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null
 }
 
-function zoekKolommen(kop: string[]): Record<string, number> {
+/** Velden die een kolom kunnen krijgen, met hun naam voor het koppelen */
+export const SCOUT_VELDEN: Record<string, string> = {
+  naam: 'Naam (volledig)', voornaam: 'Voornaam', achternaam: 'Achternaam', geboortedatum: 'Geboortedatum', geboortejaar: 'Geboortejaar',
+  geslacht: 'Geslacht', club: 'Club', niveau: 'Niveau', positie: 'Positie', positie2: 'Positie 2', voet: 'Voet', woonplaats: 'Woonplaats',
+  nationaliteit: 'Nationaliteit', lengte: 'Lengte', gewicht: 'Gewicht', contactNaam: 'Contact (naam ouder)', contactTelefoon: 'GSM ouder',
+  contactEmail: 'E-mail ouder', notitie: 'Opmerkingen',
+}
+
+/** Kolommen herkennen: eerst exacte namen, dan namen die met een gekende naam beginnen of hem bevatten */
+export function zoekKolommen(kop: string[]): Record<string, number> {
   const n = kop.map((k) => normaal(k))
   const uit: Record<string, number> = {}
-  for (const [veld, namen] of Object.entries(KOPPEN)) {
-    const i = n.findIndex((k, j) => namen.includes(k) && !Object.values(uit).includes(j))
-    if (i >= 0) uit[veld] = i
+  const vrij = (j: number) => !!n[j] && !Object.values(uit).includes(j)
+  const pas = (test: (k: string, x: string) => boolean) => {
+    for (const [veld, namen] of Object.entries(KOPPEN)) {
+      if (veld in uit) continue
+      const i = n.findIndex((k, j) => vrij(j) && namen.some((x) => test(k, x)))
+      if (i >= 0) uit[veld] = i
+    }
+  }
+  pas((k, x) => k === x)
+  pas((k, x) => x.length > 3 && k.startsWith(x + ' '))
+  pas((k, x) => x.length > 4 && ` ${k} `.includes(` ${x} `))
+  // "naam" zonder meer als het geen voornaam/achternaam is
+  if (!('naam' in uit) && !('voornaam' in uit && 'achternaam' in uit)) {
+    const i = n.findIndex((k, j) => vrij(j) && /\bnaam\b/.test(k) && !/(ouder|mama|papa|contact|club|school|trainer)/.test(k))
+    if (i >= 0) uit.naam = i
   }
   return uit
 }
 
-export function leesScoutLijst(data: unknown[][]): { rijen: ScoutRij[]; herkend: Record<string, string>; fouten: string[] } {
-  const kopIndex = data.slice(0, 10).findIndex((r) => {
+export type Koppeling = { kop: number; kolommen: Record<string, number> }
+
+/** Kopregel en kolommen zoeken in de eerste 30 regels */
+export function raadKoppeling(data: unknown[][]): Koppeling | null {
+  const kop = data.slice(0, 30).findIndex((r) => {
     const k = zoekKolommen(r.map((c) => String(c ?? '')))
     return 'naam' in k || ('voornaam' in k && 'achternaam' in k)
   })
-  if (kopIndex < 0) return { rijen: [], herkend: {}, fouten: ['Geen kopregel gevonden met een kolom Naam (of Voornaam en Achternaam).'] }
-  const kop = data[kopIndex].map((c) => String(c ?? '').trim())
-  const k = zoekKolommen(kop)
+  return kop < 0 ? null : { kop, kolommen: zoekKolommen(data[kop].map((c) => String(c ?? ''))) }
+}
+
+export function leesScoutLijst(data: unknown[][], koppeling?: Koppeling | null): { rijen: ScoutRij[]; herkend: Record<string, string>; fouten: string[] } {
+  const kg = koppeling ?? raadKoppeling(data)
+  if (!kg || !('naam' in kg.kolommen || 'voornaam' in kg.kolommen || 'achternaam' in kg.kolommen))
+    return { rijen: [], herkend: {}, fouten: ['Geen kolom met de naam van de speler gevonden. Kies hieronder zelf de kopregel en de kolommen.'] }
+  const kopIndex = kg.kop
+  const k = kg.kolommen
+  const kop = (data[kopIndex] ?? []).map((c) => String(c ?? '').trim())
   const herkend = Object.fromEntries(Object.entries(k).map(([veld, i]) => [veld, kop[i]]))
   const rijen: ScoutRij[] = []
   data.slice(kopIndex + 1).forEach((r, i) => {
