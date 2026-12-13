@@ -18,6 +18,7 @@ import {
   rolVoor,
   stapVan,
   vorige,
+  zelfTerugneembaar,
   type Competentie,
   type Logregel,
   type Niveau,
@@ -53,7 +54,7 @@ export function StapBalk({ status }: { status: Status }) {
 const scoreTekst = (s: Score | undefined, schaal: Niveau[]) => (s === undefined ? '–' : s === 'nvt' ? 'n.v.t.' : `${s} ${schaal[s - 1]?.naam ?? ''}`.trim())
 const nieuwId = () => Math.random().toString(36).slice(2, 9)
 
-type Concept = Pick<TrainerEvaluatie, 'scores' | 'observaties' | 'sterktes' | 'werkpunten' | 'opvolging' | 'behaaldDiploma'>
+type Concept = Pick<TrainerEvaluatie, 'scores' | 'observaties' | 'sterktes' | 'werkpunten' | 'opvolging' | 'behaaldDiploma' | 'gespreksdatum'>
 
 function ScoreKeuze({ label, waarde, schaal, kies, uit }: { label: string; waarde: Score | undefined; schaal: Niveau[]; kies: (s: Score | undefined) => void; uit: boolean }) {
   const opties: Score[] = [1, 2, 3, 4, 'nvt']
@@ -104,7 +105,9 @@ export function TrainersevaluatieDetail() {
   const evaluator = rol === 'evaluator' || (rol === 'beheerder' && e.evaluatorId === data.r.ikId)
   const beheerder = data.r.beheerder
   const idx = STATUSSEN.indexOf(e.status)
-  const zelfBewerkbaar = trainer && (e.status === 'zelfevaluatie' || e.status === 'aangemaakt')
+  const zelfBewerkbaar = trainer && e.status === 'zelfevaluatie'
+  // Voor het gesprek kan de evaluator de gespreksdatum nog (her)plannen
+  const datumBewerkbaar = evaluator && idx <= STATUSSEN.indexOf('observatie')
   const evalBewerkbaar = evaluator && idx <= STATUSSEN.indexOf('observatie')
   const afsprakenBewerkbaar = evaluator && e.status === 'afspraken'
   const zieEval = evaluatorScoresZichtbaar(e.status, rol)
@@ -127,6 +130,7 @@ export function TrainersevaluatieDetail() {
     }
     const log: Logregel[] = logActie ? [...vers.log, { door: s.email, actie: logActie, op: new Date().toISOString() }] : vers.log
     const velden: Record<string, unknown> = { Scores: JSON.stringify(scores), Log: JSON.stringify(log), ...extra }
+    if (datumBewerkbaar) velden.Gespreksdatum = h.gespreksdatum
     if (evalBewerkbaar) Object.assign(velden, { Observaties: JSON.stringify(h.observaties), BehaaldDiploma: h.behaaldDiploma.trim() })
     if (afsprakenBewerkbaar) Object.assign(velden, { Sterktes: h.sterktes.trim(), Werkpunten: JSON.stringify(h.werkpunten.slice(0, MAX_WERKPUNTEN)), Opvolging: JSON.stringify(h.opvolging) })
     await s.repo.wijzig('trainerEvaluaties', e!.id, velden)
@@ -142,6 +146,23 @@ export function TrainersevaluatieDetail() {
     if (e!.status === 'observatie' && waarschuwing && !window.confirm(`${waarschuwing} Toch naar het gesprek?`)) return
     voer(() => bewaar({ Status: doel }, `naar ${STATUS_NAAM[doel]}`), doel === 'observatie' ? 'Zelfevaluatie ingediend. De evaluator kan nu verder.' : `Evaluatie staat nu op ${STATUS_NAAM[doel]}.`)
   }
+  function vraagZelf() {
+    const datum = h.gespreksdatum
+    if (!window.confirm(`De trainer ${data!.naam(e!.trainerId)} krijgt de opdracht om de zelfevaluatie in te vullen${datum ? ` vóór ${datumNl(deadlineZelf(datum))} (een week voor het gesprek)` : ''}. Je scores en observaties blijven verborgen tot het gesprek. Doorgaan?`)) return
+    voer(() => bewaar({ Status: 'zelfevaluatie', ZonderZelf: false }, 'zelfevaluatie gevraagd aan de trainer'), 'Zelfevaluatie gevraagd. De trainer ziet de opdracht op de startpagina.')
+  }
+  function zonderZelf() {
+    if (!window.confirm('Verder zonder zelfevaluatie? De trainer krijgt geen opdracht en ziet de evaluatie pas bij het gesprek.')) return
+    voer(() => bewaar({ Status: 'observatie', ZonderZelf: true }, 'verder zonder zelfevaluatie'), 'De evaluatie gaat verder zonder zelfevaluatie.')
+  }
+  function terugnemen() {
+    if (!window.confirm('De vraag om de zelfevaluatie terugnemen? De trainer ziet de evaluatie dan niet meer tot je ze opnieuw vraagt.')) return
+    voer(() => bewaar({ Status: 'aangemaakt' }, 'vraag om zelfevaluatie teruggenomen'), 'Teruggezet naar Aangemaakt: de trainer ziet de evaluatie niet meer.')
+  }
+  const trainerMail = data.personen.get(e.trainerId)?.email ?? ''
+  const mailto = trainerMail
+    ? `mailto:${trainerMail}?subject=${encodeURIComponent('Zelfevaluatie invullen')}&body=${encodeURIComponent(`Dag ${data.naam(e.trainerId)},\n\nWil je in de app je zelfevaluatie invullen${e.gespreksdatum ? ` vóór ${datumNl(deadlineZelf(e.gespreksdatum))}` : ''}, als voorbereiding op ons gesprek${e.gespreksdatum ? ` van ${datumNl(e.gespreksdatum)}` : ''}?\n${window.location.origin}${window.location.pathname}#/trainersevaluatie/${e.id}\n\nAlvast bedankt.`)}`
+    : ''
   function akkoord() {
     voer(async () => {
       const vers = (await s.repo.lijst('trainerEvaluaties', map.trainerEvaluatie)).find((x) => x.id === e!.id) ?? e!
@@ -338,8 +359,9 @@ export function TrainersevaluatieDetail() {
           <Kaart>
             <h2 className="mb-1 text-lg font-bold">Stap {stapVan(e.status) + 1}: {STAPPEN[stapVan(e.status)]}</h2>
             <p className="mb-3 text-xs text-gedempt">
+              {e.status === 'aangemaakt' && 'Enkel jij ziet deze evaluatie. Registreer observaties en scores. Wil je dat de trainer zich voorbereidt, vraag dan de zelfevaluatie; je kan ook verder zonder.'}
               {e.status === 'zelfevaluatie' && (trainer ? `Vul per competentie je zelfscore en een toelichting in. Deadline: ${datumNl(deadlineZelf(e.gespreksdatum))}.` : `De trainer vult de zelfevaluatie in (deadline ${e.gespreksdatum ? datumNl(deadlineZelf(e.gespreksdatum)) : '–'}). Je kan al observaties en scores registreren; de trainer ziet ze pas bij het gesprek.`)}
-              {e.status === 'observatie' && (trainer ? 'Je zelfevaluatie is ingediend. De evaluator observeert en scoort.' : 'Registreer minstens twee trainingen en één wedstrijd en vul per competentie de score evaluator in.')}
+              {e.status === 'observatie' && (trainer ? (e.zonderZelf ? 'De evaluator observeert en scoort. Er werd geen zelfevaluatie gevraagd.' : 'Je zelfevaluatie is ingediend. De evaluator observeert en scoort.') : 'Registreer minstens twee trainingen en één wedstrijd en vul per competentie de score evaluator in.')}
               {e.status === 'gesprek' && 'Bespreek de scores, eerst de gemarkeerde competenties.'}
               {e.status === 'afspraken' && `Leg de sterke punten en maximaal ${MAX_WERKPUNTEN} werkpunten vast.`}
               {e.status === 'akkoord' && 'Trainer en evaluator bevestigen elk hun akkoord. Daarna is de evaluatie vergrendeld.'}
@@ -350,6 +372,18 @@ export function TrainersevaluatieDetail() {
                 <Knop variant="secundair" disabled={actie.bezig || !wijzigingen} onClick={() => voer(() => bewaar(), 'Opgeslagen.')}>Opslaan</Knop>
               )}
               {zelfBewerkbaar && <Knop disabled={actie.bezig} onClick={verder}>Zelfevaluatie indienen</Knop>}
+              {datumBewerkbaar && (
+                <div>
+                  <label className="label" htmlFor="te-gesprek">Gespreksdatum</label>
+                  <input id="te-gesprek" type="date" className="veld" value={h.gespreksdatum} onChange={(x) => zet({ gespreksdatum: x.target.value })} />
+                </div>
+              )}
+              {evaluator && e.status === 'aangemaakt' && <Knop disabled={actie.bezig} onClick={vraagZelf}>Zelfevaluatie vragen aan de trainer</Knop>}
+              {evaluator && e.status === 'aangemaakt' && <Knop variant="secundair" disabled={actie.bezig} onClick={zonderZelf}>Verder zonder zelfevaluatie</Knop>}
+              {evaluator && e.status === 'zelfevaluatie' && mailto && (
+                <a href={mailto} className="text-sm font-semibold hover:text-rood">E-mail naar de trainer (herinnering)</a>
+              )}
+              {evaluator && zelfTerugneembaar(e) && <Knop variant="stil" disabled={actie.bezig} onClick={terugnemen}>Vraag om zelfevaluatie terugnemen</Knop>}
               {evaluator && e.status === 'observatie' && <Knop disabled={actie.bezig} onClick={verder}>Naar het gesprek</Knop>}
               {evaluator && e.status === 'gesprek' && <Knop disabled={actie.bezig} onClick={verder}>Naar de afspraken</Knop>}
               {evaluator && e.status === 'afspraken' && <Knop disabled={actie.bezig} onClick={verder}>Akkoord vragen</Knop>}

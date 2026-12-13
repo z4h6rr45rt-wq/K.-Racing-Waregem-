@@ -140,7 +140,7 @@ function NieuweEvaluatie({ data, sluit }: { data: Data; sluit: () => void }) {
       const item = await s.repo.maak('trainerEvaluaties', {
         Title: `${data.naam(c.trainerId)} ${MOMENT_NAAM[c.moment]}`,
         TrainerId: c.trainerId, TeamId: teamId, EvaluatorId: c.evaluatorId, SeizoenId: s.actiefSeizoen?.id ?? '', Moment: c.moment, Gespreksdatum: c.gespreksdatum,
-        Status: 'zelfevaluatie',
+        Status: 'aangemaakt',
         Spelvorm: spelvorm ? JSON.stringify({ naam: spelvorm.naam, diploma: spelvorm.diploma, accentInhoud: spelvorm.accentInhoud, accentWedstrijd: spelvorm.accentWedstrijd }) : '',
         Competenties: JSON.stringify(data.template.competenties.filter((x) => x.actief)),
         Schaal: JSON.stringify(data.template.schaal),
@@ -148,7 +148,7 @@ function NieuweEvaluatie({ data, sluit }: { data: Data; sluit: () => void }) {
         Log: JSON.stringify([{ door: s.email, actie: 'aangemaakt', op: new Date().toISOString() }]),
         Door: s.email,
       })
-      nav(`/trainersevaluatie/${item.id}`, { state: { melding: 'Evaluatie aangemaakt. De trainer kan nu de zelfevaluatie invullen.' } })
+      nav(`/trainersevaluatie/${item.id}`, { state: { melding: 'Evaluatie aangemaakt. De trainer ziet ze nog niet: vul je eigen scores en observaties in en vraag de zelfevaluatie wanneer je wil.' } })
     })
   }
 
@@ -349,9 +349,9 @@ export function TrainersevaluatieMeldingen() {
     .flatMap((e) => {
       const trainer = e.trainerId === ik
       const evaluator = e.evaluatorId === ik
-      if (trainer && (e.status === 'zelfevaluatie' || e.status === 'aangemaakt'))
+      if (trainer && e.status === 'zelfevaluatie')
         return [{ e, tekst: `Zelfevaluatie invullen${e.gespreksdatum ? ` vóór ${datumNl(deadlineZelf(e.gespreksdatum))}` : ''}`, dringend: herinneringZelf(e, nu) }]
-      if (evaluator && e.status === 'observatie') return [{ e, tekst: `Zelfevaluatie van ${data.naam(e.trainerId)} is klaar`, dringend: false }]
+      if (evaluator && e.status === 'observatie' && !e.zonderZelf) return [{ e, tekst: `Zelfevaluatie van ${data.naam(e.trainerId)} is klaar`, dringend: false }]
       if (e.status === 'akkoord' && ((trainer && !e.akkoordTrainer) || (evaluator && !e.akkoordEvaluator))) return [{ e, tekst: 'Akkoord gevraagd', dringend: true }]
       return []
     })

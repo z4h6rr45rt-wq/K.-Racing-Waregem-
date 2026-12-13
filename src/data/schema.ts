@@ -604,7 +604,7 @@ export const LIJSTEN = {
     kolommen: {
       TrainerId: 'tekst', TeamId: 'tekst', EvaluatorId: 'tekst', SeizoenId: 'tekst', Moment: 'tekst', Gespreksdatum: 'tekst', Status: 'tekst', Spelvorm: 'lang',
       BehaaldDiploma: 'tekst', Competenties: 'lang', Schaal: 'lang', Scores: 'lang', Observaties: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Opvolging: 'lang',
-      AkkoordTrainer: 'tekst', AkkoordEvaluator: 'tekst', Log: 'lang', Gearchiveerd: 'janee', Door: 'tekst',
+      AkkoordTrainer: 'tekst', AkkoordEvaluator: 'tekst', Log: 'lang', Gearchiveerd: 'janee', Door: 'tekst', ZonderZelf: 'janee',
     },
     later: true,
   },

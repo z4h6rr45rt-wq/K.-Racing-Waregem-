@@ -2448,7 +2448,7 @@ try {
     await nieuw.getByRole('button', { name: 'Evaluatie aanmaken' }).click()
     await page.getByText('Evaluatie aangemaakt.', { exact: false }).waitFor()
     const evalUrl = page.url()
-    check((await page.locator('[aria-current="step"]').innerText()).includes('2'), 'voortgangsbalk: stap 2 (zelfevaluatie) actief')
+    check((await page.locator('[aria-current="step"]').innerText()).includes('1'), 'voortgangsbalk: stap 1 (aangemaakt) actief, de evaluator begint')
     await page.getByRole('radiogroup', { name: 'Score evaluator Aanpak (fictief)' }).getByRole('radio', { name: /^2:/ }).click()
     await page.getByRole('radiogroup', { name: 'Score evaluator Voetbalinhoud (fictief)' }).getByRole('radio', { name: /^3:/ }).click()
     check((await page.getByText('Accent Spelvorm test:').count()) === 1, 'accent van de spelvorm bij competentie 3')
@@ -2457,6 +2457,25 @@ try {
     await page.getByRole('button', { name: 'Opslaan' }).click()
     await page.getByText('Opgeslagen.').waitFor()
     ok('evaluator scoort en registreert een observatie')
+
+    // Nog niet gevraagd: de trainer ziet de evaluatie niet
+    await alsDemo('Kris Trainer')
+    check(!(await page.getByText(/Zelfevaluatie invullen/).count()), 'trainer krijgt nog geen opdracht voor de zelfevaluatie')
+    await page.goto(evalUrl)
+    await page.getByText('Evaluatie niet gevonden of geen toegang.').waitFor()
+    ok('trainer ziet de evaluatie niet zolang de zelfevaluatie niet gevraagd is')
+
+    // Evaluator vraagt de zelfevaluatie, neemt de vraag terug en vraagt opnieuw
+    await alsDemo('Tom Opleiding')
+    await page.goto(evalUrl)
+    await page.getByRole('button', { name: 'Zelfevaluatie vragen aan de trainer' }).click()
+    await page.getByText('Zelfevaluatie gevraagd.', { exact: false }).waitFor()
+    check((await page.locator('[aria-current="step"]').innerText()).includes('2'), 'voortgangsbalk: stap 2 (zelfevaluatie) na de vraag')
+    await page.getByRole('button', { name: 'Vraag om zelfevaluatie terugnemen' }).click()
+    await page.getByText('Teruggezet naar Aangemaakt', { exact: false }).waitFor()
+    await page.getByRole('button', { name: 'Zelfevaluatie vragen aan de trainer' }).click()
+    await page.getByText('Zelfevaluatie gevraagd.', { exact: false }).waitFor()
+    ok('evaluator vraagt de zelfevaluatie aan de trainer (en kan de vraag terugnemen)')
 
     // Trainer: melding, ziet de score evaluator nog niet, vult de zelfevaluatie in
     await alsDemo('Kris Trainer')

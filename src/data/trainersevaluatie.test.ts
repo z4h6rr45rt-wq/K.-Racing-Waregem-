@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   deadlineZelf, evaluatorScoresZichtbaar, evolutie, gespreksvolgorde, herinneringZelf, isVergrendeld, leesScoresTe, magAanmaken, naarVolgende, observatieWaarschuwing,
-  ontbrekend, rolVoor, schaalUit, spelvormVoor, stapVan, verschil, vorige, type Competentie, type TrainerEvaluatie,
+  ontbrekend, rolVoor, schaalUit, spelvormVoor, stapVan, verschil, vorige, zelfTerugneembaar, zichtbaarVoorTrainer, type Competentie, type TrainerEvaluatie,
 } from './trainersevaluatie'
 import { map } from './repo'
 
@@ -41,6 +41,26 @@ describe('trainersevaluatie', () => {
     expect(ontbrekend({ ...zelf, scores: { k1: { zelf: 3, evaluator: 1 } } }, 'evaluator')).toEqual(['2. Competentie 2'])
     expect(naarVolgende({ ...zelf, status: 'observatie', scores: { k1: { zelf: 3, evaluator: 1 }, k2: { zelf: 'nvt', evaluator: 2 } } })).toBeNull()
     expect(naarVolgende(ev({ status: 'afspraken', werkpunten: [1, 2, 3, 4].map((i) => ({ id: `w${i}`, werkpunt: 'x', actie: '', ondersteuning: '', deadline: '' })) }))).toMatch(/Maximaal 3/)
+  })
+
+  it('evaluator start: de trainer ziet de evaluatie pas als de zelfevaluatie gevraagd is', () => {
+    expect(zichtbaarVoorTrainer('aangemaakt')).toBe(false)
+    expect(zichtbaarVoorTrainer('zelfevaluatie')).toBe(true)
+    expect(rolVoor(ev({ status: 'aangemaakt' }), { beheerder: false, ikId: 't' })).toBeNull()
+    expect(rolVoor(ev({ status: 'aangemaakt' }), { beheerder: true, ikId: 't' })).toBeNull()
+    expect(rolVoor(ev({ status: 'aangemaakt' }), { beheerder: false, ikId: 'ev' })).toBe('evaluator')
+    expect(rolVoor(ev({ status: 'observatie' }), { beheerder: false, ikId: 't' })).toBe('trainer')
+    expect(naarVolgende(ev({ status: 'aangemaakt' }))).toMatch(/Vraag eerst de zelfevaluatie/)
+    expect(herinneringZelf(ev({ status: 'aangemaakt' }), '2027-01-19')).toBe(false)
+    expect(zelfTerugneembaar(ev())).toBe(true)
+    expect(zelfTerugneembaar(ev({ scores: { k1: { zelf: 2 } } }))).toBe(false)
+    expect(zelfTerugneembaar(ev({ scores: { k1: { zelfToelichting: 'x' } } }))).toBe(false)
+    expect(zelfTerugneembaar(ev({ status: 'aangemaakt' }))).toBe(false)
+    // verder zonder zelfevaluatie: naar het gesprek met enkel de scores van de evaluator
+    const enkelEval = { k1: { evaluator: 3 as const }, k2: { evaluator: 'nvt' as const } }
+    expect(naarVolgende(ev({ status: 'observatie', scores: enkelEval }))).toMatch(/zelfevaluatie is niet volledig/)
+    expect(naarVolgende(ev({ status: 'observatie', scores: enkelEval, zonderZelf: true }))).toBeNull()
+    expect(map.trainerEvaluatie({ id: '1', ZonderZelf: true } as never).zonderZelf).toBe(true)
   })
 
   it('verschillen van twee niveaus of meer eerst', () => {

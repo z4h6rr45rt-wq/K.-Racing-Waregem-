@@ -1,5 +1,5 @@
 // Trainersevaluatie (module 26): ontwikkelingsgericht evalueren van trainers.
-// Werkstroom: aangemaakt -> zelfevaluatie -> observatie -> gesprek -> afspraken -> akkoord -> (opvolging bij de volgende evaluatie).
+// Werkstroom: aangemaakt (enkel de evaluator) -> zelfevaluatie (gevraagd aan de trainer, of overgeslagen) -> observatie -> gesprek -> afspraken -> akkoord -> (opvolging bij de volgende evaluatie).
 // Geen ranglijsten of vergelijkingen tussen trainers. Zuivere functies, getest in trainersevaluatie.test.ts.
 // De inhoud (schaal, competenties, niveaus, spelvormen) komt van de club via Templatebeheer, niet uit de code.
 
@@ -88,6 +88,8 @@ export type TrainerEvaluatie = {
   log: Logregel[]
   gearchiveerd: boolean
   door: string
+  /** De evaluator ging verder zonder zelfevaluatie (ontbreekt = er werd een zelfevaluatie gevraagd) */
+  zonderZelf?: boolean
 }
 
 const json = <T>(v: unknown, standaard: T): T => {
@@ -143,11 +145,19 @@ export type TeRecht = { beheerder: boolean; ikId: string }
 export type Rol = 'beheerder' | 'evaluator' | 'trainer'
 
 /** De rol van de gebruiker voor deze evaluatie, of null (geen toegang) */
-export function rolVoor(e: Pick<TrainerEvaluatie, 'trainerId' | 'evaluatorId'>, r: TeRecht): Rol | null {
-  if (e.trainerId === r.ikId) return 'trainer' // ook een beheerder ziet zijn eigen evaluatie als trainer
+export function rolVoor(e: Pick<TrainerEvaluatie, 'trainerId' | 'evaluatorId'> & { status?: Status }, r: TeRecht): Rol | null {
+  // ook een beheerder ziet zijn eigen evaluatie als trainer, maar pas als de zelfevaluatie gevraagd is
+  if (e.trainerId === r.ikId) return zichtbaarVoorTrainer(e.status ?? 'zelfevaluatie') ? 'trainer' : null
   if (e.evaluatorId === r.ikId) return 'evaluator'
   return r.beheerder ? 'beheerder' : null
 }
+
+/** De trainer ziet de evaluatie pas als de evaluator de zelfevaluatie gevraagd heeft (of verder ging) */
+export const zichtbaarVoorTrainer = (status: Status) => status !== 'aangemaakt'
+
+/** De evaluator kan een gevraagde zelfevaluatie terugnemen zolang de trainer nog niets invulde */
+export const zelfTerugneembaar = (e: Pick<TrainerEvaluatie, 'status' | 'scores'>) =>
+  e.status === 'zelfevaluatie' && !Object.values(e.scores).some((r) => r.zelf !== undefined || !!r.zelfToelichting)
 
 /** De trainer ziet de score van de evaluator pas vanaf de status Gesprek */
 export const evaluatorScoresZichtbaar = (status: Status, rol: Rol | null) => rol !== 'trainer' || STATUSSEN.indexOf(status) >= STATUSSEN.indexOf('gesprek')
@@ -194,10 +204,11 @@ export const MAX_WERKPUNTEN = 3
 export function naarVolgende(e: TrainerEvaluatie): string | null {
   switch (e.status) {
     case 'aangemaakt':
+      return 'Vraag eerst de zelfevaluatie aan de trainer, of ga verder zonder zelfevaluatie.'
     case 'zelfevaluatie':
       return ingevuld(e, 'zelf') ? null : `Vul eerst een zelfscore (of n.v.t.) in voor: ${ontbrekend(e, 'zelf').join(', ')}.`
     case 'observatie':
-      if (!ingevuld(e, 'zelf')) return `De zelfevaluatie is niet volledig: ${ontbrekend(e, 'zelf').join(', ')}.`
+      if (!e.zonderZelf && !ingevuld(e, 'zelf')) return `De zelfevaluatie is niet volledig: ${ontbrekend(e, 'zelf').join(', ')}.`
       return ingevuld(e, 'evaluator') ? null : `Vul eerst een score evaluator (of n.v.t.) in voor: ${ontbrekend(e, 'evaluator').join(', ')}.`
     case 'gesprek':
       return null
@@ -217,7 +228,7 @@ export const isVergrendeld = (e: Pick<TrainerEvaluatie, 'status'>) => e.status =
 export const deadlineZelf = (gespreksdatum: string) => (gespreksdatum ? plusDagen(gespreksdatum, -7) : '')
 /** Herinnering aan de trainer: vanaf twee dagen voor de deadline */
 export const herinneringZelf = (e: Pick<TrainerEvaluatie, 'status' | 'gespreksdatum'>, vandaag: string) =>
-  (e.status === 'zelfevaluatie' || e.status === 'aangemaakt') && !!e.gespreksdatum && vandaag >= plusDagen(deadlineZelf(e.gespreksdatum), -2)
+  e.status === 'zelfevaluatie' && !!e.gespreksdatum && vandaag >= plusDagen(deadlineZelf(e.gespreksdatum), -2)
 
 /** De vorige afgesloten evaluatie van dezelfde trainer (voor de opvolging van de werkpunten) */
 export function vorige(alle: TrainerEvaluatie[], e: Pick<TrainerEvaluatie, 'id' | 'trainerId' | 'gespreksdatum'>): TrainerEvaluatie | undefined {

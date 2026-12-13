@@ -448,7 +448,7 @@ export const map = {
     competenties: leesCompetenties(i.Competenties), schaal: schaalUit(leesLijstJson<Niveau>(i.Schaal)), scores: leesScoresTe(i.Scores),
     observaties: leesLijstJson<Observatie>(i.Observaties), sterktes: s(i.Sterktes), werkpunten: leesLijstJson<Werkpunt>(i.Werkpunten),
     opvolging: leesObject<Opvolging>(i.Opvolging), akkoordTrainer: s(i.AkkoordTrainer), akkoordEvaluator: s(i.AkkoordEvaluator),
-    log: leesLijstJson<Logregel>(i.Log), gearchiveerd: b(i.Gearchiveerd), door: s(i.Door),
+    log: leesLijstJson<Logregel>(i.Log), gearchiveerd: b(i.Gearchiveerd), door: s(i.Door), zonderZelf: b(i.ZonderZelf),
   }),
   stafEvaluatie: (i: Item): StafEvaluatie => ({
     id: i.id, soort: leesStafSoort(i.Soort), persoonId: s(i.PersoonId), teamId: s(i.TeamId), formulierId: s(i.FormulierId), periode: s(i.Title),
