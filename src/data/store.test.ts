@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DemoStore, GeenToegangFout, GraphStore, backupInfo, backupVergelijking } from './store'
+import { DemoStore, GeenToegangFout, GraphStore, backupInfo, backupVergelijking, vergelijkBackup } from './store'
 
 function antwoord(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -228,5 +228,14 @@ describe('back-up terugzetten', () => {
     } as unknown as Storage
     expect(DemoStore.terugzetten(tekst, 'proef', vol)).toMatch(/niet genoeg opslagruimte/)
     expect(bewaard.get('proef')).toBe('oud')
+  })
+})
+
+describe('back-up vergelijken', () => {
+  it('toont per lijst wat enkel in het bestand, enkel hier of anders is', () => {
+    const backup = { personen: [{ id: '1', Title: 'A' }, { id: '2', Title: 'B' }, { id: '3', Title: 'C' }], teams: [{ id: '9' }] }
+    const hier = { personen: [{ id: '1', Title: 'A' }, { id: '2', Title: 'B2' }, { id: '4', Title: 'D' }], teams: [{ id: '9' }] }
+    expect(vergelijkBackup(backup, hier)).toEqual([{ lijst: 'personen', inBackup: 3, hier: 3, enkelInBackup: 1, enkelHier: 1, anders: 1 }])
+    expect(vergelijkBackup(hier, hier)).toEqual([])
   })
 })

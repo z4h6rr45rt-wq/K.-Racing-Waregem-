@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AUTO_BEWAREN, AUTO_DOWNLOAD, AUTO_LAATSTE, AUTO_UUR, haalAuto, lijstAuto, type AutoBackup } from '../../data/autoBackup'
 import { useSessie } from '../../sessie'
-import { DemoStore, LAATSTE_BACKUP, backupNaam, backupVergelijking } from '../../data/store'
+import { LIJSTEN } from '../../data/schema'
+import { DemoStore, LAATSTE_BACKUP, backupNaam, backupVergelijking, type Verschil } from '../../data/store'
 import { Kaart, Knop, Melding, Vereist, datumNl } from '../../ui'
 import { useAdminRechten } from './Layout'
 
@@ -11,6 +12,7 @@ export function Backup() {
   const r = useAdminRechten()
   const store = s.repo.store
   const [laatste, setLaatste] = useState(() => localStorage.getItem(LAATSTE_BACKUP))
+  const [verschil, setVerschil] = useState<{ naam: string; fout?: string; rijen?: Verschil[]; info?: string } | null>(null)
   const [fout, setFout] = useState<string | null>(null)
   const [auto, setAuto] = useState<AutoBackup[] | null>(null)
   const [ookDownload, setOokDownload] = useState(() => localStorage.getItem(AUTO_DOWNLOAD) === '1')
@@ -22,6 +24,12 @@ export function Backup() {
     return <Kaart className="text-sm text-gedempt">De gegevens staan in SharePoint. Daar zorgt Microsoft 365 voor versies en back-ups.</Kaart>
   const demo = store
   const tel = demo.tellingen()
+  async function vergelijken(f: File) {
+    setVerschil(null)
+    const tekst = await f.text()
+    const r = demo.vergelijk(tekst)
+    setVerschil(typeof r === 'string' ? { naam: f.name, fout: r } : { naam: f.name, rijen: r, info: backupVergelijking(tekst, totaal) })
+  }
   const totaal = Object.values(tel).reduce((a, b) => a + b, 0)
 
   function download(tekst = demo.backup(), naam = backupNaam()) {
@@ -104,6 +112,55 @@ export function Backup() {
               </li>
             ))}
           </ul>
+        )}
+      </Kaart>
+      <Kaart className="mb-4" aria-label="Back-up vergelijken">
+        <h2 className="mb-1 font-semibold">Back-up vergelijken</h2>
+        <p className="mb-3 text-sm text-gedempt">
+          Toont per lijst wat verschilt tussen een back-up (of het bestand racone-gegevens.json) en wat nu in deze browser staat. Er verandert niets. Handig om na te gaan of een
+          bestand de nieuwste gegevens bevat, bv. als er na het ophalen spelers ontbreken.
+        </p>
+        <label className="label" htmlFor="vergelijk-bestand">Bestand om te vergelijken (.json)</label>
+        <input id="vergelijk-bestand" type="file" accept=".json,application/json" className="text-sm" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void vergelijken(f) }} />
+        {verschil && (
+          <div className="mt-3 text-sm">
+            {verschil.fout ? (
+              <p className="text-rood">{verschil.fout}</p>
+            ) : (
+              <>
+                <p className="mb-2">{verschil.info}</p>
+                {verschil.rijen!.length === 0 ? (
+                  <p className="font-semibold">"{verschil.naam}" is gelijk aan wat in deze browser staat.</p>
+                ) : (
+                  <table className="w-full text-sm">
+                    <caption className="mb-1 text-left font-semibold">Verschillen met "{verschil.naam}"</caption>
+                    <thead>
+                      <tr className="border-b border-rand text-left text-xs text-gedempt">
+                        <th className="py-1 pr-3">Lijst</th>
+                        <th className="py-1 pr-3">In het bestand</th>
+                        <th className="py-1 pr-3">In deze browser</th>
+                        <th className="py-1 pr-3">Enkel in het bestand</th>
+                        <th className="py-1 pr-3">Enkel in deze browser</th>
+                        <th className="py-1">Anders</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-rand">
+                      {verschil.rijen!.map((v) => (
+                        <tr key={v.lijst}>
+                          <td className="py-1 pr-3">{LIJSTEN[v.lijst as keyof typeof LIJSTEN]?.naam ?? v.lijst}</td>
+                          <td className="py-1 pr-3">{v.inBackup}</td>
+                          <td className="py-1 pr-3">{v.hier}</td>
+                          <td className="py-1 pr-3">{v.enkelInBackup}</td>
+                          <td className="py-1 pr-3">{v.enkelHier}</td>
+                          <td className="py-1">{v.anders}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </>
+            )}
+          </div>
         )}
       </Kaart>
       <Kaart>

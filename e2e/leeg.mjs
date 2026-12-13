@@ -111,6 +111,9 @@ try {
       (await page.getByText(/Laatste automatische back-up: \d/).count()) === 1,
     'automatische back-up gemaakt en zichtbaar',
   )
+  await page.getByLabel('Bestand om te vergelijken (.json)').setInputFiles(backupPad)
+  await page.getByText(/is gelijk aan wat in deze browser staat\./).waitFor()
+  check((await page.getByText(/De back-up is gemaakt op .* en bevat \d+ items in \d+ lijsten\. Nu staan er \d+ items in deze browser\./).count()) === 1, 'back-up vergelijken: gelijk, met datum en aantallen')
   await page.goto(URL + '#/admin')
   const voor = await page.evaluate(() => localStorage.getItem('racone-leeg-v1'))
 

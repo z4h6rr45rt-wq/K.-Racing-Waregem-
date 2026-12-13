@@ -341,6 +341,24 @@ export function backupVergelijking(tekst: string, nuItems: number): string {
   return `De back-up is gemaakt op ${wanneer} en bevat ${i.items} items in ${i.lijsten} lijsten. Nu staan er ${nuItems} items in deze browser.`
 }
 
+export type Verschil = { lijst: string; inBackup: number; hier: number; enkelInBackup: number; enkelHier: number; anders: number }
+
+/** Per lijst wat verschilt tussen een back-up en de gegevens in deze browser (enkel lijsten met een verschil) */
+export function vergelijkBackup(backup: DemoData, hier: DemoData): Verschil[] {
+  const uit: Verschil[] = []
+  for (const lijst of [...new Set([...Object.keys(backup), ...Object.keys(hier)])].sort()) {
+    const a = Array.isArray(backup[lijst]) ? backup[lijst] : []
+    const b = Array.isArray(hier[lijst]) ? hier[lijst] : []
+    const bijId = new Map(b.map((i) => [i.id, JSON.stringify(i)]))
+    const idsA = new Set(a.map((i) => i.id))
+    const enkelInBackup = a.filter((i) => !bijId.has(i.id)).length
+    const enkelHier = b.filter((i) => !idsA.has(i.id)).length
+    const anders = a.filter((i) => bijId.has(i.id) && bijId.get(i.id) !== JSON.stringify(i)).length
+    if (enkelInBackup || enkelHier || anders) uit.push({ lijst, inBackup: a.length, hier: b.length, enkelInBackup, enkelHier, anders })
+  }
+  return uit
+}
+
 // Bewaart alles in localStorage van deze browser. Enkel fictieve gegevens.
 export class DemoStore implements Store {
   soort = 'demo' as const
@@ -367,6 +385,12 @@ export class DemoStore implements Store {
   /** Aantal items per lijst (voor het back-upscherm) */
   tellingen(): Record<string, number> {
     return Object.fromEntries(Object.entries(this.data).map(([k, v]) => [k, v.length]))
+  }
+
+  /** Een back-upbestand vergelijken met wat nu in deze browser staat (er verandert niets) */
+  vergelijk(tekst: string): Verschil[] | string {
+    const r = leesBackup(tekst, this.sleutel)
+    return 'fout' in r ? r.fout : vergelijkBackup(r.data, this.data)
   }
 
   /** Alle gegevens als back-upbestand (JSON) */
