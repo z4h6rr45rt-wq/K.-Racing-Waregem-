@@ -592,6 +592,23 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  tornooien: {
+    naam: 'RO_Tornooien',
+    site: 'hoofd',
+    omschrijving: 'Tornooien (Title = naam): eigen (de club organiseert, opgemaakt in Tournify via PSD) of extern (onze teams nemen deel)',
+    kolommen: { Soort: 'tekst', Organisator: 'tekst', Locatie: 'tekst', Leeftijden: 'tekst', Link: 'tekst', Notitie: 'lang', Door: 'tekst', Gewijzigd: 'tekst' },
+    later: true,
+  },
+  tornooiEdities: {
+    naam: 'RO_TornooiEdities',
+    site: 'hoofd',
+    omschrijving: 'Edities van een tornooi (Title = naam): data, status, deelnemende teams (TeamIds = komma-gescheiden), inschrijving, publieke link en beheerlink (bv. Tournify), evaluatie; Planning = JSON "teamId|datum" -> activiteit',
+    kolommen: {
+      TornooiId: 'tekst', Van: 'tekst', Tot: 'tekst', Status: 'tekst', TeamIds: 'tekst', InschrijvenTot: 'tekst', Kost: 'tekst', Link: 'tekst', BeheerLink: 'tekst',
+      Notitie: 'lang', Evaluatie: 'lang', Planning: 'lang', Door: 'tekst', Gewijzigd: 'tekst',
+    },
+    later: true,
+  },
   scoutcontacten: {
     naam: 'RO_ScoutingContacten',
     site: 'sportief',

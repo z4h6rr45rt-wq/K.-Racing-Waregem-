@@ -170,6 +170,25 @@ In *Administration Center → Functies* beheert de beheerder (Administration Cen
 - Een functie is een rol: ze staat ook in *Rollen en rechten*. De Super Administrator, spelers en ouders zijn nooit een functie; de verzorger (medische rol) kent enkel de Super Administrator toe.
 - Gegevens: de nieuwe kolom `Functie` in `RO_Rollen` (`team`, `club`, `geen`; leeg = standaard). Bestaande rollen hebben ze niet en werken zoals voorheen.
 
+## Tornooien (module 25)
+
+Module *Tornooien* houdt de tornooien van de club bij: **eigen tornooien** (die de club zelf organiseert) en **externe tornooien** (waar onze teams aan meedoen). Poules, speelschema en uitslagen maak je verder in het tornooiprogramma (bv. Tournify via Pro Soccer Data). RAC ONE bouwt die niet na en is er niet live mee gekoppeld; je zet enkel de link in de app.
+
+- **Overzicht**: tabbladen *Aankomende edities* (datum, tornooi, teams, inschrijven tot, status), *Eigen tornooien* en *Externe tornooien* (met de volgende editie).
+- **Tornooi**: naam, eigen of extern, organiserende club (extern), locatie, leeftijden, link naar de site en een notitie.
+- **Editie** (bv. één per seizoen): eerste en laatste dag, status (gepland, bevestigd, afgelopen, geannuleerd), deelnemende teams, inschrijven tot, kostprijs, notitie en evaluatie achteraf. Een editie waarvan de laatste dag voorbij is, toont *afgelopen*.
+- Een editie heeft twee links:
+  - de **publieke link** (inschrijving of tornooisite) ziet iedereen met toegang tot de module;
+  - de **beheerlink** (bv. de link uit PSD naar het tornooiprogramma) zien enkel wie in de module mag wijzigen, omdat zo'n link vaak toegang geeft om het tornooi aan te passen. De knop *Tornooi uitwerken (beheerlink)* opent die link in een nieuw tabblad.
+- **In de planning zetten**: zet de editie als activiteit van de soort *tornooi* in de planning van elk deelnemend team, voor elke dag van de editie, met het gekozen begin- en einduur. Dat lukt enkel voor teams waarvoor je in de planning mag aanmaken. Wie de knop nog eens gebruikt (bv. na het toevoegen van een team), voegt enkel toe wat nog ontbreekt. Wijzigen of schrappen in de planning gebeurt in *Planning*. Een tornooi of editie verwijderen laat de planning staan.
+- Standaardrechten (enkel bij een nieuwe inrichting):
+  - TVJO en clubadministrator: alles;
+  - sportief coördinator: bekijken, aanmaken, wijzigen, verwijderen;
+  - jeugdcoördinator: bekijken, aanmaken, wijzigen;
+  - bestuurslid, trainers en teamafgevaardigde: bekijken.
+- **Bestaande installatie**: ga naar *Administration Center → Modules → Nieuw in de app*, kies *Tornooien* en zet de module aan met *Inschakelen*. Dat vult de standaardrechten in voor de rollen die voor deze module nog geen rechten hebben. Pas daarna in *Rollen en rechten* aan wat de club anders wil.
+- Gegevens (Gegevens-map): `RO_Tornooien` en `RO_TornooiEdities`. De kolom `Planning` van een editie onthoudt welke activiteiten de app al aanmaakte.
+
 ## Waar de gegevens staan
 
 ```

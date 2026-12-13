@@ -26,6 +26,7 @@ import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekruteri
 import { Video, VideoAnalyse } from './paginas/video/Video'
 import { Communicatie, MededelingDetail, NieuweMededeling } from './paginas/communicatie/Communicatie'
 import { EvenementDetail, Evenementen, NieuwEvenement } from './paginas/evenementen/Evenementen'
+import { NieuwTornooi, TornooiDetail, Tornooien } from './paginas/tornooien/Tornooien'
 import { Afrekening, FinInstellingen, Financieel, Tarieven } from './paginas/financieel/Financieel'
 import { Rapportage, TeamRapport } from './paginas/rapportage/Rapportage'
 import { AanvragenPagina, DefectenPagina, MateriaalPagina, OnderhoudPagina } from './paginas/infrastructuur/Infrastructuur'
@@ -80,6 +81,7 @@ function StafApp() {
     formulieren: { naar: '/formulieren', ok: s.heeftErgens('formulieren') },
     tekentool: { naar: '/tekentool', ok: s.heeftErgens('tekentool') },
     evenementen: { naar: '/evenementen', ok: s.heeftErgens('evenementen') },
+    tornooien: { naar: '/tornooien', ok: s.heeftErgens('tornooien') },
     trainersontwikkeling: { naar: '/trainers', ok: s.heeftErgens('trainersontwikkeling') },
     infrastructuur: { naar: '/infrastructuur', ok: s.heeftErgens('infrastructuur') },
     rapportage: { naar: '/rapportage', ok: s.heeftErgens('rapportage') },
@@ -258,6 +260,9 @@ function StafApp() {
             <Route path="/evenementen" element={<Evenementen />} />
             <Route path="/evenementen/nieuw" element={<NieuwEvenement />} />
             <Route path="/evenementen/:id" element={<EvenementDetail />} />
+            <Route path="/tornooien" element={<Tornooien />} />
+            <Route path="/tornooien/nieuw" element={<NieuwTornooi />} />
+            <Route path="/tornooien/:id" element={<TornooiDetail />} />
             <Route path="/rapportage" element={<Rapportage />} />
             <Route path="/financieel" element={<Financieel />} />
             <Route path="/financieel/afrekening" element={<Afrekening />} />

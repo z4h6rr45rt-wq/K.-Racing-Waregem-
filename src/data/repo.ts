@@ -32,6 +32,7 @@ import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
+import { leesPlanning as leesTornooiPlanning, leesSoort as leesTornooiSoort, leesStatus as leesEditieStatus, leesTeams as leesTornooiTeams, type Editie as TornooiEditie, type Tornooi } from './tornooien'
 import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesSpelers as leesHuiswerkSpelers, type Inzending as HuiswerkInzending, type Opdracht as HuiswerkOpdracht } from './huiswerk'
@@ -703,6 +704,15 @@ export const map = {
   },
   avatar: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), avatar: s(i.Avatar) }),
   profielfoto: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), foto: s(i.Foto) }),
+  tornooi: (i: Item): Tornooi => ({
+    id: i.id, naam: s(i.Title), soort: leesTornooiSoort(i.Soort), organisator: s(i.Organisator), locatie: s(i.Locatie),
+    leeftijden: s(i.Leeftijden), link: s(i.Link), notitie: s(i.Notitie), door: s(i.Door),
+  }),
+  tornooiEditie: (i: Item): TornooiEditie => ({
+    id: i.id, tornooiId: s(i.TornooiId), naam: s(i.Title), van: s(i.Van), tot: s(i.Tot), status: leesEditieStatus(i.Status),
+    teamIds: leesTornooiTeams(i.TeamIds), inschrijvenTot: s(i.InschrijvenTot), kost: s(i.Kost), link: s(i.Link), beheerLink: s(i.BeheerLink),
+    notitie: s(i.Notitie), evaluatie: s(i.Evaluatie), planning: leesTornooiPlanning(i.Planning), door: s(i.Door),
+  }),
   scoutcontact: (i: Item) => ({
     id: i.id,
     club: s(i.Title),
