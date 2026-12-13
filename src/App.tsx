@@ -16,6 +16,9 @@ import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
 import { StafEvaluatieDetail } from './paginas/evaluaties/Staf'
+import { Trainersdossier, Trainersevaluatie } from './paginas/trainersevaluatie/Trainersevaluatie'
+import { TrainersevaluatieDetail } from './paginas/trainersevaluatie/Detail'
+import { LeegFormulier } from './paginas/trainersevaluatie/Template'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { IopSjablonen } from './paginas/iop/Sjablonen'
 import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
@@ -83,6 +86,7 @@ function StafApp() {
     tekentool: { naar: '/tekentool', ok: s.heeftErgens('tekentool') },
     evenementen: { naar: '/evenementen', ok: s.heeftErgens('evenementen') },
     tornooien: { naar: '/tornooien', ok: s.heeftErgens('tornooien') },
+    trainersevaluatie: { naar: '/trainersevaluatie', ok: s.heeftErgens('trainersevaluatie') },
     trainersontwikkeling: { naar: '/trainers', ok: s.heeftErgens('trainersontwikkeling') },
     infrastructuur: { naar: '/infrastructuur', ok: s.heeftErgens('infrastructuur') },
     rapportage: { naar: '/rapportage', ok: s.heeftErgens('rapportage') },
@@ -261,6 +265,10 @@ function StafApp() {
             <Route path="/evenementen" element={<Evenementen />} />
             <Route path="/evenementen/nieuw" element={<NieuwEvenement />} />
             <Route path="/evenementen/:id" element={<EvenementDetail />} />
+            <Route path="/trainersevaluatie" element={<Trainersevaluatie />} />
+            <Route path="/trainersevaluatie/leeg" element={<LeegFormulier />} />
+            <Route path="/trainersevaluatie/trainer/:persoonId" element={<Trainersdossier />} />
+            <Route path="/trainersevaluatie/:id" element={<TrainersevaluatieDetail />} />
             <Route path="/tornooien" element={<Tornooien />} />
             <Route path="/tornooien/nieuw" element={<NieuwTornooi />} />
             <Route path="/tornooien/:id" element={<TornooiDetail />} />

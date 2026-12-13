@@ -569,6 +569,34 @@ export const LIJSTEN = {
     kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
     later: true,
   },
+  trainerevalTemplate: {
+    naam: 'RO_TrainersevaluatieTemplate',
+    site: 'hoofd',
+    omschrijving: 'Template van de trainersevaluatie (Soort = schaal | competentie | spelvorm | werking; Title = naam); wijzigingen gelden enkel voor nieuwe evaluaties',
+    kolommen: {
+      Soort: 'tekst', Nummer: 'getal', Omschrijving: 'lang', Criteria: 'lang', Niveaus: 'lang', Diploma: 'tekst', AccentInhoud: 'lang', AccentWedstrijd: 'lang',
+      Leeftijden: 'tekst', Actief: 'janee', Volgorde: 'getal',
+    },
+    later: true,
+  },
+  trainerevalEvaluatoren: {
+    naam: 'RO_TrainersevaluatieEvaluatoren',
+    site: 'hoofd',
+    omschrijving: 'Welke evaluator welke trainers evalueert (EvaluatorId = persoon; TrainerIds = komma-gescheiden personen)',
+    kolommen: { EvaluatorId: 'tekst', TrainerIds: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  trainerEvaluaties: {
+    naam: 'RO_Trainersevaluaties',
+    site: 'hoofd',
+    omschrijving: 'Trainersevaluaties (Title = omschrijving): momentopname van het template, scores (zelf en evaluator), observaties, werkpunten (max. 3), opvolging, akkoorden en log (JSON)',
+    kolommen: {
+      TrainerId: 'tekst', TeamId: 'tekst', EvaluatorId: 'tekst', SeizoenId: 'tekst', Moment: 'tekst', Gespreksdatum: 'tekst', Status: 'tekst', Spelvorm: 'lang',
+      BehaaldDiploma: 'tekst', Competenties: 'lang', Schaal: 'lang', Scores: 'lang', Observaties: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Opvolging: 'lang',
+      AkkoordTrainer: 'tekst', AkkoordEvaluator: 'tekst', Log: 'lang', Gearchiveerd: 'janee', Door: 'tekst',
+    },
+    later: true,
+  },
   stafEvaluaties: {
     naam: 'RO_StafEvaluaties',
     site: 'hoofd',

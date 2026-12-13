@@ -68,7 +68,7 @@ export function TrainersEvalueren({ formulieren }: { formulieren: Formulier[] })
   return (
     <div className="space-y-4">
       {geenFormulier && (
-        <Kaart className="text-sm">Er is nog geen actief formulier voor trainers. Voeg het toe onder <b>Formulieren</b> (knop <i>Standaardformulier trainers toevoegen</i>) of maak een eigen formulier met <i>Formulier over: Trainers</i>.</Kaart>
+        <Kaart className="text-sm">Er is nog geen actief formulier voor trainers. Trainers evalueren gebeurt nu in de module <b>Trainersevaluatie</b>.</Kaart>
       )}
       <Kaart className="overflow-x-auto p-0">
         <h2 className="px-5 pt-5 pb-2 text-lg font-bold">Trainers en teamstaf ({s.actiefSeizoen?.naam ?? 'geen seizoen'})</h2>

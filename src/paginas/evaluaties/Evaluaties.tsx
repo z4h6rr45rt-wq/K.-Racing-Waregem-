@@ -16,7 +16,6 @@ import {
   mag,
   magZien,
   standaardFormulieren,
-  standaardTrainerFormulier,
   rubriekenVoor,
   trend,
   verschilSpelerCoach,
@@ -54,14 +53,15 @@ export function StatusBadge({ status }: { status: Status }) {
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 
 async function laadAlles(s: ReturnType<typeof useSessie>) {
-  const [formulieren, evaluaties, st, ps, momenten] = await Promise.all([
+  const [formulieren, evaluaties, st, ps, momenten, staf] = await Promise.all([
     s.repo.lijst('evaluatieformulieren', map.evaluatieformulier),
     s.repo.lijst('evaluaties', map.evaluatie),
     s.repo.lijst('spelerTeams', map.spelerTeam),
     s.repo.lijst('personen', map.persoon),
     s.repo.lijst('evaluatiemomenten', map.evaluatiemoment).catch(() => []),
+    s.repo.lijst('stafEvaluaties', map.stafEvaluatie).catch(() => []),
   ])
-  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])), momenten }
+  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])), momenten, stafAantal: staf.length }
 }
 
 /** Huidige spelers van een team (niet gearchiveerd), op achternaam */
@@ -100,13 +100,14 @@ export function Evaluaties() {
 
   return (
     <Vereist ok={toegang}>
-      <PaginaKop titel="Evaluaties" uitleg="Spelers en trainers evalueren met de formulieren van de club. Een spelersevaluatie gaat van concept naar goedkeuring en daarna naar publicatie. Trainers vullen ook een zelfevaluatie in." />
+      <PaginaKop titel="Evaluaties" uitleg="Spelers evalueren met de formulieren van de club. Een evaluatie gaat van concept naar goedkeuring en daarna naar publicatie. Trainers evalueren gebeurt in de module Trainersevaluatie." />
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">
         <div className="flex overflow-hidden rounded-xl border border-rand text-sm">
           {knop('spelers', 'Spelers')}
           {magKeuren && knop('keuren', `Te keuren${teKeuren.length ? ` (${teKeuren.length})` : ''}`)}
-          {coordinator && knop('trainers', 'Trainers')}
-          {knop('mijn', 'Mijn evaluaties')}
+          {/* Vervangen door de module Trainersevaluatie: enkel nog zichtbaar als er al zulke evaluaties bestaan */}
+          {coordinator && !!data?.stafAantal && knop('trainers', 'Trainers (oud)')}
+          {!!data?.stafAantal && knop('mijn', 'Mijn evaluaties (oud)')}
           {magFormulieren && knop('momenten', 'Momenten')}
           {magFormulieren && knop('formulieren', 'Formulieren')}
         </div>
@@ -779,15 +780,6 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
       return 'Standaardformulieren toegevoegd.'
     })
   }
-  const geenTrainerFormulier = !formulieren.some((f) => f.voor === 'trainers')
-  function standaardTrainers() {
-    void actie.voer(async () => {
-      const f = standaardTrainerFormulier()
-      await s.repo.maak('evaluatieformulieren', { Title: f.naam, Leeftijden: '', Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(f.criteria), Actief: true, Voor: 'trainers', Door: s.email })
-      herlaad()
-      return 'Standaardformulier voor trainers toegevoegd. Pas het aan waar nodig.'
-    })
-  }
   return (
     <>
       <Melding ok={actie.ok} fout={actie.fout} />
@@ -797,7 +789,6 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
           <h2 className="text-lg font-bold">Formulieren</h2>
           <div className="flex gap-2">
             {formulieren.length === 0 && <Knop variant="secundair" onClick={standaard} disabled={actie.bezig}>Standaardformulieren toevoegen</Knop>}
-            {geenTrainerFormulier && <Knop variant="secundair" onClick={standaardTrainers} disabled={actie.bezig}>Standaardformulier trainers toevoegen</Knop>}
             <Knop onClick={() => nav('/evaluaties/formulieren/nieuw')}>Nieuw formulier</Knop>
           </div>
         </div>
@@ -1020,7 +1011,7 @@ export function FormulierDetail() {
               zet({ voor, criteria: f.criteria.map((c) => (rubriekenVoor(voor).includes(c.rubriek) ? c : { ...c, rubriek: rubriekenVoor(voor)[0] })) })
             }}>
               <option value="spelers">Spelers</option>
-              <option value="trainers">Trainers (evaluatie en zelfevaluatie)</option>
+              {f.voor === 'trainers' && <option value="trainers">Trainers (oud, nu in de module Trainersevaluatie)</option>}
             </select>
           </div>
           {f.voor !== 'trainers' && <>

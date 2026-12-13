@@ -401,23 +401,3 @@ export function laatsteZelf(alle: StafEvaluatie[], persoonId: string, formulierI
     .filter((e) => e.soort === 'zelf' && e.status === 'gedeeld' && e.persoonId === persoonId && (!formulierId || e.formulierId === formulierId))
     .sort((a, b) => b.datum.localeCompare(a.datum) || b.id.localeCompare(a.id))[0]
 }
-
-/** Voorstel van een formulier voor trainers (eigen tekst, aanpasbaar door de TVJO) */
-export function standaardTrainerFormulier(): Omit<Formulier, 'id' | 'door'> {
-  const c = (rubriek: Rubriek, titel: string, uitleg = '') => ({ rubriek, titel, uitleg })
-  const criteria = [
-    c('voorbereiding', 'Training voorbereid', 'Trainingsplan op tijd klaar en afgestemd op het jaarplan.'),
-    c('voorbereiding', 'Oefenstof past bij leeftijd en niveau'),
-    c('coaching', 'Duidelijke uitleg en demonstratie'),
-    c('coaching', 'Positieve en gerichte feedback'),
-    c('coaching', 'Coaching tijdens de wedstrijd'),
-    c('communicatie', 'Communicatie met spelers'),
-    c('communicatie', 'Communicatie met ouders'),
-    c('communicatie', 'Samenwerking met de staf en de club'),
-    c('organisatie', 'Stipt en goed georganiseerd'),
-    c('organisatie', 'Zorg voor materiaal en terrein'),
-    c('houding', 'Voorbeeldfunctie en clubwaarden'),
-    c('houding', 'Open voor feedback en bijscholing'),
-  ].map((x, i) => ({ ...x, id: `c${i + 1}` }))
-  return { naam: 'Trainersevaluatie', leeftijden: [], doelgroep: 'alle', schaal: STANDAARD_SCHAAL, criteria, actief: true, zelfscore: false, voor: 'trainers' }
-}

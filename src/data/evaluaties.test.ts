@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formulierenVoor, gemiddelden, ingevuld, laatsteZelf, leesCriteria, leesSchaal, leesScores, leesVoor, mag, magStafDelen, magStafWijzigen, magStafZien, magZien, rubriekenVoor, standaardFormulieren, standaardTrainerFormulier, trainerFormulieren, trend, vorigeEvaluatie,
+  formulierenVoor, gemiddelden, ingevuld, laatsteZelf, leesCriteria, leesSchaal, leesScores, leesVoor, mag, magStafDelen, magStafWijzigen, magStafZien, magZien, rubriekenVoor, standaardFormulieren, trainerFormulieren, trend, vorigeEvaluatie,
   type EvalRecht, type Evaluatie, type Formulier, type StafEvaluatie,
 } from './evaluaties'
 
@@ -143,7 +143,8 @@ describe('trainers en zelfevaluatie', () => {
   it('laatste gedeelde zelfevaluatie en formulieren voor trainers', () => {
     const lijst = [ev({ id: 'a', soort: 'zelf', status: 'gedeeld', datum: '2027-01-01' }), ev({ id: 'b', soort: 'zelf', status: 'gedeeld', datum: '2027-02-01' }), ev({ id: 'c', soort: 'zelf', datum: '2027-03-01' })]
     expect(laatsteZelf(lijst, 't1', 'f')?.id).toBe('b')
-    const t = { ...standaardTrainerFormulier(), id: 'x', door: '' }
+    const t: Formulier = { id: 'x', door: '', naam: 'T', leeftijden: [], doelgroep: 'alle', schaal: { max: 4, labels: ['1', '2', '3', '4'] }, actief: true, voor: 'trainers',
+      criteria: [{ id: 'c1', rubriek: 'voorbereiding', titel: 'a', uitleg: '' }, { id: 'c2', rubriek: 'coaching', titel: 'b', uitleg: '' }, { id: 'c3', rubriek: 'coaching', titel: 'c', uitleg: '' }] }
     expect(t.criteria.every((c) => rubriekenVoor('trainers').includes(c.rubriek))).toBe(true)
     expect(trainerFormulieren([t])).toHaveLength(1)
     expect(formulierenVoor([t], 'U10')).toHaveLength(0) // geen trainersformulier bij spelers

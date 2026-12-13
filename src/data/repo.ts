@@ -32,6 +32,10 @@ import { leesDoelgroep, type Lezing, type Mededeling } from './communicatie'
 import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, leesStatus as leesFormulierStatus, leesVragen, type Formulier as Vragenlijst, type Inzending } from './formulieren'
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
+import {
+  leesCompetenties, leesLeeftijden as leesTeLeeftijden, leesLijstJson, leesMoment as leesTeMoment, leesNiveaus as leesTeNiveaus, leesObject, leesScoresTe, leesSpelvorm as leesTeSpelvorm, leesStatus as leesTeStatus, schaalUit,
+  type Logregel, type Niveau, type Observatie, type Opvolging, type TrainerEvaluatie, type Werkpunt,
+} from './trainersevaluatie'
 import { leesPlanning as leesTornooiPlanning, leesSoort as leesTornooiSoort, leesStatus as leesEditieStatus, leesTeams as leesTornooiTeams, type Editie as TornooiEditie, type Tornooi } from './tornooien'
 import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as leesScoutFase, leesTijdlijn, leesGeboortejaar, leesOpdrachtStatus, leesScores as leesScoutScores, leesSpelerStatus, leesVoet, type ExterneSpeler, type Opdracht, type Verslag } from './scouting'
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
@@ -422,6 +426,20 @@ export const map = {
     door: s(i.Door),
     zelfscore: b(i.Zelfscore),
     voor: leesVoor(i.Voor),
+  }),
+  trainerevalTemplate: (i: Item) => ({
+    id: i.id, soort: s(i.Soort), naam: s(i.Title), nummer: Number(i.Nummer) || 0, omschrijving: s(i.Omschrijving), criteria: s(i.Criteria),
+    niveaus: leesTeNiveaus(i.Niveaus), diploma: s(i.Diploma), accentInhoud: s(i.AccentInhoud), accentWedstrijd: s(i.AccentWedstrijd),
+    leeftijden: leesTeLeeftijden(i.Leeftijden), actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief), volgorde: Number(i.Volgorde) || 0,
+  }),
+  trainerevalEvaluator: (i: Item) => ({ id: i.id, evaluatorId: s(i.EvaluatorId), trainerIds: leesTeLeeftijden(i.TrainerIds) }),
+  trainerEvaluatie: (i: Item): TrainerEvaluatie => ({
+    id: i.id, trainerId: s(i.TrainerId), teamId: s(i.TeamId), evaluatorId: s(i.EvaluatorId), seizoenId: s(i.SeizoenId), moment: leesTeMoment(i.Moment),
+    gespreksdatum: s(i.Gespreksdatum), status: leesTeStatus(i.Status), spelvorm: leesTeSpelvorm(i.Spelvorm), behaaldDiploma: s(i.BehaaldDiploma),
+    competenties: leesCompetenties(i.Competenties), schaal: schaalUit(leesLijstJson<Niveau>(i.Schaal)), scores: leesScoresTe(i.Scores),
+    observaties: leesLijstJson<Observatie>(i.Observaties), sterktes: s(i.Sterktes), werkpunten: leesLijstJson<Werkpunt>(i.Werkpunten),
+    opvolging: leesObject<Opvolging>(i.Opvolging), akkoordTrainer: s(i.AkkoordTrainer), akkoordEvaluator: s(i.AkkoordEvaluator),
+    log: leesLijstJson<Logregel>(i.Log), gearchiveerd: b(i.Gearchiveerd), door: s(i.Door),
   }),
   stafEvaluatie: (i: Item): StafEvaluatie => ({
     id: i.id, soort: leesStafSoort(i.Soort), persoonId: s(i.PersoonId), teamId: s(i.TeamId), formulierId: s(i.FormulierId), periode: s(i.Title),

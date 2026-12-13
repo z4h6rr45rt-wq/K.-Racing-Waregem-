@@ -409,14 +409,35 @@ Dit test de lege proefomgeving: inrichten, elke module openen zonder voorbeeldge
 - In het **spelersdossier** staan de evaluaties die u mag zien.
 - Gegevens: `RO_Evaluatieformulieren.json` en `RO_Evaluaties.json` (worden aangemaakt bij het eerste gebruik).
 
-### Trainers evalueren en zelfevaluatie
+### Trainers evalueren (vervangen)
 
-- **Formulier voor trainers**: in *Evaluaties → Formulieren* zet je bij een formulier *Formulier over: Trainers*. Zo'n formulier heeft eigen rubrieken: voorbereiding, coaching en didactiek, communicatie, organisatie, houding en voorbeeldfunctie. Met **Standaardformulier trainers toevoegen** krijg je een voorstel om mee te starten (12 criteria, eigen tekst, geen norm); pas het aan aan de afspraken van de club. Een trainersformulier verschijnt nooit bij de spelers.
-- **Tabblad Trainers** (enkel voor wie clubbreed mag goedkeuren, bv. de TVJO): alle trainers en stafleden van de teams van het actieve seizoen, met hun team en functie, de laatste evaluatie en de laatste gedeelde zelfevaluatie. Met *Evalueren* start je een evaluatie. Heeft de trainer een zelfevaluatie gedeeld met hetzelfde formulier, dan staat bij elk criterium zijn eigen score; verschilt die 2 punten of meer, dan toont de app *trainer ziet het … hoger/lager: bespreken*. Je eigen evaluatie maak je hier niet.
-- **Delen**: een evaluatie door de club is een concept dat enkel de coördinatoren zien, tot je *Delen met de trainer* kiest. *Terugnemen* maakt er weer een concept van.
-- **Tabblad Mijn evaluaties** (iedereen met toegang tot Evaluaties): met **Zelfevaluatie invullen** vult een trainer hetzelfde formulier over zichzelf in, met sterktes en *wat wil ik verbeteren*. Enkel de trainer zelf ziet ze, tot hij *Delen met de coördinatoren* kiest. Hier staan ook de evaluaties door de club die met hem gedeeld zijn.
-- **Zelfevaluatie van spelers**: bij een spelersformulier met *Zelfevaluatie speler* (de zelfscore hierboven) neemt de trainer de score over die de speler op papier gaf. Spelers en ouders hebben geen toegang tot de app; een zelfevaluatie in het spelersportaal kan pas na de DPIA, de verwerkersovereenkomsten en de toestemmingen.
-- Gegevens: de evaluaties van trainers en de zelfevaluaties staan in een aparte lijst `RO_StafEvaluaties` (los van de spelersevaluaties, ook niet in rapportage of spelersdossier). De nieuwe kolom `Voor` bij `RO_Evaluatieformulieren` ontbreekt bij bestaande formulieren; die blijven formulieren voor spelers. Rechten veranderen niet: de tabbladen volgen de bestaande rechten op Evaluaties (clubbreed *Goedkeuren* = tabblad Trainers).
+Trainers evalueren gebeurt in de module **Trainersevaluatie** (hieronder). De tabbladen *Trainers (oud)* en *Mijn evaluaties (oud)* en de lijst `RO_StafEvaluaties` blijven enkel bestaan voor evaluaties die er al in staan; zijn er geen, dan zijn de tabbladen verborgen. Bestaande formulieren met *Formulier over: Trainers* blijven bewaard.
+
+## Trainersevaluatie (module 26)
+
+Ontwikkelingsgericht evalueren van trainers: zelfevaluatie, observatie, gesprek en maximaal drie werkpunten die bij de volgende evaluatie opgevolgd worden. Er zijn bewust **geen ranglijsten, klassementen of gemiddelden per trainer** in lijsten en geen vergelijkingen tussen trainers.
+
+- **Rollen**
+  - *Beheerder* (recht Goedkeuren clubbreed, standaard de TVJO; de Super Administrator ook): beheert het template, wijst evaluatoren toe, ziet alle evaluaties, kan een afgesloten evaluatie heropenen (met reden in het logboek) en kan evaluaties archiveren of verwijderen. Elke inzage door de beheerder (als hij niet de trainer of evaluator is) komt in de auditlog.
+  - *Evaluator*: maakt evaluaties aan voor de trainers die de beheerder hem toewees (tabblad *Evaluatoren*), observeert, scoort, voert het gesprek, legt werkpunten vast en bevestigt het akkoord. Hij heeft het recht Aanmaken op de module nodig.
+  - *Trainer*: ziet enkel de eigen evaluaties, vult de zelfevaluatie in en ziet de score van de evaluator pas vanaf de stap Gesprek.
+  - Andere gebruikers zien de module niet.
+- **Werkstroom** (voortgangsbalk met zeven stappen, de actieve stap in het geel):
+  1. *Aangemaakt*: trainer, ploeg, moment (tussentijds in januari of eindgesprek in mei) en gespreksdatum. De spelvorm en het vereiste diploma komen uit het template, via de leeftijd van de ploeg.
+  2. *Zelfevaluatie*: per competentie een zelfscore (1 tot 4 of n.v.t.) en een toelichting. Deadline: één week voor het gesprek.
+  3. *Observatie*: de evaluator registreert trainingen en wedstrijden (datum en notitie) en scoort. Met minder dan twee trainingen of zonder wedstrijd waarschuwt de app. De evaluator kan al tijdens stap 2 observeren en scoren; de trainer ziet dat niet.
+  4. *Gesprek*: pas als alle competenties door beide partijen gescoord zijn (of n.v.t.). Zelfscore en score evaluator staan naast elkaar; een verschil van twee niveaus of meer staat bovenaan en is geel gemarkeerd.
+  5. *Afspraken*: sterke punten en maximaal drie werkpunten, elk met concrete actie, ondersteuning door de club en deadline.
+  6. *Akkoord*: trainer en evaluator bevestigen elk (datum wordt bewaard). Daarna is de evaluatie vergrendeld.
+  7. *Opvolging*: bij de volgende evaluatie van dezelfde trainer staan de vorige werkpunten als eerste blok, met *Gehaald?* (ja/nee) en een opmerking.
+- **Meldingen** op de startpagina (blok *Trainersevaluatie*): voor de trainer de zelfevaluatie (dringend vanaf twee dagen voor de deadline), voor de evaluator een klaar zelfevaluatie, voor beiden een gevraagd akkoord. De app verstuurt zelf geen e-mails.
+- **Overzicht**: kaarten met trainer, ploeg, moment en status, met filters op seizoen, moment, werking en status (beheerder ook: gearchiveerd).
+- **Trainersdossier** (`/trainersevaluatie/trainer/…`): alle afgesloten evaluaties van één trainer over de seizoenen heen, met per competentie de zelfscore en de score van de evaluator. Voor een trainer die de club verlaat: *Alles archiveren* of *Alles verwijderen* (definitief, in de auditlog).
+- **Template** (beheerder): de beoordelingsschaal (vier niveaus met naam en omschrijving, n.v.t. bestaat altijd), de competenties (nummer, titel, criteria, *wat je ziet* per niveau, actief), de spelvormen (vereist diploma, accent voetbalinhoud bij competentie 3, accent wedstrijd bij competentie 4, leeftijden) en de werkingen (leeftijden, voor de filter). De teksten van de club staan **niet in de code** (publieke repository): de beheerder neemt ze over uit het evaluatiedocument van de club. Een evaluatie bewaart bij het aanmaken een kopie van het template, dus wijzigingen gelden enkel voor nieuwe evaluaties.
+- **Afdrukken**: elke evaluatie met *Afdrukken / PDF* (via de browser) en het lege formulier voor op papier (*Leeg formulier afdrukken*). Een export naar Word of PDF in exact de opmaak van het Word-template van de club is nog niet gebouwd: daarvoor is dat template nodig.
+- **Rechten** (enkel bij een nieuwe inrichting): TVJO alles (beheerder); sportief coördinator bekijken en aanmaken (evaluator, na toewijzing); hoofdtrainer, assistent-, keepers- en fysieke trainer bekijken (eigen evaluaties). **Bestaande installatie**: *Administration Center → Modules → Nieuw in de app* → *Trainersevaluatie* → *Inschakelen*; geef daarna in *Rollen en rechten* wie evaluator is het recht Aanmaken.
+- **Privacy**: evaluaties zijn persoonsgegevens. De app toont ze enkel aan de beheerder, de evaluator en de trainer zelf. De bestanden staan in de map Gegevens (die alle stafleden in SharePoint kunnen lezen, zodat trainers hun eigen evaluatie kunnen openen); de afscherming gebeurt in de app. Bewaartermijnen worden bevestigd in de DPIA.
+- Gegevens: `RO_TrainersevaluatieTemplate`, `RO_TrainersevaluatieEvaluatoren` en `RO_Trainersevaluaties` (scores, observaties, werkpunten, opvolging en logboek als JSON).
 
 ## POP/PAP, persoonlijk ontwikkelingsplan / persoonlijk actieplan (fase 3)
 
