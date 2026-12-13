@@ -177,7 +177,8 @@ try {
     'super mag de medische rol toekennen',
   )
 
-  await page.getByRole('link', { name: 'Rollen en rechten' }).click()
+  await nav('Administration Center').click()
+  await page.getByRole('link', { name: 'Rollen en rechten' }).first().click()
   await page.getByRole('link', { name: 'Teamafgevaardigde' }).click()
   await page.getByLabel('Spelersbeheer Wijzigen').check()
   await page.getByRole('button', { name: 'Opslaan' }).click()
