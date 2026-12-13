@@ -701,6 +701,18 @@ export const map = {
   },
   avatar: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), avatar: s(i.Avatar) }),
   profielfoto: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), foto: s(i.Foto) }),
+  scoutcontact: (i: Item) => ({
+    id: i.id,
+    club: s(i.Title),
+    naam: s(i.Naam),
+    functie: s(i.Functie),
+    telefoon: s(i.Telefoon),
+    email: s(i.Email),
+    notitie: s(i.Notitie),
+    laatsteContact: s(i.LaatsteContact),
+    door: s(i.Door),
+    gewijzigd: s(i.Gewijzigd),
+  }),
   iopSjabloon: (i: Item): IopSjabloon => ({
     id: i.id,
     titel: s(i.Title),

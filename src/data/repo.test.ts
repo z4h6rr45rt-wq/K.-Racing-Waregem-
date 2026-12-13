@@ -126,3 +126,12 @@ describe('Repo', () => {
     expect((await store.alle('personen')).length).toBe(0)
   })
 })
+
+describe('externe contacten (scouting)', () => {
+  it('bewaren en teruglezen; ontbrekende velden worden leeg', async () => {
+    const store = leeg()
+    const id = (await store.maak('scoutcontacten', { Title: 'FC Fictief', Naam: 'Contact Fictief', Functie: 'TVJO' })).id
+    const c = (await store.alle('scoutcontacten')).map(map.scoutcontact).find((x) => x.id === id)!
+    expect(c).toMatchObject({ club: 'FC Fictief', naam: 'Contact Fictief', functie: 'TVJO', telefoon: '', email: '', notitie: '', laatsteContact: '' })
+  })
+})

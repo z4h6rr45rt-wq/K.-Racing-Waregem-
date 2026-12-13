@@ -74,6 +74,7 @@ import {
 } from '../../data/testtraining'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { laadStaf } from '../communicatie/staf'
+import { ExterneContacten } from './Contacten'
 import { SCOUT_VELDEN, dubbels, leesScoutLijst, raadKoppeling, zoekKolommen, type Koppeling, type ScoutRij } from '../../data/scoutingImport'
 
 export const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -212,7 +213,7 @@ function TestBlokjes({ sp, tests, feedback, nu }: { sp: ExterneSpeler; tests: Te
 
 // ---------------------------------------------------------- overzicht
 
-type Tab = 'overzicht' | 'tests' | 'opdrachten' | 'shortlist' | 'opschonen'
+type Tab = 'overzicht' | 'tests' | 'opdrachten' | 'shortlist' | 'contacten' | 'opschonen'
 
 export function Scouting() {
   const s = useSessie()
@@ -248,6 +249,7 @@ export function Scouting() {
         {knop('tests', 'Testtrainingen')}
         {knop('opdrachten', coord ? 'Opdrachten' : 'Mijn opdrachten')}
         {knop('shortlist', 'Shortlist')}
+        {knop('contacten', 'Externe contacten')}
         {s.heeftErgens('rekrutering') && <Link to="/rekrutering" className="px-3 py-2 whitespace-nowrap hover:bg-papier">Vertrekkende spelers</Link>}
         {r.heeft('V') && knop('opschonen', 'Opschonen')}
       </div>
@@ -257,6 +259,8 @@ export function Scouting() {
         <Opdrachten data={data} herlaad={herlaad} />
       ) : tab === 'shortlist' ? (
         <Shortlist data={data} />
+      ) : tab === 'contacten' ? (
+        <ExterneContacten magAanmaken={r.heeft('A')} magVerwijderen={r.heeft('V')} />
       ) : tab === 'opschonen' ? (
         <Opschonen data={data} herlaad={herlaad} />
       ) : (

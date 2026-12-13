@@ -592,6 +592,13 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  scoutcontacten: {
+    naam: 'RO_ScoutingContacten',
+    site: 'sportief',
+    omschrijving: 'Externe contacten voor scouting (Title = club): wie bij welke club, functie, gsm, e-mail, vrije notitie en laatste contact',
+    kolommen: { Naam: 'tekst', Functie: 'tekst', Telefoon: 'tekst', Email: 'tekst', Notitie: 'lang', LaatsteContact: 'tekst', Door: 'tekst', Gewijzigd: 'tekst' },
+    later: true,
+  },
   profielfotos: {
     naam: 'RO_Profielfotos',
     site: 'hoofd',
