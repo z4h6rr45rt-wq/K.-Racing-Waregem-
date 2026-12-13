@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AUTO_BEWAREN, AUTO_DOWNLOAD, AUTO_LAATSTE, AUTO_UUR, haalAuto, lijstAuto, type AutoBackup } from '../../data/autoBackup'
 import { useSessie } from '../../sessie'
-import { DemoStore, LAATSTE_BACKUP, backupNaam } from '../../data/store'
+import { DemoStore, LAATSTE_BACKUP, backupNaam, backupVergelijking } from '../../data/store'
 import { Kaart, Knop, Melding, Vereist, datumNl } from '../../ui'
 import { useAdminRechten } from './Layout'
 
@@ -38,8 +38,8 @@ export function Backup() {
   async function autoTerugzetten(b: AutoBackup) {
     setFout(null)
     const tijd = new Date(b.gemaakt).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
-    if (!window.confirm(`Alles wat nu in deze browser staat, vervangen door de automatische back-up van ${tijd}? Wat je daarna invoerde, gaat verloren.`)) return
     const tekst = await haalAuto(b.id)
+    if (!window.confirm(`Alles wat nu in deze browser staat, vervangen door de automatische back-up van ${tijd}? Wat je daarna invoerde, gaat verloren.\n\n${tekst ? backupVergelijking(tekst, totaal) : ''}`)) return
     const melding = tekst ? DemoStore.terugzetten(tekst, demo.opslagSleutel) : 'Deze back-up is niet meer gevonden.'
     if (melding) setFout(melding)
     else location.reload()
@@ -50,8 +50,9 @@ export function Backup() {
   }
   async function terugzetten(f: File) {
     setFout(null)
-    if (!window.confirm(`Alles wat nu in deze browser staat, vervangen door de back-up "${f.name}"? Wat je na die back-up invoerde, gaat verloren.`)) return
-    const melding = DemoStore.terugzetten(await f.text(), demo.opslagSleutel)
+    const tekst = await f.text()
+    if (!window.confirm(`Alles wat nu in deze browser staat, vervangen door de back-up "${f.name}"? Wat je na die back-up invoerde, gaat verloren.\n\n${backupVergelijking(tekst, totaal)}`)) return
+    const melding = DemoStore.terugzetten(tekst, demo.opslagSleutel)
     if (melding) setFout(melding)
     else location.reload()
   }

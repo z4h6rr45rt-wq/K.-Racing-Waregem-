@@ -321,6 +321,26 @@ export function leesBackup(tekst: string, sleutel: string): { data: DemoData } |
   return { data: o.data }
 }
 
+/** Korte samenvatting van een back-upbestand (voor de bevestiging vóór het terugzetten), of null */
+export function backupInfo(tekst: string): { gemaakt: string; items: number; lijsten: number } | null {
+  try {
+    const o = JSON.parse(tekst) as Partial<Backup>
+    if (!o || o.app !== 'racone' || !o.data || typeof o.data !== 'object') return null
+    const lijsten = Object.values(o.data).filter((l) => Array.isArray(l) && l.length)
+    return { gemaakt: typeof o.gemaakt === 'string' ? o.gemaakt : '', items: lijsten.reduce((a, l) => a + l.length, 0), lijsten: lijsten.length }
+  } catch {
+    return null
+  }
+}
+
+/** Tekst voor de bevestiging: wat de back-up bevat tegenover wat nu in deze browser staat */
+export function backupVergelijking(tekst: string, nuItems: number): string {
+  const i = backupInfo(tekst)
+  if (!i) return ''
+  const wanneer = i.gemaakt ? new Date(i.gemaakt).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : 'onbekend'
+  return `De back-up is gemaakt op ${wanneer} en bevat ${i.items} items in ${i.lijsten} lijsten. Nu staan er ${nuItems} items in deze browser.`
+}
+
 // Bewaart alles in localStorage van deze browser. Enkel fictieve gegevens.
 export class DemoStore implements Store {
   soort = 'demo' as const
@@ -359,7 +379,12 @@ export class DemoStore implements Store {
   static terugzetten(tekst: string, sleutel: string, opslag: Storage | null = globalThis.localStorage ?? null): string | null {
     const r = leesBackup(tekst, sleutel)
     if ('fout' in r) return r.fout
-    opslag?.setItem(sleutel, JSON.stringify(r.data))
+    try {
+      opslag?.setItem(sleutel, JSON.stringify(r.data))
+    } catch {
+      // bv. QuotaExceededError: de browser bewaart niets, de vorige gegevens blijven staan
+      return `Deze browser heeft niet genoeg opslagruimte voor deze back-up (${(tekst.length / 1_000_000).toFixed(1)} MB). Er is niets veranderd.`
+    }
     opslag?.setItem(gewijzigdSleutel(sleutel), new Date().toISOString())
     return null
   }

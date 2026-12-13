@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DemoStore, GeenToegangFout, GraphStore } from './store'
+import { DemoStore, GeenToegangFout, GraphStore, backupInfo, backupVergelijking } from './store'
 
 function antwoord(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -205,5 +205,28 @@ describe('DemoStore', () => {
     await b.verwijder('teams', '5')
     expect((await b.alle('teams')).length).toBe(1)
     expect(await b.ontbrekend()).toContain('personen')
+  })
+})
+
+describe('back-up terugzetten', () => {
+  const tekst = JSON.stringify({ app: 'racone', versie: 1, sleutel: 'proef', gemaakt: '2026-12-13T09:41:00.000Z', data: { personen: [{ id: '1' }, { id: '2' }], teams: [{ id: '3' }], leeg: [] } })
+
+  it('vat een back-up samen', () => {
+    expect(backupInfo(tekst)).toEqual({ gemaakt: '2026-12-13T09:41:00.000Z', items: 3, lijsten: 2 })
+    expect(backupInfo('geen json')).toBeNull()
+    expect(backupVergelijking(tekst, 1)).toMatch(/bevat 3 items in 2 lijsten\. Nu staan er 1 items/)
+  })
+
+  it('meldt te weinig opslagruimte en laat de gegevens staan', () => {
+    const bewaard = new Map<string, string>([['proef', 'oud']])
+    const vol = {
+      getItem: (k: string) => bewaard.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (v.length > 10) throw new DOMException('vol', 'QuotaExceededError')
+        bewaard.set(k, v)
+      },
+    } as unknown as Storage
+    expect(DemoStore.terugzetten(tekst, 'proef', vol)).toMatch(/niet genoeg opslagruimte/)
+    expect(bewaard.get('proef')).toBe('oud')
   })
 })

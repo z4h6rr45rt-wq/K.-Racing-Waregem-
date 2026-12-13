@@ -5,7 +5,7 @@ import { NieuweVersie } from './NieuweVersie'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { config, locaties, microsoftIngesteld } from './config'
-import { DEMO_SLEUTEL, DemoStore, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
+import { DEMO_SLEUTEL, DemoStore, backupInfo, backupVergelijking, GraphStore, LEEG_SLEUTEL, type Store } from './data/store'
 import { demoStartgegevens, DEMO_GEBRUIKERS, DEMO_PORTAAL } from './data/demo'
 import { SessieProvider } from './sessie'
 import { App } from './App'
@@ -188,8 +188,11 @@ function LegeDemo() {
               const f = e.target.files?.[0]
               e.target.value = ''
               if (!f) return
-              if (mensen.length && !window.confirm(`Alles wat nu in deze browser staat, vervangen door de back-up "${f.name}"?`)) return
-              const fout = DemoStore.terugzetten(await f.text(), LEEG_SLEUTEL)
+              const tekst = await f.text()
+              const nu = DemoStore.backupUitOpslag(LEEG_SLEUTEL)
+              const vergelijking = backupVergelijking(tekst, nu ? (backupInfo(nu)?.items ?? 0) : 0)
+              if (mensen.length && !window.confirm(`Alles wat nu in deze browser staat, vervangen door de back-up "${f.name}"?\n\n${vergelijking}`)) return
+              const fout = DemoStore.terugzetten(tekst, LEEG_SLEUTEL)
               if (fout) window.alert(fout)
               else {
                 sessionStorage.removeItem(DEMO_KEUZE)
