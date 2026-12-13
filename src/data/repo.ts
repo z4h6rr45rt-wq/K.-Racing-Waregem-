@@ -205,6 +205,7 @@ export const map = {
     notitie: s(i.Notitie),
     reeksId: s(i.ReeksId),
     door: s(i.Door),
+    externId: s(i.ExternId),
   }),
   oefening: (i: Item): Oefening => ({
     id: i.id,

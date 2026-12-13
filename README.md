@@ -149,6 +149,17 @@ Werkt op de wedstrijden uit *Planning en kalender*: elke wedstrijd krijgt een **
 - **Wie vult in:** de trainers en assistenten van het eigen team (de **teamafgevaardigde** bekijkt enkel); coördinatoren, TVJO en clubadministratie voor alle teams. Keepers- en fysieke trainers, het medisch team en het bestuur bekijken enkel. Aanpasbaar in de rechtenmatrix (module *Wedstrijdmanagement*).
 - De module staat bij een nieuwe inrichting **uit** (fase 3). Bij het inschakelen in *Administration Center → Modules* krijgen de standaardrollen die nog geen rechten voor de module hebben de standaardrechten hierboven. In de demo staat ze aan; meld aan als *Piet Afgevaardigde* om als afgevaardigde van U12 A te werken.
 
+### Speelkalender importeren
+
+In *Planning en kalender* staat de knop **Kalender importeren** voor wie mag plannen (recht *Aanmaken* op Planning voor het team). Zo komt de speelkalender van een team in de planning, en daarmee in Wedstrijdmanagement.
+
+- **Bestanden:** een agenda-bestand (.ics), een Excel- (.xlsx) of CSV-bestand, of een zip-bestand met zulke bestanden, bv. uit de downloads van Voetbal Vlaanderen (*Competitie → Downloads*, enkel voor aangesloten clubs en leden). De app pakt het zip-bestand zelf uit.
+- **Kolommen** worden op hun naam herkend (o.a. *Datum*, *Uur/Aanvang*, *Thuis(ploeg)*, *Bezoekers/Uit*, of één kolom *Wedstrijd* "A - B", *Terrein*, *Reeks*, *Wedstrijdnummer*, *Status*). De app toont welke kolommen ze herkende. Het precieze formaat van de downloads van Voetbal Vlaanderen is nog niet getest met een echt bestand; herkent de app een kolom niet, bezorg dan de kolomkoppen (zonder gegevens), dan wordt de herkenning uitgebreid.
+- **Kiezen:** het team in de app, hoe onze club in de kalender heet (standaard "Racing Waregem"), de reeks of het bestand (als er meerdere in staan) en of enkel wedstrijden vanaf vandaag meetellen. De duur in de planning (standaard 90 minuten, aanpasbaar) geldt enkel als het bestand geen einduur heeft.
+- **Voorbeeld eerst:** per wedstrijd *nieuw*, *gewijzigd* (ander uur, andere datum, ander terrein, afgelast) of *al in de planning*. Er verandert pas iets na *Overnemen*. Een bestaande wedstrijd wordt herkend aan het wedstrijdnummer of de UID uit het bestand, anders aan datum en tegenstander. Bij een wijziging worden enkel datum, uur, terrein en status aangepast; titel, notities, selectie en wedstrijdfiche blijven. Bestaande wedstrijden wijzigen vraagt het recht *Wijzigen* op Planning.
+- **Geen live koppeling:** er is geen officiële, openbare API van de RBFA of Voetbal Vlaanderen bekend, en de app heeft geen eigen server. Een gewijzigde kalender lees je opnieuw in; de app toont dan wat er veranderd is.
+- Gegevens: de nieuwe kolom `ExternId` in `RO_Activiteiten` (wedstrijdnummer of UID). Oudere activiteiten hebben ze niet; dat is geen probleem.
+
 ## Waar de gegevens staan
 
 ```

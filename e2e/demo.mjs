@@ -2214,6 +2214,46 @@ try {
     await eerste.getByRole('button', { name: 'Verwijderen' }).click()
     await page.getByText(/Foto van .* verwijderd\./).waitFor()
     check((await eerste.locator('img').count()) === 0, 'profielfoto verwijderd')
+
+    console.log('Speelkalender importeren')
+    {
+      const dag = (n) => new Date(Date.now() + n * 864e5)
+      const ics = (n) => dag(n).toISOString().slice(0, 10).replace(/-/g, '')
+      const be = (n) => dag(n).toISOString().slice(0, 10).split('-').reverse().join('/')
+      const ev = (uid, n, uur, titel) => ['BEGIN:VEVENT', `UID:${uid}`, `DTSTART;TZID=Europe/Brussels:${ics(n)}T${uur}00`, `SUMMARY:${titel}`, 'LOCATION:Fictief terrein', 'END:VEVENT']
+      const kalender = ['BEGIN:VCALENDAR', 'VERSION:2.0',
+        ...ev('E2E-1', 10, '1000', 'K. Racing Waregem U12 - FC Fictief U12'),
+        ...ev('E2E-2', 17, '1400', 'SV Verzonnen U12 - K. Racing Waregem U12'),
+        ...ev('E2E-9', 12, '1100', 'FC Fictief U12 - SV Verzonnen U12'),
+        ...ev('E2E-0', -5, '1000', 'K. Racing Waregem U12 - FC Vroeger U12'),
+        'END:VCALENDAR'].join('\r\n')
+      await alsDemo('Tom Opleiding')
+      await nav('Planning').click()
+      await page.getByRole('button', { name: 'Kalender importeren' }).click()
+      await page.getByLabel('Team in de app').selectOption({ label: 'U12 A' })
+      await page.getByLabel('Bestand', { exact: true }).setInputFiles({ name: 'u12-fictief.ics', mimeType: 'text/calendar', buffer: Buffer.from(kalender) })
+      const voorbeeld = page.getByRole('table', { name: 'Voorbeeld speelkalender' })
+      await voorbeeld.waitFor()
+      check((await voorbeeld.locator('tbody tr').count()) === 2, 'enkel komende wedstrijden van onze club in het voorbeeld')
+      await page.getByRole('button', { name: /2 wedstrijd\(en\) overnemen/ }).click()
+      await page.getByText(/2 wedstrijd\(en\) toegevoegd, 0 bijgewerkt/).waitFor()
+      ok('speelkalender (.ics) ingelezen in de planning')
+      // zip met een CSV: één ongewijzigd, één verplaatst, één nieuw
+      const csv = ['Wedstrijdnr;Reeks;Datum;Aanvang;Thuisploeg;Bezoekers;Terrein',
+        `E2E-1;U12 fictief;${be(10)};10:00;K. Racing Waregem U12;FC Fictief U12;Fictief terrein`,
+        `E2E-2;U12 fictief;${be(18)};15u00;SV Verzonnen U12;K. Racing Waregem U12;Fictief terrein`,
+        `E2E-3;U12 fictief;${be(24)};10:00;K. Racing Waregem U12;KV Bedacht U12;Fictief terrein`].join('\n')
+      const { zipSync, strToU8 } = await import('fflate')
+      await page.getByRole('button', { name: 'Kalender importeren' }).click()
+      await page.getByLabel('Team in de app').selectOption({ label: 'U12 A' })
+      await page.getByLabel('Bestand', { exact: true }).setInputFiles({ name: 'kalenders-fictief.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync({ 'u12.csv': strToU8(csv) })) })
+      await page.getByText('1 nieuw · 1 gewijzigd · 1 al in de planning').waitFor()
+      ok('zip met CSV: nieuw, gewijzigd en al in de planning herkend')
+      await page.getByRole('button', { name: /2 wedstrijd\(en\) overnemen/ }).click()
+      await page.getByText(/1 wedstrijd\(en\) toegevoegd, 1 bijgewerkt/).waitFor()
+      const verplaatst = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').activiteiten ?? []).filter((a) => a.ExternId === 'E2E-2').map((a) => `${a.Datum} ${a.Start} ${a.ThuisUit}`))
+      check(verplaatst.length === 1 && verplaatst[0] === `${dag(18).toISOString().slice(0, 10)} 15:00 uit`, `verplaatste wedstrijd bijgewerkt, niet dubbel (${verplaatst.join(', ')})`)
+    }
   }
 
   console.log('Beveiliging')

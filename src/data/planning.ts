@@ -19,6 +19,7 @@ export type Activiteit = {
   notitie: string
   reeksId: string
   door: string // e-mail van wie aanmaakte
+  externId?: string // wedstrijdnummer/UID uit een geïmporteerde speelkalender
 }
 
 const dag = 864e5

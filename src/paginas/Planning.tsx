@@ -18,6 +18,7 @@ import {
   type Activiteit,
   type Soort,
 } from '../data/planning'
+import { KalenderImport } from './KalenderImport'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../ui'
 
 type Concept = Omit<Activiteit, 'id' | 'reeksId' | 'door'> & { id?: string; reeksId: string; door: string; herhaalTot: string }
@@ -39,6 +40,7 @@ export function Planning() {
   const [team, setTeam] = useState('')
   const [weergave, setWeergave] = useState<'week' | 'lijst'>('week')
   const [concept, setConcept] = useState<Concept | null>(null)
+  const [importeren, setImporteren] = useState(false)
 
   const { data, fout, herlaad } = useLaden(async () => {
     const [act, ter] = await Promise.all([s.repo.lijst('activiteiten', map.activiteit), s.repo.lijst('terreinen', map.terrein)])
@@ -174,10 +176,30 @@ export function Planning() {
               Naar agenda (.ics)
             </Knop>
           )}
+          {aanmaakTeams.length > 0 && (
+            <Knop variant="secundair" onClick={() => setImporteren(true)} title="Speelkalender van een team inlezen (.ics, Excel, CSV of zip van Voetbal Vlaanderen)">
+              Kalender importeren
+            </Knop>
+          )}
           {magAanmaken && <Knop onClick={() => nieuw()}>Nieuwe activiteit</Knop>}
         </div>
       </PaginaKop>
       <Melding ok={actie.ok} fout={actie.fout} />
+
+      {importeren && data && (
+        <KalenderImport
+          teams={aanmaakTeams}
+          activiteiten={data.activiteiten}
+          naamVan={naamVan}
+          actie={actie}
+          sluit={() => setImporteren(false)}
+          klaar={() => {
+            setImporteren(false)
+            setWeergave('lijst')
+            herlaad()
+          }}
+        />
+      )}
 
       {concept && (
         <Kaart className="mb-5 border-geel">

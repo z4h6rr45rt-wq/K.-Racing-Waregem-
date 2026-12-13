@@ -168,6 +168,7 @@ export const LIJSTEN = {
       Notitie: 'lang',
       ReeksId: 'tekst',
       Door: 'tekst',
+      ExternId: 'tekst', // later toegevoegd: wedstrijdnummer of UID uit een geïmporteerde speelkalender
     },
     later: true,
   },
