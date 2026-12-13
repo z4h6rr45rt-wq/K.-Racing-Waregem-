@@ -419,6 +419,21 @@ Spelers voeren thuis een opdracht uit (bv. 10 keer hooghouden, links en rechts a
 
 Gegevens: `RO_Huiswerk.json` (opdrachten), `RO_Huiswerk_Inzendingen.json` (wie wat wanneer opleverde, sterren, feedback, gedeeld) en `RO_Avatars.json` (gekozen onderdelen). Ze worden aangemaakt bij het eerste gebruik.
 
+## Cluboverzicht (module 24)
+
+Per team in één oogopslag wie er speelt en wie de staf is. Kies bovenaan een team, of bekijk alle teams naast elkaar (aantal spelers, staf en een rij initialen). In de teamweergave staat elke speler en elk staflid op een kaartje met een profielfoto, of de initialen zolang er geen foto is. Spelers staan op naam of op rugnummer; bij de staf staat de functie.
+
+**Profielfoto's:**
+- *Foto toevoegen*, *Andere foto* en *Verwijderen* op het kaartje. De foto wordt op het toestel verkleind (max. 320 px, enkele kB) en apart bewaard, zodat de lijst met personen licht blijft.
+- Een foto van een speler: wie Spelers mag wijzigen voor dat team. Een foto van een staflid: wie Clubadministratie of het Administration Center mag wijzigen.
+- Voorlopig enkel fictieve beelden. Echte foto's van spelers pas na de DPIA en de toestemming voor beeldrecht (bij minderjarigen van de ouders).
+
+**Rechten** (startvoorstel, aanpasbaar): bekijken (B) voor clubadministrator, bestuurslid, TVJO, sportief coördinator, jeugdcoördinator, hoofd-, assistent-, keepers- en fysieke trainer, medisch, teamafgevaardigde en hoofdscout. Trainers zien enkel hun eigen team(s).
+
+**Bestaande installatie (zoals de proefomgeving):** in *Administration Center → Modules* staat *Cluboverzicht* onder **Nieuw in de app**. Kies *Cluboverzicht toevoegen* en daarna *Inschakelen*: de standaardrollen die nog geen rechten voor Cluboverzicht hebben, krijgen het startvoorstel hierboven. Er verandert niets aan de bestaande gegevens.
+
+Gegevens: `RO_Profielfotos.json` (persoon, verkleinde foto, door wie). Wordt aangemaakt bij het eerste gebruik.
+
 ## Performance en fysieke testing (fase 4)
 
 - **Testcatalogus**: de club beheert zelf haar tests (naam, categorie, eenheid, hoger of lager is beter, aantal pogingen, beste of gemiddelde telt, uitleg). Er is een knop om zeven algemene starttests toe te voegen.

@@ -591,6 +591,13 @@ export const LIJSTEN = {
     },
     later: true,
   },
+  profielfotos: {
+    naam: 'RO_Profielfotos',
+    site: 'hoofd',
+    omschrijving: 'Profielfoto per persoon (Foto = kleine JPEG als data-URL). Apart van de personen, zodat die lijst licht blijft. Enkel met toestemming (beeldrecht)',
+    kolommen: { PersoonId: 'tekst', Foto: 'lang', Door: 'tekst' },
+    later: true,
+  },
   avatars: {
     naam: 'RO_Avatars',
     site: 'hoofd',

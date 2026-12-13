@@ -36,6 +36,7 @@ import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
 import { ClubLayout } from './paginas/admin/Club'
+import { Cluboverzicht } from './paginas/Cluboverzicht'
 import { Gebruikers, GebruikerDetail } from './paginas/admin/Gebruikers'
 import { Rollen, RolDetail } from './paginas/admin/Rollen'
 import { Structuur } from './paginas/admin/Structuur'
@@ -85,6 +86,7 @@ function StafApp() {
     evaluaties: { naar: '/evaluaties', ok: s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A') },
     medisch: { naar: '/medisch', ok: s.heeftErgens('medisch') },
     huiswerk: { naar: '/huiswerk', ok: s.heeftErgens('huiswerk') },
+    cluboverzicht: { naar: '/cluboverzicht', ok: s.heeftErgens('cluboverzicht') },
   }
   const modules = s.modules.filter((m) => m.nummer !== null)
   const actief = modules.filter((m) => m.actief && routes[m.code]?.ok)
@@ -278,6 +280,7 @@ function StafApp() {
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/templates" element={<IopSjablonen />} />
             <Route path="/iop/:id" element={<IopDetail />} />
+            <Route path="/cluboverzicht" element={<Cluboverzicht />} />
             <Route path="/huiswerk" element={<Huiswerk />} />
             <Route path="/huiswerk/speler/:persoonId" element={<PortaalVoorbeeld />} />
             <Route path="/huiswerk/:id" element={<HuiswerkDetail />} />

@@ -2169,6 +2169,45 @@ try {
     await aanvullen.getByRole('button', { name: 'E-mailadres bewaren' }).click()
     await page.getByText(/E-mailadres van Zonder bewaard/).waitFor()
     ok('e-mailadres later aangevuld op de fiche van de medewerker')
+
+    console.log('Cluboverzicht')
+    await alsDemo('Kris Trainer')
+    await nav('Cluboverzicht').click()
+    const alleTeams = page.getByRole('list', { name: 'Alle teams' })
+    await alleTeams.waitFor()
+    check((await alleTeams.getByRole('listitem').count()) === 1, 'trainer ziet enkel het eigen team in het cluboverzicht')
+    await alleTeams.getByRole('button', { name: /U12 A: 12 spelers, 3 staf/ }).click()
+    await page.getByRole('heading', { name: 'Spelers (12)' }).waitFor()
+    const stafGroep = page.getByRole('region', { name: 'Staf (3)' })
+    check((await stafGroep.innerText()).includes('Hoofdtrainer') && !(await stafGroep.innerText()).includes('Speler'), 'staf van het team met functie, zonder spelers')
+    check(!(await page.getByRole('button', { name: 'Foto toevoegen' }).count()), 'trainer zonder recht kan geen foto toevoegen')
+    await alsDemo('Sam Beheerder')
+    await nav('Cluboverzicht').click()
+    await page.getByRole('list', { name: 'Alle teams' }).waitFor()
+    check((await page.getByRole('list', { name: 'Alle teams' }).getByRole('listitem').count()) === 7, 'beheerder ziet alle 7 teams')
+    await page.getByLabel('Team', { exact: true }).selectOption({ label: 'U12 A' })
+    const eerste = page.getByRole('region', { name: 'Spelers (12)' }).getByRole('listitem').first()
+    const fotoPng = Buffer.from((await page.evaluate(() => {
+      const c = document.createElement('canvas')
+      c.width = 900
+      c.height = 1200
+      const x = c.getContext('2d')
+      x.fillStyle = '#c8102e'
+      x.fillRect(0, 0, 900, 1200)
+      x.fillStyle = '#fff'
+      x.beginPath()
+      x.arc(450, 450, 220, 0, Math.PI * 2)
+      x.fill()
+      return c.toDataURL('image/png')
+    })).split(',')[1], 'base64')
+    await eerste.getByLabel(/^Foto voor/).setInputFiles({ name: 'fictief.png', mimeType: 'image/png', buffer: fotoPng })
+    await page.getByText(/Foto van .* bewaard\./).waitFor()
+    check((await eerste.locator('img').count()) === 1, 'profielfoto toegevoegd (fictief beeld)')
+    const fotoLengte = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').profielfotos ?? [])[0]?.Foto?.length ?? 0)
+    check(fotoLengte > 0 && fotoLengte <= 40000, `profielfoto klein bewaard (${fotoLengte} tekens)`)
+    await eerste.getByRole('button', { name: 'Verwijderen' }).click()
+    await page.getByText(/Foto van .* verwijderd\./).waitFor()
+    check((await eerste.locator('img').count()) === 0, 'profielfoto verwijderd')
   }
 
   console.log('Beveiliging')

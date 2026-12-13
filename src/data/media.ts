@@ -26,11 +26,15 @@ export function videoFout(f: { type: string; size: number }): string | null {
   return null
 }
 
+/** Profielfoto: klein houden (vierkant uitgesneden wordt ze pas bij het tonen) */
+export const PROFIELFOTO = { maxZijde: 320, maxTekens: 40_000 }
+
 /** Foto verkleinen tot een JPEG-data-URL (in de browser) */
-export async function fotoVerkleinen(bestand: Blob): Promise<string> {
+export async function fotoVerkleinen(bestand: Blob, opties: { maxZijde?: number; maxTekens?: number } = {}): Promise<string> {
+  const maxTekens = opties.maxTekens ?? FOTO_MAX_TEKENS
   if (!bestand.type.startsWith('image/')) throw new Error('Kies een foto.')
   const beeld = await createImageBitmap(bestand)
-  let max = FOTO_MAX_ZIJDE
+  let max = opties.maxZijde ?? FOTO_MAX_ZIJDE
   for (let poging = 0; poging < 5; poging++) {
     const { breedte, hoogte } = verkleind(beeld.width, beeld.height, max)
     const doek = document.createElement('canvas')
@@ -42,7 +46,7 @@ export async function fotoVerkleinen(bestand: Blob): Promise<string> {
     ctx.fillRect(0, 0, breedte, hoogte)
     ctx.drawImage(beeld, 0, 0, breedte, hoogte)
     const url = doek.toDataURL('image/jpeg', 0.72)
-    if (url.length <= FOTO_MAX_TEKENS) return url
+    if (url.length <= maxTekens) return url
     max = Math.round(max * 0.75)
   }
   throw new Error('De foto is te groot, ook na verkleinen. Neem een foto van dichterbij of met minder details.')

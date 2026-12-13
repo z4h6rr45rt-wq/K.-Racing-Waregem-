@@ -699,6 +699,7 @@ export const map = {
     }
   },
   avatar: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), avatar: s(i.Avatar) }),
+  profielfoto: (i: Item) => ({ id: i.id, persoonId: s(i.PersoonId), foto: s(i.Foto) }),
   iopSjabloon: (i: Item): IopSjabloon => ({
     id: i.id,
     titel: s(i.Title),

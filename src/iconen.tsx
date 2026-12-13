@@ -80,6 +80,6 @@ export const MODULE_ICOON: Record<string, IcoonNaam> = {
   financieel: 'euro',
   communicatie: 'communicatie',
   formulieren: 'formulieren',
-  huiswerk: 'huiswerk',
+  huiswerk: 'huiswerk', cluboverzicht: 'spelers',
   medisch: 'medisch',
 }
