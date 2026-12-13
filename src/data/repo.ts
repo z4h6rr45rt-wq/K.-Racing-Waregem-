@@ -74,7 +74,8 @@ export type SpelerTeam = {
   rugnummer: number | null
   importId: string
 }
-export type Rol = { id: string; naam: string; code: string; rechten: Set<string>; isSuper: boolean; systeem: boolean }
+/** functie: hoe de rol als functie in Medewerkers verschijnt ('' = standaard volgens de code) */
+export type Rol = { id: string; naam: string; code: string; rechten: Set<string>; isSuper: boolean; systeem: boolean; functie: '' | 'team' | 'club' | 'geen' }
 export type GebruikerRol = {
   id: string
   persoonId: string
@@ -152,6 +153,7 @@ export const map = {
     rechten: leesRechten(i.Rechten),
     isSuper: b(i.IsSuper),
     systeem: b(i.Systeem),
+    functie: i.Functie === 'team' || i.Functie === 'club' || i.Functie === 'geen' ? i.Functie : '',
   }),
   gebruikerRol: (i: Item): GebruikerRol => ({
     id: i.id,

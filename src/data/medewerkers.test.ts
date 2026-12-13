@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, teamToekenningen } from './medewerkers'
+import { clubToekenning, functieSoort, functiesVan, isClubfunctie, isTeamfunctie, stafPerTeam, teamToekenningen } from './medewerkers'
 
 describe('medewerkers aan teams koppelen', () => {
   const p = { id: 'p1', email: 'trainer@voorbeeld.test' }
@@ -55,5 +55,24 @@ describe('medewerkers aan teams koppelen', () => {
     const rollen = [{ id: 'rh', code: 'hoofdtrainer', naam: 'Hoofdtrainer' }]
     const personen = [{ id: 'z', voornaam: 'Zonder', achternaam: 'Mail', email: '', gearchiveerd: false }]
     expect(stafPerTeam([{ persoonId: 'z', rolId: 'rh', teamId: 't1' }], personen, rollen).get('t1')?.map((x) => x.naam)).toEqual(['Zonder Mail'])
+  })
+})
+
+describe('eigen functies', () => {
+  const r = (code: string, naam: string, functie = '', isSuper = false) => ({ code, naam, functie, isSuper })
+  it('standaard volgens de code; wat de club instelde gaat voor', () => {
+    expect(functieSoort(r('hoofdtrainer', 'Hoofdtrainer'))).toBe('team')
+    expect(functieSoort(r('tvjo', 'TVJO'))).toBe('club')
+    expect(functieSoort(r('scout', 'Scout'))).toBe('')
+    expect(functieSoort(r('scout', 'Scout', 'club'))).toBe('club')
+    expect(functieSoort(r('hoofdtrainer', 'Hoofdtrainer', 'geen'))).toBe('')
+    expect(functieSoort(r('kantine', 'Kantine', 'team'))).toBe('team')
+    expect(functieSoort(r('super_admin', 'Super', 'club', true))).toBe('')
+    expect(functieSoort(r('speler', 'Speler', 'team'))).toBe('')
+  })
+  it('volgorde: standaardfuncties eerst, dan eigen functies op naam', () => {
+    const rollen = [r('zeta', 'Zeta', 'team'), r('teamafgevaardigde', 'Teamafgevaardigde'), r('alfa', 'Alfa', 'team'), r('hoofdtrainer', 'Hoofdtrainer'), r('tvjo', 'TVJO')]
+    expect(functiesVan(rollen, 'team').map((x) => x.code)).toEqual(['hoofdtrainer', 'teamafgevaardigde', 'alfa', 'zeta'])
+    expect(functiesVan(rollen, 'club').map((x) => x.code)).toEqual(['tvjo'])
   })
 })

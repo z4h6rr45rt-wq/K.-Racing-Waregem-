@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { map } from '../../data/repo'
 import { HANDELINGEN } from '../../data/rechten'
+import { functieSoort } from '../../data/medewerkers'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, useActie, useLaden } from '../../ui'
 
 export function Rollen() {
@@ -106,8 +107,13 @@ export function RolDetail() {
     <Vereist ok={s.heeft('admin', 'W')}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/admin/rollen" className="text-sm text-gedempt hover:text-rood">← Rollen</Link>
+          {functieSoort(rol) ? (
+            <Link to="/admin/functies" className="text-sm text-gedempt hover:text-rood">← Functies</Link>
+          ) : (
+            <Link to="/admin/rollen" className="text-sm text-gedempt hover:text-rood">← Rollen</Link>
+          )}
           <h2 className="text-xl font-bold">{rol.naam}</h2>
+          {functieSoort(rol) && <p className="text-sm text-gedempt">Functie in Medewerkers: {functieSoort(rol) === 'team' ? 'per team (rechten enkel voor de gekozen teams)' : 'clubbreed'}</p>}
         </div>
         <div className="flex gap-2">
           {!rol.systeem && <Knop variant="gevaar" onClick={verwijderen}>Verwijderen</Knop>}

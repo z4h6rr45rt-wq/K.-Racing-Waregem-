@@ -5,7 +5,7 @@ import { useSessie } from '../../sessie'
 import { map, volledigeNaam } from '../../data/repo'
 import { Badge, Kaart, Knop, Laden, Melding, Vereist, useActie, useLaden } from '../../ui'
 import { useAdminRechten } from './Layout'
-import { CLUBFUNCTIES, FUNCTIENAAM, TEAMFUNCTIES, clubToekenning, isClubfunctie, isTeamfunctie, teamToekenningen } from '../../data/medewerkers'
+import { FUNCTIENAAM, clubToekenning, functieSoort, functiesVan, teamToekenningen } from '../../data/medewerkers'
 import type { Sessie } from '../../sessie'
 
 // Gebruikers = stafleden: personen met een e-mailadres (hun Microsoft 365-account).
@@ -19,20 +19,18 @@ function useStaf() {
   }, [s])
 }
 
-/** Rollen voor de gegeven codes, in vaste volgorde (een rol die de club verwijderde, valt weg) */
-function rollenVoor(s: Sessie, codes: readonly string[]) {
-  return codes.map((c) => s.rollen.find((r) => r.code === c)).filter((r): r is NonNullable<typeof r> => Boolean(r))
-}
 /** De medische rol (verzorger) kent enkel een Super Administrator toe */
 const magFunctie = (s: Sessie, code: string) => code !== 'medisch' || s.superAdmin
 const functieNaam = (r: { code: string; naam: string }) => FUNCTIENAAM[r.code] ?? hoofdletter(r.naam)
+const isTeam = (r: Parameters<typeof functieSoort>[0] | undefined) => !!r && functieSoort(r) === 'team'
+const isClub = (r: Parameters<typeof functieSoort>[0] | undefined) => !!r && functieSoort(r) === 'club'
 
 /** Functie en teams kiezen; geeft de velden `functie` en `teams` (meerdere) */
 function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplicht: boolean }) {
   const [functie, setFunctie] = useState('')
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && t.actief)
   const rol = s.rollen.find((r) => r.id === functie)
-  const club = rollenVoor(s, CLUBFUNCTIES).filter((r) => magFunctie(s, r.code))
+  const club = functiesVan(s.rollen, 'club').filter((r) => magFunctie(s, r.code))
   return (
     <>
       <div>
@@ -40,7 +38,7 @@ function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplic
         <select id={`${pre}-functie`} name="functie" className="veld" required={verplicht} value={functie} onChange={(e) => setFunctie(e.target.value)}>
           <option value="">{verplicht ? 'Kies...' : 'Geen (rol later toekennen)'}</option>
           <optgroup label="Per team">
-            {rollenVoor(s, TEAMFUNCTIES).map((r) => <option key={r.id} value={r.id}>{functieNaam(r)}</option>)}
+            {functiesVan(s.rollen, 'team').map((r) => <option key={r.id} value={r.id}>{functieNaam(r)}</option>)}
           </optgroup>
           <optgroup label="Clubbreed">
             {club.map((r) => <option key={r.id} value={r.id}>{functieNaam(r)}</option>)}
@@ -48,8 +46,8 @@ function FunctieEnTeams({ s, pre, verplicht }: { s: Sessie; pre: string; verplic
         </select>
         {!s.superAdmin && <p className="mt-1 text-xs text-gedempt">Een verzorger (medische rol) voegt de Super Administrator toe.</p>}
       </div>
-      {rol && isClubfunctie(rol.code) && <p className="text-xs text-gedempt">{functieNaam(rol)} geldt voor de hele club, zonder team.</p>}
-      {rol && isTeamfunctie(rol.code) && (
+      {rol && isClub(rol) && <p className="text-xs text-gedempt">{functieNaam(rol)} geldt voor de hele club, zonder team.</p>}
+      {rol && isTeam(rol) && (
         <fieldset aria-label="Teams">
           <legend className="label">Teams ({s.actiefSeizoen?.naam})</legend>
           {teams.length === 0 && <p className="text-sm text-gedempt">Nog geen teams in dit seizoen.</p>}
@@ -70,8 +68,8 @@ function koppelingen(s: Sessie, form: FormData, p: { id: string; email: string }
   const rolId = String(form.get('functie') ?? '')
   if (!rolId) return { rol: null, items: [] }
   const rol = s.rollen.find((r) => r.id === rolId)
-  if (rol && isClubfunctie(rol.code) && magFunctie(s, rol.code)) return { rol, items: clubToekenning(p, rolId, bestaande) }
-  if (!rol || !isTeamfunctie(rol.code)) throw new Error('Kies een functie uit de lijst.')
+  if (rol && isClub(rol) && magFunctie(s, rol.code)) return { rol, items: clubToekenning(p, rolId, bestaande) }
+  if (!rol || !isTeam(rol)) throw new Error('Kies een functie uit de lijst.')
   const teamIds = form.getAll('teams').map(String)
   if (!teamIds.length) throw new Error('Vink minstens één team aan.')
   return { rol, items: teamToekenningen(p, rolId, teamIds, s.actiefSeizoen?.id ?? '', bestaande) }
@@ -79,9 +77,9 @@ function koppelingen(s: Sessie, form: FormData, p: { id: string; email: string }
 
 /** De clubadministratie trekt een functie in die ze zelf kan toekennen: een teamfunctie voor een team, of een clubbrede functie */
 function magIntrekken(s: Sessie, t: { rolId: string; teamId: string | null; leeftijdId: string | null }) {
-  const code = s.rollen.find((x) => x.id === t.rolId)?.code ?? ''
-  if (isTeamfunctie(code)) return Boolean(t.teamId)
-  return isClubfunctie(code) && magFunctie(s, code) && !t.teamId && !t.leeftijdId
+  const rol = s.rollen.find((x) => x.id === t.rolId)
+  if (isTeam(rol)) return Boolean(t.teamId)
+  return isClub(rol) && magFunctie(s, rol!.code) && !t.teamId && !t.leeftijdId
 }
 
 export function Gebruikers() {
@@ -115,7 +113,7 @@ export function Gebruikers() {
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
       const toegang = email ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ' Zonder e-mailadres kan die zich nog niet aanmelden: vul het later aan op de fiche.'
-      if (rol && isClubfunctie(rol.code)) return `${v('voornaam')} toegevoegd als ${functieNaam(rol)} (clubbreed).${toegang}`
+      if (rol && isClub(rol)) return `${v('voornaam')} toegevoegd als ${functieNaam(rol)} (clubbreed).${toegang}`
       if (rol) return `${v('voornaam')} toegevoegd als ${functieNaam(rol).toLowerCase()} van ${items.length} team(s).${toegang}`
       return `${v('voornaam')} toegevoegd. Ken nu een rol toe en laat de M365-beheerder de SharePoint-toegang geven.`
     })
@@ -253,7 +251,7 @@ export function GebruikerDetail() {
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
       if (ikZelf) s.herlaad()
-      if (isClubfunctie(rol.code)) return items.length ? `Functie ${functieNaam(rol)} toegekend (clubbreed).` : `${functieNaam(rol)} was al toegekend.`
+      if (isClub(rol)) return items.length ? `Functie ${functieNaam(rol)} toegekend (clubbreed).` : `${functieNaam(rol)} was al toegekend.`
       return items.length ? `${rol.naam} gekoppeld aan ${items.length} team(s).` : 'Die teams waren al gekoppeld.'
     })
   }

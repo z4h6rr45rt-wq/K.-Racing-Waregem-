@@ -89,7 +89,7 @@ export const LIJSTEN = {
     naam: 'RO_Rollen',
     site: 'hoofd',
     omschrijving: 'Rollen en hun rechten (Title = naam)',
-    kolommen: { Code: 'tekst', Rechten: 'lang', IsSuper: 'janee', Systeem: 'janee' },
+    kolommen: { Code: 'tekst', Rechten: 'lang', IsSuper: 'janee', Systeem: 'janee', Functie: 'tekst' }, // Functie later toegevoegd: team | club | geen | leeg = standaard
   },
   gebruikerRollen: {
     naam: 'RO_GebruikerRollen',

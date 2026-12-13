@@ -20,6 +20,7 @@ export function AdminLayout() {
   const r = useAdminRechten()
   const tabs = [
     { naar: '/admin', label: 'Overzicht', ok: true },
+    { naar: '/admin/functies', label: 'Functies', ok: r.beheer },
     { naar: '/admin/rollen', label: 'Rollen en rechten', ok: r.beheer },
     { naar: '/admin/modules', label: 'Modules', ok: r.beheer },
     { naar: '/admin/import', label: 'Import', ok: r.clubSchrijven },
@@ -55,6 +56,7 @@ export function AdminOverzicht() {
   const r = useAdminRechten()
   const blokken = [
     { naar: '/admin/gebruikers', titel: 'Medewerkers', uitleg: 'In Clubadministratie: staf toevoegen, rollen toekennen met scope (team, leeftijd, seizoen).', ok: r.club || r.beheer },
+    { naar: 'functies', titel: 'Functies', uitleg: 'Eigen functies aanmaken (per team of clubbreed) en hun rechten instellen; ze verschijnen bij Medewerkers.', ok: r.beheer },
     { naar: 'rollen', titel: 'Rollen en rechten', uitleg: 'Rechtenmatrix per rol: bekijken, aanmaken, wijzigen, ...', ok: r.beheer },
     { naar: '/admin/structuur', titel: 'Seizoenen en teams', uitleg: 'In Clubadministratie: seizoenen, leeftijdscategorieen en teams.', ok: r.club || r.beheer },
     { naar: 'modules', titel: 'Modules', uitleg: 'Modules aan- of uitzetten per fase.', ok: r.beheer },

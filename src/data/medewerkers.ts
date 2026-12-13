@@ -12,6 +12,26 @@ export const CLUBFUNCTIES = ['materiaalverantwoordelijke', 'medisch', 'tvjo', 's
 
 export const isClubfunctie = (code: string) => (CLUBFUNCTIES as readonly string[]).includes(code)
 
+export type FunctieSoort = 'team' | 'club' | ''
+
+/**
+ * Hoe een rol als functie in Medewerkers verschijnt: per team, clubbreed of niet.
+ * Wat de club in Functies instelde, gaat voor; anders de standaard volgens de code. Spelers, ouders en de Super Administrator nooit.
+ */
+export function functieSoort(r: { code: string; functie?: string; isSuper?: boolean }): FunctieSoort {
+  if (r.isSuper || r.code === 'super_admin' || r.code === 'speler' || r.code === 'ouder') return ''
+  if (r.functie === 'team' || r.functie === 'club') return r.functie
+  if (r.functie === 'geen') return ''
+  return isTeamfunctie(r.code) ? 'team' : isClubfunctie(r.code) ? 'club' : ''
+}
+
+/** Functies van één soort: eerst de standaardfuncties in vaste volgorde, dan de eigen functies op naam */
+export function functiesVan<R extends { code: string; naam: string; functie?: string; isSuper?: boolean }>(rollen: R[], soort: 'team' | 'club'): R[] {
+  const vast: readonly string[] = soort === 'team' ? TEAMFUNCTIES : CLUBFUNCTIES
+  const orde = (r: R) => (vast.includes(r.code) ? vast.indexOf(r.code) : vast.length)
+  return rollen.filter((r) => functieSoort(r) === soort).sort((a, b) => orde(a) - orde(b) || a.naam.localeCompare(b.naam))
+}
+
 /** Naam van de functie zoals de club ze noemt */
 export const FUNCTIENAAM: Record<string, string> = {
   teamafgevaardigde: 'Afgevaardigde',

@@ -160,6 +160,16 @@ In *Planning en kalender* staat de knop **Kalender importeren** voor wie mag pla
 - **Geen live koppeling:** er is geen officiële, openbare API van de RBFA of Voetbal Vlaanderen bekend, en de app heeft geen eigen server. Een gewijzigde kalender lees je opnieuw in; de app toont dan wat er veranderd is.
 - Gegevens: de nieuwe kolom `ExternId` in `RO_Activiteiten` (wedstrijdnummer of UID). Oudere activiteiten hebben ze niet; dat is geen probleem.
 
+## Functies (Administration Center)
+
+In *Administration Center → Functies* beheert de beheerder (Administration Center Wijzigen) welke functies de clubadministratie in *Clubadministratie → Medewerkers* kan toekennen.
+
+- **Per team** (bv. trainer, afgevaardigde): de functie wordt aan één of meer teams gekoppeld en haar rechten gelden enkel voor die teams. **Clubbreed** (bv. TVJO, materiaalmeester): de rechten gelden voor de hele club.
+- **Nieuwe functie**: naam, per team of clubbreed, en eventueel de rechten overnemen van een bestaande rol. Daarna open je meteen de rechtenmatrix van de functie (bekijken, aanmaken, wijzigen, ... per module). Medische rechten kan enkel de Super Administrator geven of overnemen.
+- **Geldt voor** aanpassen kan per functie of rol: *Per team*, *Clubbreed* of *Geen functie*. Zo maak je ook van een bestaande rol (bv. Scout) een functie, of haal je een functie uit de lijst. Al toegekende functies blijven toegekend.
+- Een functie is een rol: ze staat ook in *Rollen en rechten*. De Super Administrator, spelers en ouders zijn nooit een functie; de verzorger (medische rol) kent enkel de Super Administrator toe.
+- Gegevens: de nieuwe kolom `Functie` in `RO_Rollen` (`team`, `club`, `geen`; leeg = standaard). Bestaande rollen hebben ze niet en werken zoals voorheen.
+
 ## Waar de gegevens staan
 
 ```

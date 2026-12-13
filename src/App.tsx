@@ -39,6 +39,7 @@ import { ClubLayout } from './paginas/admin/Club'
 import { Cluboverzicht } from './paginas/Cluboverzicht'
 import { Gebruikers, GebruikerDetail } from './paginas/admin/Gebruikers'
 import { Rollen, RolDetail } from './paginas/admin/Rollen'
+import { Functies } from './paginas/admin/Functies'
 import { Structuur } from './paginas/admin/Structuur'
 import { Modules } from './paginas/admin/Modules'
 import { Import, ImportDetail } from './paginas/admin/Import'
@@ -297,6 +298,7 @@ function StafApp() {
             <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />
+              <Route path="functies" element={<Functies />} />
               <Route path="rollen" element={<Rollen />} />
               <Route path="rollen/:id" element={<RolDetail />} />
               <Route path="modules" element={<Modules />} />
