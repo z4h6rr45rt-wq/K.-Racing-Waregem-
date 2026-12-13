@@ -228,6 +228,10 @@ function StafApp() {
         <main className="min-w-0 flex-1 px-4 pt-4 pb-24 md:px-10 md:pt-8 md:pb-10">
           <TestVandaag />
           <div className="mx-auto max-w-[1500px]">
+          {/* Op elke afdruk en PDF: het clublogo rechtsboven */}
+          <div className="alleen-afdrukken afdruk-logo" aria-hidden="true">
+            <img src={`${import.meta.env.BASE_URL}logo-klein.png`} alt="" />
+          </div>
           <Routes>
             <Route path="/" element={<Start />} />
             <Route element={<ClubLayout />}>

@@ -76,15 +76,14 @@ export async function maakTrainingsPdf(f: Fiche): Promise<Blob> {
   doc.rect(0, 0, B, 30, 'F')
   doc.setFillColor(...GEEL)
   doc.rect(0, 30, B, 1.2, 'F')
+  // Clublogo rechtsboven
   const l = await logo()
-  let x = M
-  if (l) {
-    doc.addImage(l, 'PNG', M, 4, 13.75, 22)
-    x += 19
-  }
+  const x = M
+  const logoRuimte = l ? 19 : 0
+  if (l) doc.addImage(l, 'PNG', B - M - 13.75, 4, 13.75, 22)
   tekst('TRAININGSFICHE', x, 11, { size: 9, bold: true, kleur: [255, 230, 230] })
-  tekst(f.titel, x, 18.5, { size: 16, bold: true, kleur: [255, 255, 255], max: B - x - M })
-  tekst([f.datum, f.uur, f.team, f.locatie].filter(Boolean).join('  ·  '), x, 25, { size: 9.5, kleur: [255, 255, 255], max: B - x - M })
+  tekst(f.titel, x, 18.5, { size: 16, bold: true, kleur: [255, 255, 255], max: B - x - M - logoRuimte })
+  tekst([f.datum, f.uur, f.team, f.locatie].filter(Boolean).join('  ·  '), x, 25, { size: 9.5, kleur: [255, 255, 255], max: B - x - M - logoRuimte })
   y = 40
 
   if (f.thema || f.doel) {

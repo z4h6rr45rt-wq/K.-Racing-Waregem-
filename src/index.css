@@ -63,6 +63,9 @@ body {
 
 /* Afdrukken (trainingsfiche): enkel de inhoud */
 /* Een tekstvak groeit mee met de tekst (waar de browser het kan), zodat lange feedback leesbaar blijft */
+.alleen-afdrukken {
+  display: none;
+}
 textarea.veld {
   field-sizing: content;
   min-height: 4.5rem;
@@ -83,6 +86,16 @@ textarea.veld {
   }
   .niet-afdrukken {
     display: none !important;
+  }
+  /* Clublogo rechtsboven op de eerste bladzijde van elke afdruk */
+  .afdruk-logo {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+  }
+  .afdruk-logo img {
+    height: 22mm;
+    width: auto;
   }
   body {
     background: white;
