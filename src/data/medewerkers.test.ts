@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, staflidVoorTeam, teamToekenningen } from './medewerkers'
+import { clubToekenning, isClubfunctie, isTeamfunctie, stafPerTeam, teamToekenningen } from './medewerkers'
 
 describe('medewerkers aan teams koppelen', () => {
   const p = { id: 'p1', email: 'trainer@voorbeeld.test' }
@@ -55,34 +55,5 @@ describe('medewerkers aan teams koppelen', () => {
     const rollen = [{ id: 'rh', code: 'hoofdtrainer', naam: 'Hoofdtrainer' }]
     const personen = [{ id: 'z', voornaam: 'Zonder', achternaam: 'Mail', email: '', gearchiveerd: false }]
     expect(stafPerTeam([{ persoonId: 'z', rolId: 'rh', teamId: 't1' }], personen, rollen).get('t1')?.map((x) => x.naam)).toEqual(['Zonder Mail'])
-  })
-})
-
-describe('nieuw staflid vanuit Spelersbeheer', () => {
-  const personen = [
-    { id: 'p1', email: 'Kris@Voorbeeld.test', gearchiveerd: false, voornaam: 'Kris', achternaam: 'Test' },
-    { id: 'p2', email: 'oud@voorbeeld.test', gearchiveerd: true, voornaam: 'Oud', achternaam: 'Test' },
-  ]
-  const basis = { email: '', voornaam: 'Nieuw', achternaam: 'Test', rolId: 'r1', teamId: 't1' }
-  it('bestaand e-mailadres: enkel de functie erbij', () => {
-    expect(staflidVoorTeam({ ...basis, email: ' kris@voorbeeld.test ' }, personen)).toEqual({ bestaand: { id: 'p1', email: 'kris@voorbeeld.test', voornaam: 'Kris' }, nieuw: null })
-  })
-  it('nieuw e-mailadres: nieuwe persoon', () => {
-    expect(staflidVoorTeam({ ...basis, email: 'Nieuw@Voorbeeld.test' }, personen).nieuw).toEqual({ Title: 'Nieuw Test', Voornaam: 'Nieuw', Achternaam: 'Test', Email: 'nieuw@voorbeeld.test', Gearchiveerd: false })
-  })
-  it('zonder e-mailadres: nieuwe persoon, of het staflid met dezelfde naam', () => {
-    expect(staflidVoorTeam({ ...basis, email: '  ' }, personen).nieuw).toEqual({ Title: 'Nieuw Test', Voornaam: 'Nieuw', Achternaam: 'Test', Email: '', Gearchiveerd: false })
-    const metStaf = [...personen, { id: 'p3', email: '', gearchiveerd: false, voornaam: 'Nieuw', achternaam: 'Test' }]
-    expect(staflidVoorTeam({ ...basis, voornaam: ' nieuw ' }, metStaf, new Set(['p3'])).bestaand?.id).toBe('p3')
-    // een speler met dezelfde naam (geen roltoekenning) wordt geen staflid
-    expect(staflidVoorTeam(basis, metStaf, new Set()).nieuw).not.toBeNull()
-    expect(() => staflidVoorTeam({ ...basis, achternaam: '' }, personen)).toThrow(/achternaam/)
-  })
-  it('fouten', () => {
-    expect(() => staflidVoorTeam({ ...basis, email: 'geen-adres' }, personen)).toThrow(/e-mailadres/)
-    expect(() => staflidVoorTeam({ ...basis, email: 'oud@voorbeeld.test' }, personen)).toThrow(/gearchiveerde/)
-    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', voornaam: '' }, personen)).toThrow(/voornaam/)
-    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', rolId: '' }, personen)).toThrow(/functie/)
-    expect(() => staflidVoorTeam({ ...basis, email: 'x@voorbeeld.test', teamId: '' }, personen)).toThrow(/team/)
   })
 })

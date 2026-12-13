@@ -10,8 +10,6 @@ import { EvaluatieVerloop } from './evaluaties/Verloop'
 import { StatusBadge } from './evaluaties/Evaluaties'
 import { VideoMomentenSpeler } from './video/Video'
 import { SpelersFicheVelden } from './SpelersFicheVelden'
-import { StafVanTeam } from './StafVanTeam'
-import { useMagStafToevoegen } from './stafRecht'
 import { LEGE_SPELERSFICHE, ficheFout, ficheNaarVelden, ficheUitFormulier, parcoursSeizoenen } from '../data/spelersfiche'
 import { BeschikbaarheidBadge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../ui'
 
@@ -73,8 +71,6 @@ export function Spelers() {
   const [team, setTeam] = useState(params.get('team') ?? '')
   const [zoek, setZoek] = useState('')
   const [nieuw, setNieuw] = useState(false)
-  const [stafOpen, setStafOpen] = useState(false)
-  const magStaf = useMagStafToevoegen()
   const [weg, setWeg] = useState<Rij | null>(null)
   const [kies, setKies] = useState<Set<string>>(new Set())
   const [doel, setDoel] = useState('')
@@ -264,7 +260,6 @@ export function Spelers() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm text-gedempt">Seizoen {s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.</p>
         <div className="flex flex-wrap gap-2">
-        {magStaf && !stafOpen && <Knop variant="secundair" onClick={() => setStafOpen(true)}>Nieuw staflid</Knop>}
         {(aanmaakTeams.length > 0 || zonderTeamMag) && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuwe speler</Knop>}
         </div>
       </div>
@@ -359,7 +354,6 @@ export function Spelers() {
           <input id="zoek" value={zoek} onChange={(e) => setZoek(e.target.value)} className="veld" placeholder="Zoeken..." />
         </div>
       </Kaart>
-      <StafVanTeam teamId={team} open={stafOpen} sluit={() => setStafOpen(false)} />
       {gekozen.length > 0 && (
         <Kaart aria-label="Selectie" className="sticky top-2 z-10 mb-4 border-inkt">
           {rugnummers ? (

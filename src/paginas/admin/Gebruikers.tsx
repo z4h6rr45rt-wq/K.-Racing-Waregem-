@@ -96,7 +96,12 @@ export function Gebruikers() {
     void actie.voer(async () => {
       const v = (k: string) => String(form.get(k) ?? '').trim()
       const email = v('email').toLowerCase()
-      if (data?.personen.some((p) => p.email && p.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
+      if (email && data?.personen.some((p) => p.email && p.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
+      // Zonder e-mailadres (voorlopig toegelaten) is een functie nodig: anders is de persoon niet als medewerker te herkennen
+      if (!email && !form.get('functie')) throw new Error('Kies een functie, of vul het e-mailadres in.')
+      const klein = (x: string) => x.trim().toLowerCase()
+      if (!email && data?.personen.some((p) => !p.gearchiveerd && klein(p.voornaam) === klein(v('voornaam')) && klein(p.achternaam) === klein(v('achternaam'))))
+        throw new Error('Er is al een medewerker met deze naam. Open zijn of haar fiche om een functie toe te voegen.')
       // eerst controleren (functie zonder team), dan pas aanmaken
       koppelingen(s, form, { id: '', email }, [])
       const nieuwePersoon = await s.repo.maak('personen', {
@@ -109,8 +114,9 @@ export function Gebruikers() {
       const { rol, items } = koppelingen(s, form, { id: nieuwePersoon.id, email }, [])
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
-      if (rol && isClubfunctie(rol.code)) return `${v('voornaam')} toegevoegd als ${functieNaam(rol)} (clubbreed). Laat de M365-beheerder de SharePoint-toegang geven.`
-      if (rol) return `${v('voornaam')} toegevoegd als ${functieNaam(rol).toLowerCase()} van ${items.length} team(s). Laat de M365-beheerder de SharePoint-toegang geven.`
+      const toegang = email ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ' Zonder e-mailadres kan die zich nog niet aanmelden: vul het later aan op de fiche.'
+      if (rol && isClubfunctie(rol.code)) return `${v('voornaam')} toegevoegd als ${functieNaam(rol)} (clubbreed).${toegang}`
+      if (rol) return `${v('voornaam')} toegevoegd als ${functieNaam(rol).toLowerCase()} van ${items.length} team(s).${toegang}`
       return `${v('voornaam')} toegevoegd. Ken nu een rol toe en laat de M365-beheerder de SharePoint-toegang geven.`
     })
   }
@@ -156,7 +162,14 @@ export function Gebruikers() {
         {r.clubSchrijven && (
           <Kaart className="h-fit">
             <h2 className="mb-3 font-semibold">Nieuwe medewerker</h2>
-            <form action={nieuw} className="space-y-3">
+            <form
+              onSubmit={(e) => {
+                // geen form action: die maakt het formulier leeg, ook bij een foutmelding
+                e.preventDefault()
+                nieuw(new FormData(e.currentTarget))
+              }}
+              className="space-y-3"
+            >
               <div>
                 <label className="label" htmlFor="voornaam">Voornaam</label>
                 <input id="voornaam" name="voornaam" required className="veld" />
@@ -166,8 +179,9 @@ export function Gebruikers() {
                 <input id="achternaam" name="achternaam" required className="veld" />
               </div>
               <div>
-                <label className="label" htmlFor="email">E-mailadres (Microsoft 365)</label>
-                <input id="email" name="email" type="email" required className="veld" />
+                <label className="label" htmlFor="email">E-mailadres (Microsoft 365) <span className="font-normal text-gedempt">(optioneel)</span></label>
+                <input id="email" name="email" type="email" className="veld" />
+                <p className="mt-1 text-xs text-gedempt">Mag voorlopig leeg blijven (kies dan een functie). Zonder e-mailadres kan de medewerker zich niet aanmelden; aanvullen kan later op de fiche.</p>
               </div>
               <FunctieEnTeams s={s} pre="n" verplicht={false} />
               <Knop type="submit" disabled={actie.bezig} className="w-full">Toevoegen</Knop>
