@@ -586,6 +586,13 @@ export const LIJSTEN = {
     kolommen: { EvaluatorId: 'tekst', TrainerIds: 'tekst', Door: 'tekst' },
     later: true,
   },
+  sjablonen: {
+    naam: 'RO_Sjablonen',
+    site: 'hoofd',
+    omschrijving: 'Word-sjablonen van de club om evaluaties in te vullen (Title = naam; Doel = trainersevaluatie | spelersevaluatie; FormulierId = enkel voor dat evaluatieformulier, leeg = alle; Bestand = .docx als data-URL)',
+    kolommen: { Doel: 'tekst', FormulierId: 'tekst', Bestandsnaam: 'tekst', Bestand: 'lang', Actief: 'janee', Door: 'tekst' },
+    later: true,
+  },
   trainerEvaluaties: {
     naam: 'RO_Trainersevaluaties',
     site: 'hoofd',

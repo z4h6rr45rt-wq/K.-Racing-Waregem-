@@ -31,6 +31,8 @@ import {
 } from '../../data/trainersevaluatie'
 import { Badge, Kaart, Knop, Laden, Melding, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { laad, teamNaam } from './gedeeld'
+import { WordKnoppen } from '../Sjablonen'
+import { trainersWaarden } from '../../data/sjabloonvelden'
 
 /** Voortgangsbalk met de zeven stappen; de actieve stap is geel */
 export function StapBalk({ status }: { status: Status }) {
@@ -182,8 +184,12 @@ export function TrainersevaluatieDetail() {
             ) : (e.behaaldDiploma || '–')}
           </p>
         </div>
-        <div className="niet-afdrukken flex gap-2">
+        <div className="niet-afdrukken flex flex-wrap items-start gap-2">
           <Knop variant="secundair" onClick={() => window.print()}>Afdrukken / PDF</Knop>
+          <WordKnoppen sjablonen={data.sjablonen} naam={`Evaluatie ${data.naam(e.trainerId)} ${e.gespreksdatum}`} waarden={() => trainersWaarden(ev, {
+            trainer: data.naam(e.trainerId), evaluator: data.naam(e.evaluatorId), ploeg: teamNaam(s, e.teamId),
+            seizoen: data.seizoenen.find((x) => x.id === e.seizoenId)?.naam ?? '', vorige: vor, evaluatorZichtbaar: zieEval, zelfZichtbaar: zieZelf, datum: datumNl, vandaag: vandaag(),
+          })} />
         </div>
       </div>
       <div className="mb-4"><StapBalk status={e.status} /></div>

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSessie } from '../../sessie'
 import { MAX_WERKPUNTEN, type Competentie } from '../../data/trainersevaluatie'
+import { templateUitDocument, type TemplateInhoud } from '../../data/wordsjabloon'
 import { Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, useActie, useLaden } from '../../ui'
 import { MODULE, laad, type Data } from './gedeeld'
 
@@ -58,6 +59,7 @@ export function TemplateBeheer({ data, herlaad }: { data: Data; herlaad: () => v
       <Kaart className="text-sm text-gedempt">
         Neem hier de teksten over uit het evaluatiedocument van de club. Wijzigingen gelden enkel voor nieuwe evaluaties: een evaluatie bewaart bij het aanmaken een kopie van het template.
       </Kaart>
+      <Overnemen items={items} herlaad={herlaad} />
       <Kaart aria-label="Beoordelingsschaal">
         <h2 className="mb-2 text-lg font-bold">Beoordelingsschaal</h2>
         <p className="mb-3 text-xs text-gedempt">Vier niveaus, bewust zonder middenscore. Daarnaast kan altijd n.v.t. gekozen worden.</p>
@@ -91,6 +93,69 @@ export function TemplateBeheer({ data, herlaad }: { data: Data; herlaad: () => v
         </div>
       </Kaart>
     </div>
+  )
+}
+
+/** Schaal, competenties en spelvormen overnemen uit het evaluatiedocument van de club (.docx) */
+function Overnemen({ items, herlaad }: { items: Item[]; herlaad: () => void }) {
+  const s = useSessie()
+  const actie = useActie()
+  const [inhoud, setInhoud] = useState<TemplateInhoud | null>(null)
+  const [sleutel, setSleutel] = useState(0)
+  const codes = new Set(s.leeftijden.map((l) => l.code))
+
+  function lees(f: File | undefined) {
+    setInhoud(null)
+    if (!f) return
+    void actie.voer(async () => {
+      const t = templateUitDocument(new Uint8Array(await f.arrayBuffer()))
+      if (!t.schaal.length && !t.competenties.length && !t.spelvormen.length) throw new Error('In dit document werd geen schaal, competentie of spelvorm herkend.')
+      setInhoud(t)
+      return 'Document gelezen. Kijk de samenvatting na en klik op Overnemen.'
+    })
+  }
+  function overnemen(t: TemplateInhoud) {
+    if (!window.confirm('De herkende inhoud overnemen in het template? Bestaande niveaus en competenties met hetzelfde nummer en spelvormen met dezelfde naam worden bijgewerkt. Bestaande evaluaties veranderen niet.')) return
+    void actie.voer(async () => {
+      const zoek = (soort: string, f: (i: Item) => boolean) => items.find((i) => i.soort === soort && f(i))
+      const zet = async (soort: string, bestaand: Item | undefined, velden: Record<string, unknown>) =>
+        bestaand ? s.repo.wijzig('trainerevalTemplate', bestaand.id, velden) : s.repo.maak('trainerevalTemplate', { Soort: soort, ...velden })
+      for (const n of t.schaal) await zet('schaal', zoek('schaal', (i) => i.nummer === n.nummer), { Title: n.naam, Nummer: n.nummer, Omschrijving: n.omschrijving })
+      for (const c of t.competenties)
+        await zet('competentie', zoek('competentie', (i) => i.nummer === c.nummer), { Title: c.titel, Nummer: c.nummer, Volgorde: c.nummer, Criteria: c.criteria, Niveaus: JSON.stringify(c.niveaus), Actief: true })
+      for (const [i, v] of t.spelvormen.entries()) {
+        const bestaand = zoek('spelvorm', (x) => x.naam.trim().toLowerCase() === v.naam.toLowerCase())
+        const leeftijden = v.leeftijden.filter((l) => codes.has(l))
+        await zet('spelvorm', bestaand, {
+          Title: v.naam, Diploma: v.diploma, AccentInhoud: v.accentInhoud, AccentWedstrijd: v.accentWedstrijd, Volgorde: i + 1,
+          ...(bestaand && !leeftijden.length ? {} : { Leeftijden: leeftijden.join(',') }),
+        })
+      }
+      setInhoud(null)
+      setSleutel((k) => k + 1)
+      herlaad()
+      return 'Inhoud overgenomen. Duid bij elke spelvorm nog de leeftijden aan.'
+    })
+  }
+
+  return (
+    <Kaart aria-label="Overnemen uit Word">
+      <h2 className="mb-1 text-lg font-bold">Overnemen uit een Word-document</h2>
+      <p className="mb-3 text-sm text-gedempt">
+        Kies het evaluatiedocument van de club (.docx). De app herkent de schaal (tabel Score | Niveau | Omschrijving), de competenties (titel "1. …", een alinea "Criteria: …" en een tabel Score | Wat je ziet) en de spelvormen (tabel Spelvorm | Diploma | voetbalinhoud | wedstrijd). Het document zelf wordt niet bewaard.
+      </p>
+      <Melding ok={actie.ok} fout={actie.fout} />
+      <label className="label" htmlFor="te-overnemen">Evaluatiedocument (.docx)</label>
+      <input key={sleutel} id="te-overnemen" type="file" accept=".docx" className="veld" onChange={(e) => lees(e.target.files?.[0])} />
+      {inhoud && (
+        <div className="mt-3 rounded-xl border border-rand p-3 text-sm" aria-label="Herkende inhoud">
+          <p><strong>{inhoud.schaal.length}</strong> niveaus: {inhoud.schaal.map((n) => `${n.nummer} ${n.naam}`).join(' · ') || '–'}</p>
+          <p><strong>{inhoud.competenties.length}</strong> competenties: {inhoud.competenties.map((c) => `${c.nummer}. ${c.titel}`).join(' · ') || '–'}</p>
+          <p><strong>{inhoud.spelvormen.length}</strong> spelvormen: {inhoud.spelvormen.map((v) => v.naam).join(' · ') || '–'}</p>
+          <Knop className="mt-2" disabled={actie.bezig} onClick={() => overnemen(inhoud)}>Overnemen</Knop>
+        </div>
+      )}
+    </Kaart>
   )
 }
 

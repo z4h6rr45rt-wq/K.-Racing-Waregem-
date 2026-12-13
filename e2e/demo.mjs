@@ -9,11 +9,32 @@ import { join } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
+const { zipSync, unzipSync, strToU8, strFromU8 } = require('fflate')
 
 const BASIS = process.env.BASE_PATH ?? '/'
 const URL = `http://localhost:4173${BASIS}`
 let fouten = 0
 const ok = (t) => console.log('  ok  ', t)
+
+// Fictieve Word-bestanden (.docx) voor de Word-sjablonen
+const W = {
+  p: (...t) => `<w:p>${t.map((x) => `<w:r><w:t xml:space="preserve">${x}</w:t></w:r>`).join('')}</w:p>`,
+  tbl: (...rijen) => `<w:tbl>${rijen.map((r) => `<w:tr>${r.map((c) => `<w:tc>${W.p(c)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`,
+}
+const docxMap = mkdtempSync(join(tmpdir(), 'racone-docx-'))
+function maakDocx(naam, body) {
+  const pad = join(docxMap, naam)
+  writeFileSync(pad, zipSync({
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+    'word/document.xml': strToU8(`<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`),
+  }))
+  return pad
+}
+async function leesDownload(dl) {
+  const { readFileSync } = await import('node:fs')
+  // Enkel de tekst (Word verdeelt een alinea over meerdere stukjes)
+  return strFromU8(unzipSync(new Uint8Array(readFileSync(await dl.path())))['word/document.xml']).replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+}
 function check(voorwaarde, t) {
   if (voorwaarde) ok(t)
   else {
@@ -945,6 +966,18 @@ try {
   await page.getByRole('button', { name: 'Publiceren' }).click()
   await page.getByText('Evaluatie gepubliceerd.').waitFor()
   ok('TVJO keurt goed en publiceert')
+  // Word-sjabloon voor spelersevaluaties
+  await page.getByRole('link', { name: '← Evaluaties' }).click()
+  await page.getByRole('button', { name: 'Word-sjablonen' }).click()
+  await page.getByLabel('Naam van het sjabloon').fill('Spelers test')
+  await page.getByLabel('Word-bestand (.docx)').setInputFiles(maakDocx('spelers.docx', W.p('Speler: {speler}') + W.tbl(['Criterium', 'Score'], ['{#criteria}{titel}', '{score}{/criteria}']) + W.p('{sterktes}')))
+  await page.getByRole('button', { name: 'Sjabloon opladen' }).click()
+  await page.getByText('Sjabloon opgeladen met 5 velden.').waitFor()
+  await page.goto(evalUrl)
+  const dlSp = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Word: Spelers test' }).click()
+  const spDoc = await leesDownload(await dlSp)
+  check(/Speler: Thibo/.test(spDoc) && spDoc.includes('Werkt hard (test)') && spDoc.includes('Passing'), 'spelersevaluatie als Word-bestand (criteria herhaald per rij)')
   await page.getByRole('link', { name: '← Evaluaties' }).click()
   await page.getByRole('button', { name: 'Formulieren' }).click()
   await page.getByRole('link', { name: 'Spelersevaluatie U8-U13' }).click()
@@ -2487,6 +2520,37 @@ try {
     check((await page.getByText('Werkpunt 1 (fictief)').count()) === 1, 'vorige werkpunten verschijnen bij de volgende evaluatie')
     const log = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').trainerEvaluaties ?? []).some((e) => String(e.Log).includes('heropend door de beheerder: Correctie (test)')))
     check(log, 'heropenen staat in het logboek')
+
+    // Inhoud overnemen uit een (fictief) evaluatiedocument en een Word-sjabloon gebruiken
+    await nav('Trainersevaluatie').click()
+    await page.getByRole('button', { name: 'Template', exact: true }).click()
+    await page.getByLabel('Evaluatiedocument (.docx)').setInputFiles(maakDocx('document.docx',
+      W.tbl(['Score', 'Niveau', 'Omschrijving'], ['1', 'Laag (fictief)', 'x'], ['2', 'Twee', 'x'], ['3', 'Drie', 'x'], ['4', 'Vier', 'x']) +
+      W.p('5. Overgenomen competentie (fictief)') + W.p('Criteria: criteria (fictief)') + W.tbl(['Score', 'Wat je ziet'], ['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd']) +
+      W.tbl(['Spelvorm', 'Diploma', 'Inhoud', 'Wedstrijd'], ['Spelvorm U12-U13 (fictief)', 'Diploma (fictief)', 'i', 'w'])))
+    await page.locator('[aria-label="Herkende inhoud"]').getByText('Overgenomen competentie (fictief)', { exact: false }).waitFor()
+    await page.getByRole('button', { name: 'Overnemen', exact: true }).click()
+    await page.getByText('Inhoud overgenomen.', { exact: false }).waitFor()
+    check(await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').trainerevalTemplate ?? []).some((t) => t.Title === 'Overgenomen competentie (fictief)' && String(t.Niveaus).includes('"d"'))), 'competentie overgenomen uit een Word-document')
+    const spv = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').trainerevalTemplate ?? []).find((t) => t.Title === 'Spelvorm U12-U13 (fictief)'))
+    check(spv && String(spv.Leeftijden).includes('U12'), 'spelvorm overgenomen met de leeftijden uit de naam')
+
+    await page.getByRole('button', { name: 'Word-sjablonen' }).click()
+    await page.getByLabel('Naam van het sjabloon').fill('Sjabloon test')
+    await page.getByLabel('Word-bestand (.docx)').setInputFiles(maakDocx('sjabloon.docx',
+      W.p('Trainer: ', '{trai', 'ner}', ' · {seizoen}') + W.tbl(['Werkpunt', 'Actie'], ['{#werkpunten}{werkpunt}', '{actie}{/werkpunten}']) + W.p('{onbekend_veld}')))
+    await page.getByRole('button', { name: 'Sjabloon opladen' }).click()
+    await page.getByText(/Sjabloon opgeladen met 6 velden\. Deze velden kent de app niet en blijven staan: \{onbekend_veld\}/).waitFor()
+    ok('Word-sjabloon opgeladen; onbekend veld gemeld')
+    let dl = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Leeg formulier (Word)' }).click()
+    const leeg = await leesDownload(await dl)
+    check(leeg.startsWith('Trainer:  · ') && !leeg.includes('{trainer}'), 'leeg formulier: velden blank')
+    await page.goto(evalUrl)
+    dl = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Word: Sjabloon test' }).click()
+    const ingevuld = await leesDownload(await dl)
+    check(ingevuld.includes('Trainer: Kris Trainer') && ingevuld.includes('Werkpunt 1 (fictief)') && ingevuld.includes('{onbekend_veld}'), 'evaluatie als Word-bestand in de opmaak van het sjabloon')
   }
 
   console.log('Tornooien')

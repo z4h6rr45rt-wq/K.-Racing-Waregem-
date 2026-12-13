@@ -26,12 +26,18 @@ import {
   type Formulier,
   type Status,
 } from '../../data/evaluaties'
+import { SjablonenBeheer, WordKnoppen } from '../Sjablonen'
+import { SPELERS_VELDEN, spelersVeldnamen, spelersWaarden } from '../../data/sjabloonvelden'
+import { sjablonenVoor } from '../../data/wordsjabloon'
 import { geenSpelersUitleg } from '../../data/teamleden'
 import { MijnEvaluaties, TrainersEvalueren } from './Staf'
 import { codesBehouden, leesSpelersprofiel, type Profiel } from '../../data/spelersprofiel'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 // ------------------------------------------------------------ gedeeld
+
+/** Formulier zonder criteria: voor een sjabloon dat voor alle formulieren geldt */
+const LEEG_FORMULIER: Formulier = { id: '', naam: '', leeftijden: [], doelgroep: 'alle', schaal: { max: 4, labels: [] }, criteria: [], actief: true, door: '' }
 
 /** Rechten van de gebruiker voor evaluaties van een team */
 export function useEvalRecht() {
@@ -53,15 +59,17 @@ export function StatusBadge({ status }: { status: Status }) {
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 
 async function laadAlles(s: ReturnType<typeof useSessie>) {
-  const [formulieren, evaluaties, st, ps, momenten, staf] = await Promise.all([
+  const [formulieren, evaluaties, st, ps, momenten, staf, sjablonen, seizoenen] = await Promise.all([
     s.repo.lijst('evaluatieformulieren', map.evaluatieformulier),
     s.repo.lijst('evaluaties', map.evaluatie),
     s.repo.lijst('spelerTeams', map.spelerTeam),
     s.repo.lijst('personen', map.persoon),
     s.repo.lijst('evaluatiemomenten', map.evaluatiemoment).catch(() => []),
     s.repo.lijst('stafEvaluaties', map.stafEvaluatie).catch(() => []),
+    s.repo.lijst('sjablonen', map.sjabloon).catch(() => []),
+    s.repo.lijst('seizoenen', map.seizoen).catch(() => []),
   ])
-  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])), momenten, stafAantal: staf.length }
+  return { formulieren, evaluaties, st, personen: new Map(ps.map((p) => [p.id, p])), momenten, stafAantal: staf.length, sjablonen, seizoenen }
 }
 
 /** Huidige spelers van een team (niet gearchiveerd), op achternaam */
@@ -82,7 +90,7 @@ export function Evaluaties() {
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && (s.heeft('evaluaties', 'B', t.id) || s.heeft('evaluaties', 'A', t.id)))
   const magKeuren = s.heeftErgens('evaluaties', 'G')
   const magFormulieren = s.heeft('evaluaties', 'W') && magKeuren
-  const [tab, setTab] = useState<'spelers' | 'keuren' | 'trainers' | 'mijn' | 'momenten' | 'formulieren'>('spelers')
+  const [tab, setTab] = useState<'spelers' | 'keuren' | 'trainers' | 'mijn' | 'momenten' | 'formulieren' | 'sjablonen'>('spelers')
   const coordinator = s.heeft('evaluaties', 'G')
   const [team, setTeam] = useState('')
   const teamId = team || teams[0]?.id || ''
@@ -110,6 +118,7 @@ export function Evaluaties() {
           {!!data?.stafAantal && knop('mijn', 'Mijn evaluaties (oud)')}
           {magFormulieren && knop('momenten', 'Momenten')}
           {magFormulieren && knop('formulieren', 'Formulieren')}
+          {magFormulieren && knop('sjablonen', 'Word-sjablonen')}
         </div>
         {aanmaakTeams.length > 0 && (
           <Knop onClick={() => { setTab('spelers'); setKiezen(!kiezen) }} aria-expanded={kiezen}>+ Evaluatie aanmaken</Knop>
@@ -141,6 +150,10 @@ export function Evaluaties() {
         <TrainersEvalueren formulieren={data.formulieren} />
       ) : tab === 'mijn' ? (
         <MijnEvaluaties formulieren={data.formulieren} />
+      ) : tab === 'sjablonen' ? (
+        <SjablonenBeheer doel="spelersevaluatie" velden={SPELERS_VELDEN} formulieren={data.formulieren.filter((f) => f.voor !== 'trainers').map((f) => ({ id: f.id, naam: f.naam }))}
+          veldnamen={(fid) => spelersVeldnamen(data.formulieren.find((f) => f.id === fid) ?? LEEG_FORMULIER)}
+          leeg={(fid) => spelersWaarden(null, data.formulieren.find((f) => f.id === fid) ?? LEEG_FORMULIER, { speler: '', team: '', seizoen: s.actiefSeizoen?.naam ?? '', door: '', goedgekeurdDoor: '', datum: datumNl, vandaag: vandaag() })} />
       ) : tab === 'formulieren' ? (
         <FormulierLijst formulieren={data.formulieren} herlaad={herlaad} />
       ) : tab === 'momenten' ? (
@@ -550,6 +563,14 @@ export function EvaluatieDetail() {
             </div>
           )}
           <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
+          {f && bestaand && (
+            <span className="niet-afdrukken flex flex-wrap gap-2">
+              <WordKnoppen sjablonen={sjablonenVoor(data.sjablonen, 'spelersevaluatie', f.id)} naam={`Evaluatie ${volledigeNaam(speler)} ${huidig.datum}`} waarden={() => spelersWaarden({ ...e, ...huidig }, f, {
+                speler: volledigeNaam(speler), team: hoofdletter(String(team.naam)), seizoen: data.seizoenen.find((x) => x.id === team.seizoenId)?.naam ?? '',
+                door: e.door, goedgekeurdDoor: e.goedgekeurdDoor, datum: datumNl, vandaag: vandaag(),
+              })} />
+            </span>
+          )}
         </div>
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />

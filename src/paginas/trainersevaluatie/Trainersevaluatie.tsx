@@ -19,6 +19,8 @@ import {
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { MODULE, laad, leeftijdVan, teamNaam, type Data } from './gedeeld'
 import { TemplateBeheer } from './Template'
+import { SjablonenBeheer } from '../Sjablonen'
+import { TRAINERS_VELDEN, leegTrainersWaarden, trainersVeldnamen } from '../../data/sjabloonvelden'
 
 const STATUS_KLEUR: Record<Status, 'grijs' | 'geel' | 'groen' | 'rood'> = {
   aangemaakt: 'grijs', zelfevaluatie: 'geel', observatie: 'geel', gesprek: 'geel', afspraken: 'geel', akkoord: 'geel', afgesloten: 'groen',
@@ -30,7 +32,7 @@ export function Trainersevaluatie() {
   const s = useSessie()
   const location = useLocation()
   const { data, fout, herlaad } = useLaden(() => laad(s), [s])
-  const [tab, setTab] = useState<'evaluaties' | 'evaluatoren' | 'template'>('evaluaties')
+  const [tab, setTab] = useState<'evaluaties' | 'evaluatoren' | 'template' | 'sjablonen'>('evaluaties')
   const [nieuw, setNieuw] = useState(false)
   const [filter, setFilter] = useState({ seizoen: '', moment: '', werking: '', status: '', archief: false })
   if (fout) return <p className="text-sm text-rood">{fout}</p>
@@ -67,12 +69,16 @@ export function Trainersevaluatie() {
             {knop('evaluaties', 'Evaluaties')}
             {knop('evaluatoren', 'Evaluatoren')}
             {knop('template', 'Template')}
+            {knop('sjablonen', 'Word-sjablonen')}
           </div>
           <Link to="/trainersevaluatie/leeg" className="text-sm text-gedempt hover:text-rood">Leeg formulier afdrukken</Link>
         </div>
       )}
       {tab === 'template' && r.beheerder ? (
         <TemplateBeheer data={data} herlaad={herlaad} />
+      ) : tab === 'sjablonen' && r.beheerder ? (
+        <SjablonenBeheer doel="trainersevaluatie" velden={TRAINERS_VELDEN} veldnamen={trainersVeldnamen}
+          leeg={() => leegTrainersWaarden(data.template, s.actiefSeizoen?.naam ?? '', datumNl, vandaag())} />
       ) : tab === 'evaluatoren' && r.beheerder ? (
         <Evaluatoren data={data} herlaad={herlaad} />
       ) : (

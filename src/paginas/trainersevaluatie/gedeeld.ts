@@ -12,6 +12,8 @@ import {
   type Werking,
 } from '../../data/trainersevaluatie'
 
+import { sjablonenVoor } from '../../data/wordsjabloon'
+
 export const MODULE = 'trainersevaluatie'
 export const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/g, '')
 
@@ -19,13 +21,14 @@ export const teRecht = (s: Sessie): TeRecht => ({ beheerder: s.heeft(MODULE, 'G'
 
 export async function laad(s: Sessie) {
   const r = teRecht(s)
-  const [evaluaties, tpl, evr, ps, gr, seizoenen] = await Promise.all([
+  const [evaluaties, tpl, evr, ps, gr, seizoenen, sjablonen] = await Promise.all([
     s.repo.lijst('trainerEvaluaties', map.trainerEvaluatie).catch(() => []),
     s.repo.lijst('trainerevalTemplate', map.trainerevalTemplate).catch(() => []),
     s.repo.lijst('trainerevalEvaluatoren', map.trainerevalEvaluator).catch(() => []),
     s.repo.lijst('personen', map.persoon),
     s.repo.lijst('gebruikerRollen', map.gebruikerRol).catch(() => []),
     s.repo.lijst('seizoenen', map.seizoen).catch(() => []),
+    s.repo.lijst('sjablonen', map.sjabloon).catch(() => []),
   ])
   const personen = new Map(ps.map((p) => [p.id, p]))
   const naam = (id: string) => {
@@ -66,6 +69,7 @@ export async function laad(s: Sessie) {
     personen,
     naam,
     seizoenen,
+    sjablonen: sjablonenVoor(sjablonen, 'trainersevaluatie'),
   }
 }
 export type Data = Awaited<ReturnType<typeof laad>>

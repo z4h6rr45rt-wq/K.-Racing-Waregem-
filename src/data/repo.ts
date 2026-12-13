@@ -1,3 +1,4 @@
+import { leesDoel, type Sjabloon } from './wordsjabloon'
 import { LIJSTEN, type Item, type LijstSleutel } from './schema'
 import type { Store } from './store'
 import { leesRechten } from './rechten'
@@ -433,6 +434,9 @@ export const map = {
     leeftijden: leesTeLeeftijden(i.Leeftijden), actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief), volgorde: Number(i.Volgorde) || 0,
   }),
   trainerevalEvaluator: (i: Item) => ({ id: i.id, evaluatorId: s(i.EvaluatorId), trainerIds: leesTeLeeftijden(i.TrainerIds) }),
+  sjabloon: (i: Item): Sjabloon => ({
+    id: i.id, naam: s(i.Title), doel: leesDoel(i.Doel), formulierId: s(i.FormulierId), bestandsnaam: s(i.Bestandsnaam), bestand: s(i.Bestand), actief: i.Actief !== false, door: s(i.Door),
+  }),
   trainerEvaluatie: (i: Item): TrainerEvaluatie => ({
     id: i.id, trainerId: s(i.TrainerId), teamId: s(i.TeamId), evaluatorId: s(i.EvaluatorId), seizoenId: s(i.SeizoenId), moment: leesTeMoment(i.Moment),
     gespreksdatum: s(i.Gespreksdatum), status: leesTeStatus(i.Status), spelvorm: leesTeSpelvorm(i.Spelvorm), behaaldDiploma: s(i.BehaaldDiploma),
