@@ -269,7 +269,7 @@ export function GebruikerDetail() {
     <Vereist ok={r.club || r.beheer}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/admin/gebruikers" className="text-sm text-gedempt hover:text-rood">← Gebruikers</Link>
+          <Link to="/admin/gebruikers" className="text-sm text-gedempt hover:text-rood">← Medewerkers</Link>
           <h2 className="text-xl font-bold">{volledigeNaam(p)}</h2>
           <p className="text-sm text-gedempt">{p.email || 'Nog geen e-mailadres: kan zich nog niet aanmelden'}{p.gearchiveerd && ' · gearchiveerd'}</p>
         </div>

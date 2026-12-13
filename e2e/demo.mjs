@@ -49,7 +49,7 @@ async function alsDemo(naam) {
   await page.getByRole('button', { name: new RegExp(naam) }).click()
   await page.getByRole('heading', { name: /Welkom/ }).waitFor()
 }
-const NAMEN = { Wedstrijdmanagement: /Wedstrijdmanagement$/, Training: /Trainingsmanagement$/, Planning: /Planning en kalender$/, Spelers: /Spelersbeheer$/, Medisch: /Medische opvolging$/, 'Administration Center': /Administration Center$/ }
+const NAMEN = { Wedstrijdmanagement: /Wedstrijdmanagement$/, Training: /Trainingsmanagement$/, Planning: /Planning en kalender$/, Spelers: /Clubadministratie$/, Clubadministratie: /Clubadministratie$/, Medisch: /Medische opvolging$/, 'Administration Center': /Administration Center$/ }
 const nav = (naam) => page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: NAMEN[naam] ?? naam })
 const rijen = () => page.locator('table.tabel tbody tr')
 async function aantalRijen(n) {
@@ -64,12 +64,14 @@ try {
 
   console.log('Hoofdtrainer U12 A')
   await alsDemo('Kris Trainer')
-  check(await nav('Spelers').isVisible(), 'ziet Spelers')
+  check(await nav('Spelers').isVisible(), 'ziet Spelers (via Clubadministratie)')
+  check(!(await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: /Spelersbeheer$/ }).count()), 'Spelersbeheer is geen apart menu-item')
   check(!(await nav('Medisch').count()), 'ziet Medisch niet')
   check(!(await nav('Administration Center').count()), 'ziet Administration Center niet')
   await nav('Spelers').click()
   await rijen().first().waitFor()
   check((await rijen().count()) === 12, `ziet enkel de 12 spelers van U12 A (${await rijen().count()})`)
+  check((await page.getByRole('navigation', { name: 'Clubadministratie' }).getByRole('link').allInnerTexts()).join(',') === 'Spelers', 'trainer ziet in Clubadministratie enkel Spelers')
   check((await page.locator('tbody').getByText('U12 B').count()) === 0, 'geen spelers van U12 B')
   check((await page.getByText('niet beschikbaar').count()) === 1, 'geblesseerde speler staat op niet beschikbaar')
   check((await page.getByText('Verstuikte enkel').count()) === 0, 'diagnose is niet zichtbaar')
@@ -156,8 +158,8 @@ try {
   await page.getByText('is definitief verwijderd').waitFor()
   check((await aantalRijen(83)) === 83, 'speler definitief verwijderd')
 
-  await nav('Administration Center').click()
-  await page.getByRole('link', { name: 'Gebruikers', exact: true }).click()
+  await nav('Clubadministratie').click()
+  await page.getByRole('navigation', { name: 'Clubadministratie' }).getByRole('link', { name: 'Medewerkers' }).click()
   await page.getByLabel('Voornaam').fill('Nieuwe')
   await page.getByLabel('Achternaam').fill('Trainer')
   await page.getByLabel('E-mailadres (Microsoft 365)').fill('nieuwe.trainer@racone.test')
@@ -230,7 +232,8 @@ try {
   await page.getByText('2 personen verwijderd').waitFor()
   ok('import teruggedraaid')
 
-  await page.getByRole('link', { name: 'Seizoenen en teams' }).click()
+  await nav('Clubadministratie').click()
+  await page.getByRole('navigation', { name: 'Clubadministratie' }).getByRole('link', { name: 'Seizoenen en teams' }).click()
   await page.getByRole('button', { name: 'Toevoegen', exact: true }).click()
   await page.getByLabel('Teamnaam').fill('U8 A')
   await page.getByRole('button', { name: 'Opslaan' }).click()
@@ -767,8 +770,8 @@ try {
 
   console.log('Medewerkers aan teams koppelen (clubadministratie)')
   await alsDemo('Lien Secretaris')
-  await nav('Administration Center').click()
-  await page.getByRole('link', { name: 'Gebruikers', exact: true }).click()
+  await nav('Clubadministratie').click()
+  await page.getByRole('navigation', { name: 'Clubadministratie' }).getByRole('link', { name: 'Medewerkers' }).click()
   await page.getByLabel('Voornaam').fill('Test')
   await page.getByLabel('Achternaam').fill('Medewerker (fictief)')
   await page.getByLabel('E-mailadres (Microsoft 365)').fill('test.medewerker@racone.test')
@@ -802,7 +805,8 @@ try {
   await page.getByRole('button', { name: 'Koppelen' }).click()
   await page.getByText('Functie Materiaalmeester toegekend (clubbreed)').waitFor()
   check((await page.getByRole('button', { name: 'Materiaalverantwoordelijke clubbreed intrekken' }).count()) === 1, 'materiaalmeester clubbreed toegekend')
-  await page.getByRole('link', { name: 'Seizoenen en teams' }).click()
+  await nav('Clubadministratie').click()
+  await page.getByRole('navigation', { name: 'Clubadministratie' }).getByRole('link', { name: 'Seizoenen en teams' }).click()
   const stafU12 = page.getByLabel('Stafleden U12 A', { exact: true })
   await stafU12.waitFor()
   const tekstU12 = await stafU12.innerText()

@@ -40,7 +40,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
       sluit()
-      return `${p.voornaam} ${plan.bestaand ? 'is nu ook' : 'toegevoegd als'} ${functie.toLowerCase()} van ${teamNaam(invoer.teamId)}.$${!p.email ? ' Zonder e-mailadres kan die zich nog niet aanmelden: vul het later aan in Administration Center → Gebruikers.' : plan.nieuw ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ''}`
+      return `${p.voornaam} ${plan.bestaand ? 'is nu ook' : 'toegevoegd als'} ${functie.toLowerCase()} van ${teamNaam(invoer.teamId)}.${!p.email ? ' Zonder e-mailadres kan die zich nog niet aanmelden: vul het later aan in Clubadministratie → Medewerkers.' : plan.nieuw ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ''}`
     })
   }
 
@@ -67,7 +67,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
         <Kaart className="mb-4 border-geel" role="region" aria-label="Nieuw staflid">
           <h2 className="mb-1 font-semibold">Nieuw staflid</h2>
           <p className="mb-3 text-sm text-gedempt">
-            Trainer of afgevaardigde aan een team koppelen. Het e-mailadres is het Microsoft 365-account waarmee het staflid zich aanmeldt; het mag voorlopig leeg blijven (aanvullen kan later in Administration Center → Gebruikers), maar zonder e-mailadres kan het staflid zich niet aanmelden. Bestaat het e-mailadres of het staflid met die naam al, dan krijgt die persoon enkel de functie bij het team erbij. Clubbrede functies (TVJO, coördinator, ...) geef je in Administration Center → Gebruikers.
+            Trainer of afgevaardigde aan een team koppelen. Het e-mailadres is het Microsoft 365-account waarmee het staflid zich aanmeldt; het mag voorlopig leeg blijven (aanvullen kan later in Clubadministratie → Medewerkers), maar zonder e-mailadres kan het staflid zich niet aanmelden. Bestaat het e-mailadres of het staflid met die naam al, dan krijgt die persoon enkel de functie bij het team erbij. Clubbrede functies (TVJO, coördinator, ...) geef je in Clubadministratie → Medewerkers.
           </p>
           <form
             onSubmit={(e) => {

@@ -20,9 +20,7 @@ export function AdminLayout() {
   const r = useAdminRechten()
   const tabs = [
     { naar: '/admin', label: 'Overzicht', ok: true },
-    { naar: '/admin/gebruikers', label: 'Gebruikers', ok: r.club || r.beheer },
     { naar: '/admin/rollen', label: 'Rollen en rechten', ok: r.beheer },
-    { naar: '/admin/structuur', label: 'Seizoenen en teams', ok: r.club || r.beheer },
     { naar: '/admin/modules', label: 'Modules', ok: r.beheer },
     { naar: '/admin/import', label: 'Import', ok: r.clubSchrijven },
     { naar: '/admin/audit', label: 'Auditlog', ok: r.audit },
@@ -56,9 +54,9 @@ export function AdminLayout() {
 export function AdminOverzicht() {
   const r = useAdminRechten()
   const blokken = [
-    { naar: 'gebruikers', titel: 'Gebruikers', uitleg: 'Staf toevoegen, rollen toekennen met scope (team, leeftijd, seizoen).', ok: r.club || r.beheer },
+    { naar: '/admin/gebruikers', titel: 'Medewerkers', uitleg: 'In Clubadministratie: staf toevoegen, rollen toekennen met scope (team, leeftijd, seizoen).', ok: r.club || r.beheer },
     { naar: 'rollen', titel: 'Rollen en rechten', uitleg: 'Rechtenmatrix per rol: bekijken, aanmaken, wijzigen, ...', ok: r.beheer },
-    { naar: 'structuur', titel: 'Seizoenen en teams', uitleg: 'Seizoenen, leeftijdscategorieen en teams.', ok: r.club || r.beheer },
+    { naar: '/admin/structuur', titel: 'Seizoenen en teams', uitleg: 'In Clubadministratie: seizoenen, leeftijdscategorieen en teams.', ok: r.club || r.beheer },
     { naar: 'modules', titel: 'Modules', uitleg: 'Modules aan- of uitzetten per fase.', ok: r.beheer },
     { naar: 'import', titel: 'Import', uitleg: 'Spelers inladen uit CSV met voorbeeld en terugdraaien.', ok: r.clubSchrijven },
     { naar: 'audit', titel: 'Auditlog', uitleg: 'Wie deed wat en wanneer.', ok: r.audit },

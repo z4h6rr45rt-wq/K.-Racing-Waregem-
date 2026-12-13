@@ -35,6 +35,7 @@ import { FormulierBewerken, FormulierInvullen, FormulierResultaten, Formulieren,
 import { Trainingen, TrainingDetail } from './paginas/training/Training'
 import { Oefeningen, OefeningDetail } from './paginas/training/Oefeningen'
 import { AdminLayout, AdminOverzicht } from './paginas/admin/Layout'
+import { ClubLayout } from './paginas/admin/Club'
 import { Gebruikers, GebruikerDetail } from './paginas/admin/Gebruikers'
 import { Rollen, RolDetail } from './paginas/admin/Rollen'
 import { Structuur } from './paginas/admin/Structuur'
@@ -52,11 +53,18 @@ export function App() {
 function StafApp() {
   const s = useSessie()
   const admin = s.heeft('clubadministratie') || s.heeft('admin', 'W') || s.heeft('audit')
+  const spelersAan = s.modules.some((m) => m.code === 'spelers' && m.actief)
+  // Pagina's van Clubadministratie (de adressen bleven dezelfde)
+  const inClub = () => /^#\/(spelers|admin\/(structuur|gebruikers))/.test(window.location.hash)
   // Waar een actieve module naartoe gaat, als de gebruiker er recht op heeft
   const routes: Record<string, { naar: string; ok: boolean }> = {
     dashboard: { naar: '/', ok: true },
-    clubadministratie: { naar: '/admin/structuur', ok: s.heeft('clubadministratie') || s.heeft('admin', 'W') },
-    spelers: { naar: '/spelers', ok: s.heeftErgens('spelers') },
+    // Clubadministratie: spelers, medewerkers en seizoenen en teams; Spelersbeheer heeft geen eigen menu-item meer
+    clubadministratie: {
+      naar: spelersAan && s.heeftErgens('spelers') ? '/spelers' : '/admin/structuur',
+      ok: s.heeft('clubadministratie') || s.heeft('admin', 'W') || (spelersAan && s.heeftErgens('spelers')),
+    },
+    spelers: { naar: '/spelers', ok: false },
     planning: { naar: '/planning', ok: s.heeftErgens('planning') },
     training: { naar: '/training', ok: s.heeftErgens('training') },
     opleidingsplan: { naar: '/opleiding', ok: s.heeftErgens('opleidingsplan') },
@@ -89,7 +97,13 @@ function StafApp() {
   const menu = (
     <nav aria-label="Modules" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
       {actief.map((m) => (
-        <NavLink key={m.code} to={routes[m.code].naar} end={routes[m.code].naar === '/'} className={linkKlas} onClick={() => setMeer(false)}>
+        <NavLink
+          key={m.code}
+          to={routes[m.code].naar}
+          end={routes[m.code].naar === '/'}
+          className={({ isActive }) => linkKlas({ isActive: m.code === 'clubadministratie' ? inClub() : isActive })}
+          onClick={() => setMeer(false)}
+        >
           <Icoon naam={MODULE_ICOON[m.code] ?? 'module'} grootte={18} />
           <span>{m.naam}</span>
         </NavLink>
@@ -99,7 +113,7 @@ function StafApp() {
           to="/admin"
           onClick={() => setMeer(false)}
           // Seizoenen en teams hoort bij Clubadministratie: dan enkel die markeren
-          className={({ isActive }) => linkKlas({ isActive: isActive && !window.location.hash.startsWith('#/admin/structuur') })}
+          className={({ isActive }) => linkKlas({ isActive: isActive && !inClub() })}
         >
           <Icoon naam="instellingen" grootte={18} />
           <span>Administration Center</span>
@@ -140,7 +154,7 @@ function StafApp() {
     { naar: '/scouting', naam: 'Scouting', icoon: 'scouting' as const, ok: actief.some((m) => m.code === 'scouting') && !actief.some((m) => m.code === 'training') },
     { naar: '/training', naam: 'Trainingen', icoon: 'training' as const, ok: actief.some((m) => m.code === 'training') },
     { naar: '/training/oefeningen', naam: 'Oefeningen', icoon: 'oefeningen' as const, ok: actief.some((m) => m.code === 'training') },
-    { naar: '/spelers', naam: 'Spelers', icoon: 'spelers' as const, ok: actief.some((m) => m.code === 'spelers') },
+    { naar: '/spelers', naam: 'Spelers', icoon: 'spelers' as const, ok: spelersAan && s.heeftErgens('spelers') },
   ]
     .filter((t) => t.ok)
     .slice(0, 4)
@@ -207,7 +221,12 @@ function StafApp() {
           <div className="mx-auto max-w-[1500px]">
           <Routes>
             <Route path="/" element={<Start />} />
-            <Route path="/spelers" element={<Spelers />} />
+            <Route element={<ClubLayout />}>
+              <Route path="/spelers" element={<Spelers />} />
+              <Route path="/admin/gebruikers" element={<Gebruikers />} />
+              <Route path="/admin/gebruikers/:id" element={<GebruikerDetail />} />
+              <Route path="/admin/structuur" element={<Structuur />} />
+            </Route>
             <Route path="/spelers/:id" element={<SpelerDetail />} />
             <Route path="/medisch" element={<Medisch />} />
             <Route path="/medisch/:id" element={<MedischDetail />} />
@@ -274,11 +293,8 @@ function StafApp() {
             <Route path="/opleiding/jaarplannen/:leeftijdId" element={<JaarplanDetail />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverzicht />} />
-              <Route path="gebruikers" element={<Gebruikers />} />
-              <Route path="gebruikers/:id" element={<GebruikerDetail />} />
               <Route path="rollen" element={<Rollen />} />
               <Route path="rollen/:id" element={<RolDetail />} />
-              <Route path="structuur" element={<Structuur />} />
               <Route path="modules" element={<Modules />} />
               <Route path="import" element={<Import />} />
               <Route path="import/:id" element={<ImportDetail />} />

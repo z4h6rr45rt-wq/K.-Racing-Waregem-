@@ -106,7 +106,7 @@ export function staflidVoorTeam(
   const achternaam = invoer.achternaam.trim()
   if (email) {
     const zelfde = personen.find((p) => p.email.trim().toLowerCase() === email)
-    if (zelfde?.gearchiveerd) throw new Error('Er is een gearchiveerde persoon met dit e-mailadres. Haal die eerst uit het archief in Administration Center → Gebruikers.')
+    if (zelfde?.gearchiveerd) throw new Error('Er is een gearchiveerde persoon met dit e-mailadres. Haal die eerst uit het archief in Clubadministratie → Medewerkers.')
     if (zelfde) return { bestaand: { id: zelfde.id, email, voornaam: zelfde.voornaam }, nieuw: null }
   }
   if (!voornaam || !achternaam) throw new Error('Geef de voornaam en de achternaam van het nieuwe staflid.')

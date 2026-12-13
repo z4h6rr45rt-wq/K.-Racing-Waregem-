@@ -261,10 +261,13 @@ export function Spelers() {
 
   return (
     <Vereist ok={s.heeftErgens('spelers')}>
-      <PaginaKop titel="Spelers" uitleg={`Seizoen ${s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.`}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <p className="text-sm text-gedempt">Seizoen {s.actiefSeizoen?.naam ?? '-'}. U ziet de spelers van de teams waarvoor u bevoegd bent.</p>
+        <div className="flex flex-wrap gap-2">
         {magStaf && !stafOpen && <Knop variant="secundair" onClick={() => setStafOpen(true)}>Nieuw staflid</Knop>}
         {(aanmaakTeams.length > 0 || zonderTeamMag) && !nieuw && <Knop onClick={() => setNieuw(true)}>Nieuwe speler</Knop>}
-      </PaginaKop>
+        </div>
+      </div>
       <Melding ok={actie.ok} fout={actie.fout} />
 
       {nieuw && (
