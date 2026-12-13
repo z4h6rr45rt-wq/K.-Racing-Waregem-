@@ -20,7 +20,7 @@ import { IopSjablonen } from './paginas/iop/Sjablonen'
 import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
 import { Portaal, PortaalVoorbeeld } from './paginas/huiswerk/Portaal'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
-import { NieuweFiche, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
+import { NieuweFiche, ScoutingImport, ScoutDossier, Scouting, Snelverslag } from './paginas/scouting/Scouting'
 import { TestVandaag, TesttrainingPagina } from './paginas/scouting/Testtraining'
 import { Rekrutering, RekruteringDossier } from './paginas/rekrutering/Rekrutering'
 import { Video, VideoAnalyse } from './paginas/video/Video'
@@ -244,6 +244,7 @@ function StafApp() {
             <Route path="/scouting" element={<Scouting />} />
             <Route path="/scouting/verslag" element={<Snelverslag />} />
             <Route path="/scouting/nieuw" element={<NieuweFiche />} />
+            <Route path="/scouting/import" element={<ScoutingImport />} />
             <Route path="/testtraining/:id" element={<TesttrainingPagina />} />
             <Route path="/scouting/speler/:id" element={<ScoutDossier />} />
             <Route path="/rekrutering" element={<Rekrutering />} />

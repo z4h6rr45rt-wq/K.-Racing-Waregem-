@@ -74,6 +74,7 @@ import {
 } from '../../data/testtraining'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 import { laadStaf } from '../communicatie/staf'
+import { dubbels, leesScoutLijst, type ScoutRij } from '../../data/scoutingImport'
 
 export const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
 const getal = (x: number | null | undefined) => (x === null || x === undefined ? '–' : x.toFixed(1).replace('.', ','))
@@ -222,6 +223,7 @@ export function Scouting() {
   const tab = (zoek.get('tab') as Tab | null) ?? 'overzicht'
   const setTab = (t: Tab) => setZoek(t === 'overzicht' ? {} : { tab: t }, { replace: true })
   const { data, fout, herlaad } = useLaden(() => laad(s, r), [s])
+  const melding = (useLocation().state as { melding?: string } | null)?.melding
   const knop = (v: Tab, label: string) => (
     <button key={v} onClick={() => setTab(v)} aria-pressed={tab === v} className={cn('px-3 py-2 whitespace-nowrap', tab === v ? 'bg-inkt font-semibold text-white' : 'hover:bg-papier')}>{label}</button>
   )
@@ -237,8 +239,10 @@ export function Scouting() {
         uitleg={coord ? 'Alle spelers van gespot tot aangesloten: waar staan ze, wat moet er gebeuren, hoe liepen de testtrainingen.' : 'Uw spelers, uw opdrachten en uw verslagen. Fiches en verslagen van andere scouts ziet u niet.'}
       >
         {r.heeft('A') && <Link to="/scouting/nieuw" className="rounded-xl bg-rood px-4 py-2.5 text-sm font-semibold text-white hover:bg-rood-donker">Nieuwe spelerfiche</Link>}
+        {r.heeft('A') && <Link to="/scouting/import" className="rounded-xl border border-rand bg-kaart px-4 py-2.5 text-sm font-semibold hover:border-inkt">Importeren (Excel)</Link>}
         {r.heeft('A') && <Link to="/scouting/verslag" className="rounded-xl border border-rand bg-kaart px-4 py-2.5 text-sm font-semibold hover:border-inkt">Snelverslag</Link>}
       </PaginaKop>
+      <Melding ok={melding} />
       <div className="mb-4 flex overflow-x-auto rounded-xl border border-rand bg-kaart text-sm">
         {knop('overzicht', 'Overzicht')}
         {knop('tests', 'Testtrainingen')}
@@ -904,6 +908,124 @@ export function NieuweFiche() {
 }
 
 // ---------------------------------------------------------- fiche van een speler
+
+export function ScoutingImport() {
+  const s = useSessie()
+  const r = useScoutRecht()
+  const nav = useNavigate()
+  const actie = useActie()
+  const { data } = useLaden(() => laad(s, r), [s])
+  const [gelezen, setGelezen] = useState<{ bestand: string; rijen: ScoutRij[]; herkend: Record<string, string> } | null>(null)
+  const [uit, setUit] = useState<Set<number>>(new Set())
+
+  async function lees(f: File | undefined) {
+    if (!f) return
+    actie.setFout(null)
+    setGelezen(null)
+    try {
+      let tabellen: unknown[][][]
+      if (/\.xlsx$/i.test(f.name)) {
+        const { default: leesXlsx } = await import('read-excel-file/browser')
+        tabellen = (await leesXlsx(f)).map((b) => b.data as unknown[][])
+      } else if (/\.(csv|txt)$/i.test(f.name)) {
+        const { default: Papa } = await import('papaparse')
+        const bytes = new Uint8Array(await f.arrayBuffer())
+        const utf = new TextDecoder('utf-8').decode(bytes)
+        tabellen = [Papa.parse<string[]>(utf.includes('�') ? new TextDecoder('windows-1252').decode(bytes) : utf, { skipEmptyLines: true }).data]
+      } else throw new Error('Kies een Excel- (.xlsx) of CSV-bestand.')
+      const blad = tabellen.map(leesScoutLijst).find((x) => x.rijen.length) ?? leesScoutLijst(tabellen[0] ?? [])
+      if (!blad.rijen.length) throw new Error(blad.fouten[0])
+      setGelezen({ bestand: f.name, rijen: blad.rijen, herkend: blad.herkend })
+      setUit(new Set())
+    } catch (e) {
+      actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
+    }
+  }
+
+  if (!data) return <Vereist ok={r.heeft('A')}><Laden /></Vereist>
+  const dubbel = gelezen ? dubbels(gelezen.rijen, data.spelers) : new Map<number, string>()
+  const kiesbaar = (x: ScoutRij) => !x.fout && !dubbel.has(x.rij)
+  const gekozen = (gelezen?.rijen ?? []).filter((x) => kiesbaar(x) && !uit.has(x.rij))
+
+  function importeer() {
+    void actie.voer(async () => {
+      if (!r.heeft('A')) throw new Error('U mag geen spelerfiches aanmaken.')
+      const nu = vandaag()
+      for (const x of gekozen) {
+        const f: FicheWaarden = {
+          ...nieuweFiche(s),
+          naam: x.naam, geboortejaar: x.geboortejaar, geboortedatum: x.geboortedatum, geslacht: x.geslacht, club: x.club, niveau: x.niveau,
+          positie: x.positie, positie2: x.positie2, voet: x.voet, woonplaats: x.woonplaats, nationaliteit: x.nationaliteit, lengte: x.lengte, gewicht: x.gewicht,
+          contactNaam: x.contactNaam, contactTelefoon: x.contactTelefoon, contactEmail: x.contactEmail, notitie: x.notitie,
+        }
+        const lijn = metGebeurtenis([], { datum: nu, soort: 'fase', tekst: `Fiche aangemaakt via import (${gelezen!.bestand}, regel ${x.rij}).`, door: s.email })
+        await s.repo.maak('scoutspelers', {
+          ...ficheVelden(f, startjaar(s)), Status: 'volgen', Door: s.email, Aangemaakt: nu,
+          Fase: 'gespot', Stand: '', VolgendeActie: '', VolgendeDatum: '', Verantwoordelijke: s.email, Tijdlijn: JSON.stringify(lijn), Reden: '', PersoonId: '', Gewijzigd: nu,
+        })
+      }
+      nav('/scouting', { state: { melding: `${gekozen.length} spelerfiche(s) aangemaakt via import.` } })
+    })
+  }
+
+  return (
+    <Vereist ok={r.heeft('A')}>
+      <Link to="/scouting" className="text-sm text-gedempt hover:text-rood">← Scouting en rekrutering</Link>
+      <h1 className="mt-1 mb-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">Spelers importeren</h1>
+      <p className="mb-4 max-w-3xl text-sm text-gedempt">
+        Maak spelerfiches aan vanuit een Excel- of CSV-lijst: één speler per regel, met bovenaan een kopregel. Herkende kolommen: naam (of voornaam en achternaam),
+        geboortedatum of geboortejaar, geslacht, club, niveau, positie, positie 2, voet, woonplaats, nationaliteit, lengte, gewicht, contact (naam, gsm en e-mail van mama of papa) en opmerkingen.
+        U ziet eerst een voorbeeld; spelers die al in scouting staan (zelfde naam en geboortejaar) worden overgeslagen. Nieuwe fiches starten in de fase <em>Gespot</em> met status <em>volgen</em>.
+      </p>
+      <Melding fout={actie.fout} />
+      <Kaart className="max-w-5xl space-y-3">
+        <div className="max-w-md">
+          <label className="label" htmlFor="si-bestand">Bestand (.xlsx of .csv)</label>
+          <input id="si-bestand" type="file" accept=".xlsx,.csv,.txt" className="veld" onChange={(e) => void lees(e.target.files?.[0])} />
+        </div>
+        <p className="text-xs text-gedempt">Geen blessures of andere medische info importeren. Persoonsgegevens van echte spelers en ouders pas na de DPIA en met de nodige toestemming.</p>
+        {gelezen && (
+          <>
+            <p className="text-sm text-gedempt">
+              Gelezen: {gelezen.bestand} · {gelezen.rijen.length} regels · herkende kolommen: {Object.values(gelezen.herkend).join(', ')}
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm" aria-label="Voorbeeld import">
+                <thead className="text-xs text-gedempt">
+                  <tr><th className="p-2">Aanmaken</th><th className="p-2">Regel</th><th className="p-2">Naam</th><th className="p-2">Geboren</th><th className="p-2">Club</th><th className="p-2">Positie</th><th className="p-2">Opmerking</th></tr>
+                </thead>
+                <tbody>
+                  {gelezen.rijen.map((x) => (
+                    <tr key={x.rij} className={cn('border-t border-rand', !kiesbaar(x) && 'text-gedempt')}>
+                      <td className="p-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`${x.naam || `Regel ${x.rij}`} aanmaken`}
+                          disabled={!kiesbaar(x)}
+                          checked={kiesbaar(x) && !uit.has(x.rij)}
+                          onChange={(e) => setUit((u) => { const n = new Set(u); if (e.target.checked) n.delete(x.rij); else n.add(x.rij); return n })}
+                        />
+                      </td>
+                      <td className="p-2">{x.rij}</td>
+                      <td className="p-2 font-medium">{x.naam || '-'}</td>
+                      <td className="p-2 whitespace-nowrap">{x.geboortedatum ? datumNl(x.geboortedatum) : x.geboortejaar ?? ''}</td>
+                      <td className="p-2">{x.club}</td>
+                      <td className="p-2">{x.positie}</td>
+                      <td className="p-2">
+                        {x.fout ? <Badge kleur="rood">{x.fout}</Badge> : dubbel.has(x.rij) ? <Badge kleur="geel">{dubbel.get(x.rij)}</Badge> : <Badge kleur="groen">nieuw</Badge>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Knop disabled={!gekozen.length || actie.bezig} onClick={importeer}>{gekozen.length} spelerfiche(s) aanmaken</Knop>
+          </>
+        )}
+      </Kaart>
+    </Vereist>
+  )
+}
 
 export function ScoutDossier() {
   const { id } = useParams()

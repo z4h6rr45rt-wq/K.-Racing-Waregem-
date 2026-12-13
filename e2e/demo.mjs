@@ -2254,6 +2254,39 @@ try {
       const verplaatst = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').activiteiten ?? []).filter((a) => a.ExternId === 'E2E-2').map((a) => `${a.Datum} ${a.Start} ${a.ThuisUit}`))
       check(verplaatst.length === 1 && verplaatst[0] === `${dag(18).toISOString().slice(0, 10)} 15:00 uit`, `verplaatste wedstrijd bijgewerkt, niet dubbel (${verplaatst.join(', ')})`)
     }
+
+    console.log('Scouting: spelers importeren uit Excel')
+    {
+      const { zipSync, strToU8 } = await import('fflate')
+      const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      const kol = (i) => String.fromCharCode(65 + i)
+      const xlsx = (rijen) => Buffer.from(zipSync({
+        '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+        '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+        'xl/workbook.xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Spelers" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+        'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+        'xl/worksheets/sheet1.xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+          rijen.map((r, i) => `<row r="${i + 1}">` + r.map((c, j) => `<c r="${kol(j)}${i + 1}" t="inlineStr"><is><t>${esc(c)}</t></is></c>`).join('') + '</row>').join('') +
+          '</sheetData></worksheet>'),
+      }))
+      const lijst = [
+        ['Naam', 'Geboortedatum', 'Club', 'Positie', 'Voet', 'GSM ouder', 'E-mail', 'Opmerkingen'],
+        ['Ruben Verzonnen', '02/05/2014', 'SV Fictief', 'keeper', 'R', '0470 00 00 09', 'ouder.ruben@voorbeeld.test', 'Gezien op een fictief tornooi'],
+        ['Lowie Bracke (fictief)', '2014', 'FC Fictief', 'spits', 'L', '', '', ''],
+        ['Zoë Bedacht', '11/11/2015', 'KV Voorbeeld', 'vleugel', 'links', '', 'fout-adres', ''],
+      ]
+      await alsDemo('Hanne Hoofdscout')
+      await nav('Scouting').click()
+      await page.getByRole('link', { name: 'Importeren (Excel)' }).click()
+      await page.getByLabel('Bestand (.xlsx of .csv)').setInputFiles({ name: 'scouting-fictief.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx(lijst) })
+      const vb = page.getByRole('table', { name: 'Voorbeeld import' })
+      await vb.waitFor()
+      check((await vb.getByText(/staat al in scouting/i).count()) === 1 && (await vb.getByText(/e-mailadres "fout-adres" klopt niet/i).count()) === 1, 'import: bestaande speler en fout e-mailadres overgeslagen')
+      await page.getByRole('button', { name: '1 spelerfiche(s) aanmaken' }).click()
+      await page.getByText('1 spelerfiche(s) aangemaakt via import.').waitFor()
+      const nieuw = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').scoutspelers ?? []).filter((x) => x.Title === 'Ruben Verzonnen').map((x) => `${x.Geboortedatum} ${x.Positie} ${x.Voet} ${x.Fase} ${x.ContactEmail}`))
+      check(nieuw.length === 1 && nieuw[0] === '2014-05-02 doelman rechts gespot ouder.ruben@voorbeeld.test', `spelerfiche uit Excel aangemaakt (${nieuw.join(', ')})`)
+    }
   }
 
   console.log('Beveiliging')
