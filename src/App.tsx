@@ -15,6 +15,7 @@ import { Medisch, MedischDetail } from './paginas/Medisch'
 import { Planning } from './paginas/Planning'
 import { WedstrijdDetail, Wedstrijden } from './paginas/wedstrijden/Wedstrijden'
 import { EvaluatieDetail, Evaluaties, FormulierDetail } from './paginas/evaluaties/Evaluaties'
+import { StafEvaluatieDetail } from './paginas/evaluaties/Staf'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { IopSjablonen } from './paginas/iop/Sjablonen'
 import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
@@ -294,6 +295,8 @@ function StafApp() {
             <Route path="/evaluaties" element={<Evaluaties />} />
             <Route path="/evaluaties/nieuw/:teamId/:persoonId" element={<EvaluatieDetail />} />
             <Route path="/evaluaties/formulieren/:id" element={<FormulierDetail />} />
+            <Route path="/evaluaties/staf/nieuw/:soort/:persoonId" element={<StafEvaluatieDetail />} />
+            <Route path="/evaluaties/staf/:id" element={<StafEvaluatieDetail />} />
             <Route path="/evaluaties/:id" element={<EvaluatieDetail />} />
             <Route path="/wedstrijden" element={<Wedstrijden />} />
             <Route path="/wedstrijden/:id" element={<WedstrijdDetail />} />

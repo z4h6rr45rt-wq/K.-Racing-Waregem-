@@ -37,7 +37,7 @@ import { leesAdvies, leesGetal as leesScoutGetal, leesParcours, leesFase as lees
 import { leesFeedbackAdvies, leesLijst as leesTrainers, leesTestSoort, leesTestStatus, type Feedback, type Testtraining } from './testtraining'
 import { leesSpelers as leesHuiswerkSpelers, type Inzending as HuiswerkInzending, type Opdracht as HuiswerkOpdracht } from './huiswerk'
 import { leesDoelen, leesOpvolging, leesSjabloonDoelen, type Iop, type IopSjabloon } from './iop'
-import { isStatus, leesCriteria, leesSchaal, leesScores, leesTeksten, type Doelgroep, type Evaluatie, type Formulier, type Moment } from './evaluaties'
+import { isStatus, leesCriteria, leesSchaal, leesScores, leesStafSoort, leesStafStatus, leesTeksten, leesVoor, type Doelgroep, type Evaluatie, type Formulier, type Moment, type StafEvaluatie } from './evaluaties'
 import { leesAfwezig, leesDuur, leesGebeurtenissen, leesOpstelling, leesScore, leesSelectie, type Fiche } from './wedstrijden'
 import { AANWEZIGHEID, CATEGORIEEN, leesBlokken, leesDelen, leesOpbouw, type Aanwezigheid, type Oefening, type Trainingsplan } from './training'
 
@@ -421,6 +421,12 @@ export const map = {
     actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief),
     door: s(i.Door),
     zelfscore: b(i.Zelfscore),
+    voor: leesVoor(i.Voor),
+  }),
+  stafEvaluatie: (i: Item): StafEvaluatie => ({
+    id: i.id, soort: leesStafSoort(i.Soort), persoonId: s(i.PersoonId), teamId: s(i.TeamId), formulierId: s(i.FormulierId), periode: s(i.Title),
+    datum: s(i.Datum), scores: leesScores(i.Scores), opmerkingen: leesTeksten(i.Opmerkingen), sterktes: s(i.Sterktes), werkpunten: s(i.Werkpunten),
+    status: leesStafStatus(i.Status), door: s(i.Door), gedeeld: s(i.Gedeeld),
   }),
   evaluatiemoment: (i: Item): Moment => ({
     id: i.id,

@@ -287,6 +287,7 @@ export const LIJSTEN = {
       Actief: 'janee',
       Door: 'tekst',
       Zelfscore: 'janee', // ook een score van de speler zelf (ontbreekt = nee)
+      Voor: 'tekst', // spelers | trainers (ontbreekt = spelers)
     },
     later: true,
   },
@@ -566,6 +567,16 @@ export const LIJSTEN = {
     site: 'sportief',
     omschrijving: 'Scoutingverslagen per externe speler (Scores = JSON rubriek -> 1-4)',
     kolommen: { SpelerId: 'tekst', OpdrachtId: 'tekst', Datum: 'tekst', Context: 'tekst', Scores: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Advies: 'tekst', Door: 'tekst' },
+    later: true,
+  },
+  stafEvaluaties: {
+    naam: 'RO_StafEvaluaties',
+    site: 'hoofd',
+    omschrijving: 'Evaluaties van trainers door de club (Soort = trainer) en zelfevaluaties van trainers (Soort = zelf); Title = periode; Status = concept | gedeeld',
+    kolommen: {
+      Soort: 'tekst', PersoonId: 'tekst', TeamId: 'tekst', FormulierId: 'tekst', Datum: 'tekst', Scores: 'lang', Opmerkingen: 'lang',
+      Sterktes: 'lang', Werkpunten: 'lang', Status: 'tekst', Door: 'tekst', Gedeeld: 'tekst',
+    },
     later: true,
   },
   evaluatiemomenten: {

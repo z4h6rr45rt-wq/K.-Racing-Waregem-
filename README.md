@@ -409,6 +409,15 @@ Dit test de lege proefomgeving: inrichten, elke module openen zonder voorbeeldge
 - In het **spelersdossier** staan de evaluaties die u mag zien.
 - Gegevens: `RO_Evaluatieformulieren.json` en `RO_Evaluaties.json` (worden aangemaakt bij het eerste gebruik).
 
+### Trainers evalueren en zelfevaluatie
+
+- **Formulier voor trainers**: in *Evaluaties → Formulieren* zet je bij een formulier *Formulier over: Trainers*. Zo'n formulier heeft eigen rubrieken: voorbereiding, coaching en didactiek, communicatie, organisatie, houding en voorbeeldfunctie. Met **Standaardformulier trainers toevoegen** krijg je een voorstel om mee te starten (12 criteria, eigen tekst, geen norm); pas het aan aan de afspraken van de club. Een trainersformulier verschijnt nooit bij de spelers.
+- **Tabblad Trainers** (enkel voor wie clubbreed mag goedkeuren, bv. de TVJO): alle trainers en stafleden van de teams van het actieve seizoen, met hun team en functie, de laatste evaluatie en de laatste gedeelde zelfevaluatie. Met *Evalueren* start je een evaluatie. Heeft de trainer een zelfevaluatie gedeeld met hetzelfde formulier, dan staat bij elk criterium zijn eigen score; verschilt die 2 punten of meer, dan toont de app *trainer ziet het … hoger/lager: bespreken*. Je eigen evaluatie maak je hier niet.
+- **Delen**: een evaluatie door de club is een concept dat enkel de coördinatoren zien, tot je *Delen met de trainer* kiest. *Terugnemen* maakt er weer een concept van.
+- **Tabblad Mijn evaluaties** (iedereen met toegang tot Evaluaties): met **Zelfevaluatie invullen** vult een trainer hetzelfde formulier over zichzelf in, met sterktes en *wat wil ik verbeteren*. Enkel de trainer zelf ziet ze, tot hij *Delen met de coördinatoren* kiest. Hier staan ook de evaluaties door de club die met hem gedeeld zijn.
+- **Zelfevaluatie van spelers**: bij een spelersformulier met *Zelfevaluatie speler* (de zelfscore hierboven) neemt de trainer de score over die de speler op papier gaf. Spelers en ouders hebben geen toegang tot de app; een zelfevaluatie in het spelersportaal kan pas na de DPIA, de verwerkersovereenkomsten en de toestemmingen.
+- Gegevens: de evaluaties van trainers en de zelfevaluaties staan in een aparte lijst `RO_StafEvaluaties` (los van de spelersevaluaties, ook niet in rapportage of spelersdossier). De nieuwe kolom `Voor` bij `RO_Evaluatieformulieren` ontbreekt bij bestaande formulieren; die blijven formulieren voor spelers. Rechten veranderen niet: de tabbladen volgen de bestaande rechten op Evaluaties (clubbreed *Goedkeuren* = tabblad Trainers).
+
 ## POP/PAP, persoonlijk ontwikkelingsplan / persoonlijk actieplan (fase 3)
 
 Vroeger IOP genoemd. Intern heten de module en het gegevensbestand nog `iop` en `RO_IOP.json`, zodat bestaande gegevens blijven werken.

@@ -3,15 +3,28 @@
 // Verloop: concept -> ingediend -> goedgekeurd -> gepubliceerd (terugsturen kan).
 
 export const RUBRIEKEN = ['techniek', 'inzicht', 'fysiek', 'mentaal', 'keeper'] as const
-export type Rubriek = (typeof RUBRIEKEN)[number]
+/** Rubrieken voor formulieren over trainers (evaluatie door de club en zelfevaluatie) */
+export const TRAINER_RUBRIEKEN = ['voorbereiding', 'coaching', 'communicatie', 'organisatie', 'houding'] as const
+export const ALLE_RUBRIEKEN = [...RUBRIEKEN, ...TRAINER_RUBRIEKEN] as const
+export type Rubriek = (typeof ALLE_RUBRIEKEN)[number]
 export const RUBRIEK_NAAM: Record<Rubriek, string> = {
   techniek: 'Techniek',
   inzicht: 'Spelinzicht',
   fysiek: 'Fysiek en coördinatie',
   mentaal: 'Mentaal en sociaal',
   keeper: 'Keeper',
+  voorbereiding: 'Voorbereiding',
+  coaching: 'Coaching en didactiek',
+  communicatie: 'Communicatie',
+  organisatie: 'Organisatie',
+  houding: 'Houding en voorbeeldfunctie',
 }
-export const isRubriek = (v: unknown): v is Rubriek => (RUBRIEKEN as readonly unknown[]).includes(v)
+export const isRubriek = (v: unknown): v is Rubriek => (ALLE_RUBRIEKEN as readonly unknown[]).includes(v)
+
+/** Voor wie een formulier is: spelers (standaard) of trainers */
+export type FormulierVoor = 'spelers' | 'trainers'
+export const leesVoor = (v: unknown): FormulierVoor => (v === 'trainers' ? 'trainers' : 'spelers')
+export const rubriekenVoor = (voor: FormulierVoor | undefined): readonly Rubriek[] => (voor === 'trainers' ? TRAINER_RUBRIEKEN : RUBRIEKEN)
 
 export type Criterium = { id: string; rubriek: Rubriek; titel: string; uitleg: string }
 export type Schaal = { max: number; labels: string[] }
@@ -28,6 +41,8 @@ export type Formulier = {
   door: string
   /** Ook een score van de speler zelf (zelfbeoordeling, bv. van een papieren spelersprofiel) */
   zelfscore?: boolean
+  /** Voor spelers (ontbreekt = spelers) of voor trainers */
+  voor?: FormulierVoor
 }
 
 export const STATUSSEN = ['concept', 'ingediend', 'goedgekeurd', 'gepubliceerd'] as const
@@ -133,6 +148,7 @@ export function formulierenVoor(formulieren: Formulier[], leeftijdCode: string, 
   return formulieren.filter(
     (f) =>
       f.actief &&
+      f.voor !== 'trainers' &&
       (f.leeftijden.length === 0 || f.leeftijden.includes(leeftijdCode)) &&
       (keeper === undefined || f.doelgroep === 'alle' || (f.doelgroep === 'keepers') === keeper),
   )
@@ -143,7 +159,7 @@ const gem = (x: number[]) => (x.length ? Math.round((x.reduce((a, b) => a + b, 0
 /** Gemiddelde per rubriek en in totaal (enkel ingevulde criteria) */
 export function gemiddelden(f: Pick<Formulier, 'criteria'>, scores: Record<string, number>) {
   const per: Partial<Record<Rubriek, number>> = {}
-  for (const r of RUBRIEKEN) {
+  for (const r of ALLE_RUBRIEKEN) {
     const g = gem(f.criteria.filter((c) => c.rubriek === r && scores[c.id]).map((c) => scores[c.id]))
     if (g !== null) per[r] = g
   }
@@ -327,4 +343,81 @@ export function standaardFormulieren(): Omit<Formulier, 'id' | 'door'>[] {
       actief: true,
     },
   ]
+}
+
+// ------------------------------------------------- trainers en zelfevaluatie
+
+/**
+ * Evaluatie van een staflid (lijst RO_StafEvaluaties), los van de spelersevaluaties:
+ * - soort 'trainer': de club (TVJO, coördinator) evalueert een trainer; 'gedeeld' = de trainer ziet ze
+ * - soort 'zelf': een trainer evalueert zichzelf; 'gedeeld' = de coördinatoren zien ze
+ */
+export const STAF_SOORTEN = ['trainer', 'zelf'] as const
+export type StafSoort = (typeof STAF_SOORTEN)[number]
+export type StafStatus = 'concept' | 'gedeeld'
+
+export type StafEvaluatie = {
+  id: string
+  soort: StafSoort
+  persoonId: string
+  teamId: string
+  formulierId: string
+  periode: string
+  datum: string
+  scores: Record<string, number>
+  opmerkingen: Record<string, string>
+  sterktes: string
+  werkpunten: string
+  status: StafStatus
+  door: string
+  gedeeld: string // datum waarop gedeeld
+}
+
+export const leesStafSoort = (v: unknown): StafSoort => (v === 'zelf' ? 'zelf' : 'trainer')
+export const leesStafStatus = (v: unknown): StafStatus => (v === 'gedeeld' ? 'gedeeld' : 'concept')
+
+export const trainerFormulieren = (formulieren: Formulier[]) => formulieren.filter((f) => f.actief && f.voor === 'trainers')
+
+/** Rechten: coordinator = clubbreed goedkeurrecht op evaluaties (bv. TVJO); ik = de persoon van de gebruiker */
+export type StafRecht = { coordinator: boolean; ikId: string; email: string }
+
+export function magStafZien(e: Pick<StafEvaluatie, 'soort' | 'persoonId' | 'status' | 'door'>, r: StafRecht): boolean {
+  if (e.soort === 'zelf') return e.persoonId === r.ikId || (r.coordinator && e.status === 'gedeeld')
+  return r.coordinator || (e.persoonId === r.ikId && e.status === 'gedeeld')
+}
+
+/** Wijzigen kan enkel in concept: de eigen zelfevaluatie, of een trainerevaluatie door een coördinator (niet over zichzelf) */
+export function magStafWijzigen(e: Pick<StafEvaluatie, 'soort' | 'persoonId' | 'status'>, r: StafRecht): boolean {
+  if (e.status !== 'concept') return false
+  return e.soort === 'zelf' ? e.persoonId === r.ikId : r.coordinator && e.persoonId !== r.ikId
+}
+
+/** Delen en terugnemen: wie de evaluatie opstelde */
+export const magStafDelen = (e: Pick<StafEvaluatie, 'soort' | 'persoonId'>, r: StafRecht) => (e.soort === 'zelf' ? e.persoonId === r.ikId : r.coordinator && e.persoonId !== r.ikId)
+
+/** Laatste gedeelde zelfevaluatie van een persoon (zelfde formulier als gegeven), om naast de evaluatie van de club te leggen */
+export function laatsteZelf(alle: StafEvaluatie[], persoonId: string, formulierId?: string): StafEvaluatie | undefined {
+  return alle
+    .filter((e) => e.soort === 'zelf' && e.status === 'gedeeld' && e.persoonId === persoonId && (!formulierId || e.formulierId === formulierId))
+    .sort((a, b) => b.datum.localeCompare(a.datum) || b.id.localeCompare(a.id))[0]
+}
+
+/** Voorstel van een formulier voor trainers (eigen tekst, aanpasbaar door de TVJO) */
+export function standaardTrainerFormulier(): Omit<Formulier, 'id' | 'door'> {
+  const c = (rubriek: Rubriek, titel: string, uitleg = '') => ({ rubriek, titel, uitleg })
+  const criteria = [
+    c('voorbereiding', 'Training voorbereid', 'Trainingsplan op tijd klaar en afgestemd op het jaarplan.'),
+    c('voorbereiding', 'Oefenstof past bij leeftijd en niveau'),
+    c('coaching', 'Duidelijke uitleg en demonstratie'),
+    c('coaching', 'Positieve en gerichte feedback'),
+    c('coaching', 'Coaching tijdens de wedstrijd'),
+    c('communicatie', 'Communicatie met spelers'),
+    c('communicatie', 'Communicatie met ouders'),
+    c('communicatie', 'Samenwerking met de staf en de club'),
+    c('organisatie', 'Stipt en goed georganiseerd'),
+    c('organisatie', 'Zorg voor materiaal en terrein'),
+    c('houding', 'Voorbeeldfunctie en clubwaarden'),
+    c('houding', 'Open voor feedback en bijscholing'),
+  ].map((x, i) => ({ ...x, id: `c${i + 1}` }))
+  return { naam: 'Trainersevaluatie', leeftijden: [], doelgroep: 'alle', schaal: STANDAARD_SCHAAL, criteria, actief: true, zelfscore: false, voor: 'trainers' }
 }

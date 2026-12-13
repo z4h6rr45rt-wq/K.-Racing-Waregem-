@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formulierenVoor, gemiddelden, ingevuld, leesCriteria, leesSchaal, leesScores, mag, magZien, standaardFormulieren, trend, vorigeEvaluatie,
-  type EvalRecht, type Evaluatie, type Formulier,
+  formulierenVoor, gemiddelden, ingevuld, laatsteZelf, leesCriteria, leesSchaal, leesScores, leesVoor, mag, magStafDelen, magStafWijzigen, magStafZien, magZien, rubriekenVoor, standaardFormulieren, standaardTrainerFormulier, trainerFormulieren, trend, vorigeEvaluatie,
+  type EvalRecht, type Evaluatie, type Formulier, type StafEvaluatie,
 } from './evaluaties'
 
 const form = (v: Partial<Formulier>): Formulier => ({ id: 'f', naam: 'F', leeftijden: [], doelgroep: 'alle', schaal: leesSchaal(''), criteria: [], actief: true, door: '', ...v })
@@ -108,5 +108,46 @@ describe('verloop', () => {
     expect(v[0].per).toEqual({ inzicht: { coach: 2, zelf: 4 }, mentaal: { coach: 3, zelf: null } })
     expect(v[1].per).toEqual({ inzicht: { coach: 4.5, zelf: null } })
     expect([procentVanSchaal(1, 5), procentVanSchaal(3, 5), procentVanSchaal(5, 5), procentVanSchaal(2.5, 4)]).toEqual([0, 50, 100, 50])
+  })
+})
+
+describe('trainers en zelfevaluatie', () => {
+  const coord = { coordinator: true, ikId: 'tvjo', email: 'tvjo@club.test' }
+  const trainer = { coordinator: false, ikId: 't1', email: 't1@club.test' }
+  const ander = { coordinator: false, ikId: 't2', email: 't2@club.test' }
+  const ev = (p: Partial<StafEvaluatie>): StafEvaluatie => ({
+    id: 'e', soort: 'trainer', persoonId: 't1', teamId: '', formulierId: 'f', periode: '', datum: '2027-01-10', scores: {}, opmerkingen: {}, sterktes: '', werkpunten: '', status: 'concept', door: '', gedeeld: '', ...p,
+  })
+
+  it('evaluatie door de club: coördinator altijd, trainer pas als ze gedeeld is', () => {
+    expect(magStafZien(ev({}), coord)).toBe(true)
+    expect(magStafZien(ev({}), trainer)).toBe(false)
+    expect(magStafZien(ev({ status: 'gedeeld' }), trainer)).toBe(true)
+    expect(magStafZien(ev({ status: 'gedeeld' }), ander)).toBe(false)
+    expect(magStafWijzigen(ev({}), coord)).toBe(true)
+    expect(magStafWijzigen(ev({ status: 'gedeeld' }), coord)).toBe(false)
+    expect(magStafWijzigen(ev({ persoonId: 'tvjo' }), coord)).toBe(false) // niet over zichzelf
+  })
+
+  it('zelfevaluatie: enkel zelf, coördinator pas als ze gedeeld is', () => {
+    const z = ev({ soort: 'zelf' })
+    expect(magStafZien(z, trainer)).toBe(true)
+    expect(magStafZien(z, coord)).toBe(false)
+    expect(magStafZien({ ...z, status: 'gedeeld' }, coord)).toBe(true)
+    expect(magStafZien({ ...z, status: 'gedeeld' }, ander)).toBe(false)
+    expect(magStafWijzigen(z, trainer)).toBe(true)
+    expect(magStafWijzigen(z, coord)).toBe(false)
+    expect(magStafDelen(z, trainer)).toBe(true)
+  })
+
+  it('laatste gedeelde zelfevaluatie en formulieren voor trainers', () => {
+    const lijst = [ev({ id: 'a', soort: 'zelf', status: 'gedeeld', datum: '2027-01-01' }), ev({ id: 'b', soort: 'zelf', status: 'gedeeld', datum: '2027-02-01' }), ev({ id: 'c', soort: 'zelf', datum: '2027-03-01' })]
+    expect(laatsteZelf(lijst, 't1', 'f')?.id).toBe('b')
+    const t = { ...standaardTrainerFormulier(), id: 'x', door: '' }
+    expect(t.criteria.every((c) => rubriekenVoor('trainers').includes(c.rubriek))).toBe(true)
+    expect(trainerFormulieren([t])).toHaveLength(1)
+    expect(formulierenVoor([t], 'U10')).toHaveLength(0) // geen trainersformulier bij spelers
+    expect(leesVoor(undefined)).toBe('spelers')
+    expect(gemiddelden(t, { c1: 4, c3: 2 }).per).toEqual({ voorbereiding: 4, coaching: 2 })
   })
 })

@@ -2366,6 +2366,48 @@ try {
     }
   }
 
+  console.log('Evaluaties: trainers en zelfevaluatie')
+  {
+    await alsDemo('Tom Opleiding')
+    await nav('Evaluaties').click()
+    await page.getByRole('button', { name: 'Formulieren', exact: true }).click()
+    await page.getByRole('button', { name: 'Standaardformulier trainers toevoegen' }).click()
+    await page.getByText('Standaardformulier voor trainers toegevoegd.', { exact: false }).waitFor()
+    ok('standaardformulier voor trainers toegevoegd')
+
+    await alsDemo('Kris Trainer')
+    await nav('Evaluaties').click()
+    check(!(await page.getByRole('button', { name: 'Trainers', exact: true }).count()), 'trainer ziet het tabblad Trainers niet')
+    await page.getByRole('button', { name: 'Mijn evaluaties' }).click()
+    await page.getByRole('link', { name: 'Zelfevaluatie invullen' }).click()
+    await page.getByLabel('Periode').fill('Winter')
+    await page.getByRole('radiogroup', { name: 'Training voorbereid' }).getByRole('radio', { name: /^3:/ }).click()
+    await page.getByLabel('Wat wil ik verbeteren').fill('Meer variatie in de opwarming')
+    await page.getByRole('button', { name: 'Delen met de coördinatoren' }).click()
+    await page.getByText('Zelfevaluatie gedeeld met de coördinatoren.').waitFor()
+    ok('zelfevaluatie ingevuld en gedeeld')
+
+    await alsDemo('Tom Opleiding')
+    await nav('Evaluaties').click()
+    await page.getByRole('button', { name: 'Trainers', exact: true }).click()
+    await page.getByRole('table', { name: 'Trainers evalueren' }).getByRole('link', { name: /^Kris .*evalueren$/ }).click()
+    await page.getByText('Zelfevaluatie:').first().waitFor()
+    await page.getByLabel('Periode').fill('Winter')
+    await page.getByRole('radiogroup', { name: 'Training voorbereid' }).getByRole('radio', { name: /^1:/ }).click()
+    await page.getByText('trainer ziet het 2 hoger: bespreken').waitFor()
+    await page.getByRole('button', { name: 'Delen met de trainer' }).click()
+    await page.getByText('Evaluatie gedeeld met de trainer.').waitFor()
+    ok('TVJO evalueert de trainer naast diens zelfevaluatie en deelt ze')
+
+    await alsDemo('Kris Trainer')
+    await nav('Evaluaties').click()
+    await page.getByRole('button', { name: 'Mijn evaluaties' }).click()
+    await page.getByRole('table', { name: 'Mijn evaluaties' }).getByText('Evaluatie door de club').waitFor()
+    ok('trainer ziet de gedeelde evaluatie bij Mijn evaluaties')
+    const bijSpelers = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').evaluaties ?? []).some((e) => e.Soort))
+    check(!bijSpelers, 'trainersevaluaties staan los van de spelersevaluaties')
+  }
+
   console.log('Tornooien')
   {
     const jaar = new Date().getFullYear() + 1

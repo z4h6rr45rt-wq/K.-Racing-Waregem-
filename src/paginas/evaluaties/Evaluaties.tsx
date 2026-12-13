@@ -16,6 +16,8 @@ import {
   mag,
   magZien,
   standaardFormulieren,
+  standaardTrainerFormulier,
+  rubriekenVoor,
   trend,
   verschilSpelerCoach,
   vorigeEvaluatie,
@@ -26,6 +28,7 @@ import {
   type Status,
 } from '../../data/evaluaties'
 import { geenSpelersUitleg } from '../../data/teamleden'
+import { MijnEvaluaties, TrainersEvalueren } from './Staf'
 import { codesBehouden, leesSpelersprofiel, type Profiel } from '../../data/spelersprofiel'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
@@ -79,7 +82,8 @@ export function Evaluaties() {
   const teams = s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id && (s.heeft('evaluaties', 'B', t.id) || s.heeft('evaluaties', 'A', t.id)))
   const magKeuren = s.heeftErgens('evaluaties', 'G')
   const magFormulieren = s.heeft('evaluaties', 'W') && magKeuren
-  const [tab, setTab] = useState<'spelers' | 'keuren' | 'momenten' | 'formulieren'>('spelers')
+  const [tab, setTab] = useState<'spelers' | 'keuren' | 'trainers' | 'mijn' | 'momenten' | 'formulieren'>('spelers')
+  const coordinator = s.heeft('evaluaties', 'G')
   const [team, setTeam] = useState('')
   const teamId = team || teams[0]?.id || ''
   const { data, fout, herlaad } = useLaden(() => laadAlles(s), [s])
@@ -96,11 +100,13 @@ export function Evaluaties() {
 
   return (
     <Vereist ok={toegang}>
-      <PaginaKop titel="Evaluaties" uitleg="Spelers evalueren met de formulieren van de club. Een evaluatie gaat van concept naar goedkeuring en daarna naar publicatie." />
+      <PaginaKop titel="Evaluaties" uitleg="Spelers en trainers evalueren met de formulieren van de club. Een spelersevaluatie gaat van concept naar goedkeuring en daarna naar publicatie. Trainers vullen ook een zelfevaluatie in." />
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">
         <div className="flex overflow-hidden rounded-xl border border-rand text-sm">
           {knop('spelers', 'Spelers')}
           {magKeuren && knop('keuren', `Te keuren${teKeuren.length ? ` (${teKeuren.length})` : ''}`)}
+          {coordinator && knop('trainers', 'Trainers')}
+          {knop('mijn', 'Mijn evaluaties')}
           {magFormulieren && knop('momenten', 'Momenten')}
           {magFormulieren && knop('formulieren', 'Formulieren')}
         </div>
@@ -130,6 +136,10 @@ export function Evaluaties() {
         <p className="text-sm text-rood">{fout}</p>
       ) : !data ? (
         <Laden />
+      ) : tab === 'trainers' ? (
+        <TrainersEvalueren formulieren={data.formulieren} />
+      ) : tab === 'mijn' ? (
+        <MijnEvaluaties formulieren={data.formulieren} />
       ) : tab === 'formulieren' ? (
         <FormulierLijst formulieren={data.formulieren} herlaad={herlaad} />
       ) : tab === 'momenten' ? (
@@ -769,6 +779,15 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
       return 'Standaardformulieren toegevoegd.'
     })
   }
+  const geenTrainerFormulier = !formulieren.some((f) => f.voor === 'trainers')
+  function standaardTrainers() {
+    void actie.voer(async () => {
+      const f = standaardTrainerFormulier()
+      await s.repo.maak('evaluatieformulieren', { Title: f.naam, Leeftijden: '', Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(f.criteria), Actief: true, Voor: 'trainers', Door: s.email })
+      herlaad()
+      return 'Standaardformulier voor trainers toegevoegd. Pas het aan waar nodig.'
+    })
+  }
   return (
     <>
       <Melding ok={actie.ok} fout={actie.fout} />
@@ -778,6 +797,7 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
           <h2 className="text-lg font-bold">Formulieren</h2>
           <div className="flex gap-2">
             {formulieren.length === 0 && <Knop variant="secundair" onClick={standaard} disabled={actie.bezig}>Standaardformulieren toevoegen</Knop>}
+            {geenTrainerFormulier && <Knop variant="secundair" onClick={standaardTrainers} disabled={actie.bezig}>Standaardformulier trainers toevoegen</Knop>}
             <Knop onClick={() => nav('/evaluaties/formulieren/nieuw')}>Nieuw formulier</Knop>
           </div>
         </div>
@@ -790,8 +810,8 @@ function FormulierLijst({ formulieren, herlaad }: { formulieren: Formulier[]; he
               {formulieren.map((f) => (
                 <tr key={f.id}>
                   <td><Link to={`/evaluaties/formulieren/${f.id}`} className="font-semibold hover:text-rood">{f.naam}</Link></td>
-                  <td>{f.leeftijden.length ? f.leeftijden.join(', ') : 'alle'}</td>
-                  <td>{f.doelgroep}</td>
+                  <td>{f.voor === 'trainers' ? '' : f.leeftijden.length ? f.leeftijden.join(', ') : 'alle'}</td>
+                  <td>{f.voor === 'trainers' ? 'trainers' : f.doelgroep}</td>
                   <td>{f.criteria.length}</td>
                   <td>1 tot {f.schaal.max}</td>
                   <td>{f.actief ? <Badge kleur="groen">actief</Badge> : <Badge>uit</Badge>}</td>
@@ -916,8 +936,12 @@ export function FormulierDetail() {
   const actie = useActie()
   const { data: geladen, fout } = useLaden(
     async () => {
-      const [formulieren, evaluaties] = await Promise.all([s.repo.lijst('evaluatieformulieren', map.evaluatieformulier), s.repo.lijst('evaluaties', map.evaluatie).catch(() => [])])
-      return { formulieren, gebruikt: new Set(evaluaties.map((e) => e.formulierId)) }
+      const [formulieren, evaluaties, staf] = await Promise.all([
+        s.repo.lijst('evaluatieformulieren', map.evaluatieformulier),
+        s.repo.lijst('evaluaties', map.evaluatie).catch(() => []),
+        s.repo.lijst('stafEvaluaties', map.stafEvaluatie).catch(() => []),
+      ])
+      return { formulieren, gebruikt: new Set([...evaluaties, ...staf].map((e) => e.formulierId)) }
     },
     [s, id],
   )
@@ -938,7 +962,12 @@ export function FormulierDetail() {
       if (!f.naam.trim()) throw new Error('Geef het formulier een naam.')
       const criteria = f.criteria.filter((c) => c.titel.trim())
       if (!criteria.length) throw new Error('Voeg minstens één criterium toe.')
-      const velden = { Title: f.naam.trim(), Leeftijden: f.leeftijden.join(','), Doelgroep: f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(criteria), Actief: f.actief, Zelfscore: !!f.zelfscore }
+      const trainers = f.voor === 'trainers'
+      if (criteria.some((c) => !rubriekenVoor(f.voor).includes(c.rubriek))) throw new Error('Kies voor elk criterium een rubriek die bij het formulier past.')
+      const velden = {
+        Title: f.naam.trim(), Leeftijden: trainers ? '' : f.leeftijden.join(','), Doelgroep: trainers ? 'alle' : f.doelgroep, Schaal: JSON.stringify(f.schaal), Criteria: JSON.stringify(criteria),
+        Actief: f.actief, Zelfscore: !trainers && !!f.zelfscore, Voor: trainers ? 'trainers' : 'spelers',
+      }
       if (bestaand) await s.repo.wijzig('evaluatieformulieren', bestaand.id, velden)
       else {
         const item = await s.repo.maak('evaluatieformulieren', { ...velden, Door: s.email })
@@ -966,7 +995,8 @@ export function FormulierDetail() {
             {f.criteria.map((c, i) => (
               <li key={c.id} className="grid gap-2 rounded-xl border border-rand p-2 sm:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <select aria-label={`Criterium ${i + 1} rubriek`} className="veld" value={c.rubriek} onChange={(x) => zetCrit(i, { rubriek: x.target.value as typeof c.rubriek })}>
-                  {RUBRIEKEN.map((r) => <option key={r} value={r}>{hoofdletter(String(RUBRIEK_NAAM[r]))}</option>)}
+                  {rubriekenVoor(f.voor).map((r) => <option key={r} value={r}>{hoofdletter(String(RUBRIEK_NAAM[r]))}</option>)}
+                  {!rubriekenVoor(f.voor).includes(c.rubriek) && <option value={c.rubriek}>{RUBRIEK_NAAM[c.rubriek]} (past niet)</option>}
                 </select>
                 <input aria-label={`Criterium ${i + 1} titel`} className="veld" value={c.titel} onChange={(x) => zetCrit(i, { titel: x.target.value })} />
                 <input aria-label={`Criterium ${i + 1} uitleg`} className="veld" placeholder="uitleg (optioneel)" value={c.uitleg} onChange={(x) => zetCrit(i, { uitleg: x.target.value })} />
@@ -974,7 +1004,7 @@ export function FormulierDetail() {
               </li>
             ))}
           </ol>
-          <Knop variant="secundair" className="mt-3" onClick={() => zet({ criteria: [...f.criteria, { id: nieuwId(), rubriek: 'techniek', titel: '', uitleg: '' }] })}>
+          <Knop variant="secundair" className="mt-3" onClick={() => zet({ criteria: [...f.criteria, { id: nieuwId(), rubriek: rubriekenVoor(f.voor)[0], titel: '', uitleg: '' }] })}>
             Criterium toevoegen
           </Knop>
         </Kaart>
@@ -983,6 +1013,17 @@ export function FormulierDetail() {
             <label className="label" htmlFor="f-naam">Naam</label>
             <input id="f-naam" className="veld" value={f.naam} onChange={(x) => zet({ naam: x.target.value })} />
           </div>
+          <div>
+            <label className="label" htmlFor="f-over">Formulier over</label>
+            <select id="f-over" className="veld" disabled={!!bestaand && geladen?.gebruikt.has(bestaand.id)} value={f.voor ?? 'spelers'} onChange={(x) => {
+              const voor = x.target.value as 'spelers' | 'trainers'
+              zet({ voor, criteria: f.criteria.map((c) => (rubriekenVoor(voor).includes(c.rubriek) ? c : { ...c, rubriek: rubriekenVoor(voor)[0] })) })
+            }}>
+              <option value="spelers">Spelers</option>
+              <option value="trainers">Trainers (evaluatie en zelfevaluatie)</option>
+            </select>
+          </div>
+          {f.voor !== 'trainers' && <>
           <div>
             <label className="label" htmlFor="f-voor">Voor</label>
             <select id="f-voor" className="veld" value={f.doelgroep} onChange={(x) => zet({ doelgroep: x.target.value as Formulier['doelgroep'] })}>
@@ -1005,6 +1046,7 @@ export function FormulierDetail() {
               })}
             </div>
           </fieldset>
+          </>}
           <div>
             <label className="label" htmlFor="f-schaal">Schaal: 1 tot</label>
             <select id="f-schaal" className="veld" value={f.schaal.max} onChange={(x) => {
@@ -1022,9 +1064,11 @@ export function FormulierDetail() {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={f.actief} onChange={(x) => zet({ actief: x.target.checked })} /> Actief (kan gekozen worden)
           </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!f.zelfscore} onChange={(x) => zet({ zelfscore: x.target.checked })} /> Ook een score van de speler zelf (zelfbeoordeling)
-          </label>
+          {f.voor !== 'trainers' && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!f.zelfscore} onChange={(x) => zet({ zelfscore: x.target.checked })} /> Zelfevaluatie speler: ook een score van de speler zelf
+            </label>
+          )}
           <Knop onClick={opslaan} disabled={actie.bezig || !concept}>Formulier opslaan</Knop>
           {bestaand && s.heeft('evaluaties', 'V') && (
             geladen?.gebruikt.has(bestaand.id) ? (
