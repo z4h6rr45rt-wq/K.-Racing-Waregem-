@@ -62,7 +62,25 @@ body {
 }
 
 /* Afdrukken (trainingsfiche): enkel de inhoud */
+/* Een tekstvak groeit mee met de tekst (waar de browser het kan), zodat lange feedback leesbaar blijft */
+textarea.veld {
+  field-sizing: content;
+  min-height: 4.5rem;
+}
 @media print {
+  /* Kleuren meedrukken (gekozen score, voortgangsbalk) en geen vervaagde velden of afgeknipte tekst */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .veld:disabled {
+    opacity: 1;
+  }
+  textarea {
+    field-sizing: content;
+    overflow: visible !important;
+    resize: none;
+  }
   .niet-afdrukken {
     display: none !important;
   }
