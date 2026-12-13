@@ -28,11 +28,14 @@ type Rij = {
 function useSpelers() {
   const s = useSessie()
   return useLaden(async () => {
-    const [st, ps, bs] = await Promise.all([
+    const [st, ps, bs, gr] = await Promise.all([
       s.repo.lijst('spelerTeams', map.spelerTeam),
       s.repo.lijst('personen', map.persoon),
       s.repo.lijst('beschikbaarheid', map.beschikbaarheid),
+      s.repo.lijst('gebruikerRollen', map.gebruikerRol).catch(() => []),
     ])
+    // Stafleden: een e-mailadres of een roltoekenning (een staflid zonder e-mailadres is geen speler zonder team)
+    const metRol = new Set(gr.map((t) => t.persoonId))
     const personen = new Map(ps.map((p) => [p.id, p]))
     const besch = new Map(bs.map((b) => [b.persoonId, b.status]))
     const teams = new Map(s.teams.filter((t) => t.seizoenId === s.actiefSeizoen?.id).map((t) => [t.id, t]))
@@ -45,10 +48,10 @@ function useSpelers() {
       rijen.push({ persoon, stId: x.id, teamId: team.id, team: team.naam, rugnummer: x.rugnummer, beschikbaarheid: besch.get(persoon.id) ?? null })
     }
     // Spelers zonder team in het actieve seizoen (bv. net aangesloten vanuit scouting).
-    // Stafleden hebben een e-mailadres en vallen hier buiten. Enkel zichtbaar met clubbreed recht.
+    // Stafleden (e-mailadres of rol) vallen hier buiten. Enkel zichtbaar met clubbreed recht.
     const metTeam = new Set(st.filter((x) => teams.has(x.teamId) && (!x.tot || x.tot > vandaag())).map((x) => x.persoonId))
     const zonderTeam = s.heeft('spelers', 'B')
-      ? ps.filter((p) => !p.email && !p.gearchiveerd && !metTeam.has(p.id)).sort((a, b) => a.achternaam.localeCompare(b.achternaam) || a.voornaam.localeCompare(b.voornaam))
+      ? ps.filter((p) => !p.email && !metRol.has(p.id) && !p.gearchiveerd && !metTeam.has(p.id)).sort((a, b) => a.achternaam.localeCompare(b.achternaam) || a.voornaam.localeCompare(b.voornaam))
       : []
     return {
       zonderTeam,

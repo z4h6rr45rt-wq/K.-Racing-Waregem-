@@ -13,7 +13,9 @@ function useStaf() {
   const s = useSessie()
   return useLaden(async () => {
     const [ps, gr] = await Promise.all([s.repo.lijst('personen', map.persoon), s.repo.lijst('gebruikerRollen', map.gebruikerRol)])
-    return { personen: ps.filter((p) => p.email), toekenningen: gr }
+    // Stafleden: met een e-mailadres, of met een rol maar (nog) zonder e-mailadres
+    const metRol = new Set(gr.map((t) => t.persoonId))
+    return { personen: ps.filter((p) => p.email || metRol.has(p.id)), toekenningen: gr }
   }, [s])
 }
 
@@ -94,7 +96,7 @@ export function Gebruikers() {
     void actie.voer(async () => {
       const v = (k: string) => String(form.get(k) ?? '').trim()
       const email = v('email').toLowerCase()
-      if (data?.personen.some((p) => p.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
+      if (data?.personen.some((p) => p.email && p.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
       // eerst controleren (functie zonder team), dan pas aanmaken
       koppelingen(s, form, { id: '', email }, [])
       const nieuwePersoon = await s.repo.maak('personen', {
@@ -139,7 +141,7 @@ export function Gebruikers() {
                 {lijst.map((p) => (
                   <tr key={p.id}>
                     <td><Link to={p.id} className="font-medium hover:text-rood">{volledigeNaam(p)}</Link></td>
-                    <td className="text-gedempt">{p.email}</td>
+                    <td className="text-gedempt">{p.email || <i>nog geen e-mailadres</i>}</td>
                     <td className="flex flex-wrap gap-1">
                       {data.toekenningen
                         .filter((t) => t.persoonId === p.id)
@@ -196,6 +198,18 @@ export function GebruikerDetail() {
   // Enkel een Super Administrator kent super- of medische rollen toe
   const toekenbaar = s.rollen.filter((x) => s.superAdmin || (!x.isSuper && !x.rechten.has('medisch:B')))
   const ikZelf = p.email.toLowerCase() === s.email.toLowerCase()
+
+  function emailAanvullen(invoer: string) {
+    void actie.voer(async () => {
+      const email = invoer.trim().toLowerCase()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Geef een geldig e-mailadres.')
+      const alle = await s.repo.lijst('personen', map.persoon)
+      if (alle.some((x) => x.id !== p!.id && x.email && x.email.toLowerCase() === email)) throw new Error('Dit e-mailadres bestaat al.')
+      await s.repo.wijzig('personen', p!.id, { Email: email })
+      herlaad()
+      return `E-mailadres van ${p!.voornaam} bewaard. Laat de M365-beheerder de SharePoint-toegang geven.`
+    })
+  }
 
   function toekennen(form: FormData) {
     void actie.voer(async () => {
@@ -257,7 +271,7 @@ export function GebruikerDetail() {
         <div>
           <Link to="/admin/gebruikers" className="text-sm text-gedempt hover:text-rood">← Gebruikers</Link>
           <h2 className="text-xl font-bold">{volledigeNaam(p)}</h2>
-          <p className="text-sm text-gedempt">{p.email}{p.gearchiveerd && ' · gearchiveerd'}</p>
+          <p className="text-sm text-gedempt">{p.email || 'Nog geen e-mailadres: kan zich nog niet aanmelden'}{p.gearchiveerd && ' · gearchiveerd'}</p>
         </div>
         {r.clubSchrijven && (
           <Knop variant={p.gearchiveerd ? 'secundair' : 'gevaar'} onClick={archiveren} disabled={actie.bezig}>
@@ -266,6 +280,24 @@ export function GebruikerDetail() {
         )}
       </div>
       <Melding ok={actie.ok} fout={actie.fout} />
+      {!p.email && r.clubSchrijven && (
+        <Kaart className="mb-4 border-geel" role="region" aria-label="E-mailadres aanvullen">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              emailAanvullen(String(new FormData(e.currentTarget).get('email') ?? ''))
+            }}
+            className="flex flex-wrap items-end gap-3"
+          >
+            <div>
+              <label className="label" htmlFor="g-email">E-mailadres (Microsoft 365)</label>
+              <input id="g-email" name="email" type="email" required className="veld min-w-64" />
+            </div>
+            <Knop type="submit" disabled={actie.bezig}>E-mailadres bewaren</Knop>
+            <p className="w-full text-xs text-gedempt">Met een e-mailadres kan {p.voornaam} zich aanmelden met de rollen hieronder.</p>
+          </form>
+        </Kaart>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Kaart>
           <h3 className="mb-3 font-semibold">Rollen</h3>

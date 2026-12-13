@@ -26,7 +26,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
       if (!data) throw new Error('Even geduld, de gegevens worden nog geladen.')
       const v = (k: string) => String(f.get(k) ?? '')
       const invoer = { email: v('email'), voornaam: v('voornaam'), achternaam: v('achternaam'), rolId: v('functie'), teamId: v('team') }
-      const plan = staflidVoorTeam(invoer, data.personen)
+      const plan = staflidVoorTeam(invoer, data.personen, new Set(data.toekenningen.map((t) => t.persoonId)))
       const rol = s.rollen.find((r) => r.id === invoer.rolId)
       const functie = rol ? (FUNCTIENAAM[rol.code] ?? hoofdletter(rol.naam)) : ''
       let p = plan.bestaand
@@ -40,7 +40,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
       for (const item of items) await s.repo.maak('gebruikerRollen', item)
       herlaad()
       sluit()
-      return `${p.voornaam} ${plan.bestaand ? 'is nu ook' : 'toegevoegd als'} ${functie.toLowerCase()} van ${teamNaam(invoer.teamId)}.${plan.nieuw ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ''}`
+      return `${p.voornaam} ${plan.bestaand ? 'is nu ook' : 'toegevoegd als'} ${functie.toLowerCase()} van ${teamNaam(invoer.teamId)}.$${!p.email ? ' Zonder e-mailadres kan die zich nog niet aanmelden: vul het later aan in Administration Center → Gebruikers.' : plan.nieuw ? ' Laat de M365-beheerder de SharePoint-toegang geven.' : ''}`
     })
   }
 
@@ -67,7 +67,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
         <Kaart className="mb-4 border-geel" role="region" aria-label="Nieuw staflid">
           <h2 className="mb-1 font-semibold">Nieuw staflid</h2>
           <p className="mb-3 text-sm text-gedempt">
-            Trainer of afgevaardigde aan een team koppelen. Het e-mailadres is het Microsoft 365-account waarmee het staflid zich aanmeldt. Bestaat het al, dan krijgt die persoon enkel de functie bij het team erbij. Clubbrede functies (TVJO, coördinator, ...) geef je in Administration Center → Gebruikers.
+            Trainer of afgevaardigde aan een team koppelen. Het e-mailadres is het Microsoft 365-account waarmee het staflid zich aanmeldt; het mag voorlopig leeg blijven (aanvullen kan later in Administration Center → Gebruikers), maar zonder e-mailadres kan het staflid zich niet aanmelden. Bestaat het e-mailadres of het staflid met die naam al, dan krijgt die persoon enkel de functie bij het team erbij. Clubbrede functies (TVJO, coördinator, ...) geef je in Administration Center → Gebruikers.
           </p>
           <form
             onSubmit={(e) => {
@@ -77,15 +77,15 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             <div>
-              <label className="label" htmlFor="st-email">E-mailadres <span className="text-rood">*</span></label>
-              <input id="st-email" name="email" type="email" required className="veld" />
+              <label className="label" htmlFor="st-email">E-mailadres <span className="font-normal text-gedempt">(optioneel)</span></label>
+              <input id="st-email" name="email" type="email" className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="st-voornaam">Voornaam</label>
+              <label className="label" htmlFor="st-voornaam">Voornaam <span className="text-rood">*</span></label>
               <input id="st-voornaam" name="voornaam" className="veld" />
             </div>
             <div>
-              <label className="label" htmlFor="st-achternaam">Achternaam</label>
+              <label className="label" htmlFor="st-achternaam">Achternaam <span className="text-rood">*</span></label>
               <input id="st-achternaam" name="achternaam" className="veld" />
             </div>
             <div>
@@ -102,7 +102,7 @@ export function StafVanTeam({ teamId, open, sluit }: { teamId: string; open: boo
                 {teams.map((t) => <option key={t.id} value={t.id}>{hoofdletter(t.naam)}</option>)}
               </select>
             </div>
-            <p className="text-xs text-gedempt sm:col-span-2 lg:col-span-3">Voornaam en achternaam zijn nodig voor een nieuw staflid. Enkel fictieve gegevens in de proefomgeving.</p>
+            <p className="text-xs text-gedempt sm:col-span-2 lg:col-span-3"><span className="text-rood">*</span> verplicht voor een nieuw staflid (bij een bestaand e-mailadres niet nodig). Enkel fictieve gegevens in de proefomgeving.</p>
             <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
               <Knop type="submit" disabled={actie.bezig}>Staflid toevoegen</Knop>
               <Knop type="button" variant="secundair" onClick={sluit}>Annuleren</Knop>

@@ -53,7 +53,7 @@ export function teamToekenningen(
 export type Staflid = { persoonId: string; naam: string; functie: string }
 
 /**
- * Stafleden per team: wie via een roltoekenning aan het team gekoppeld is (actieve personen met een e-mailadres).
+ * Stafleden per team: wie via een roltoekenning aan het team gekoppeld is (actieve personen; spelers en ouders niet).
  * Volgorde: eerst de teamfuncties (hoofdtrainer, assistent, ..., afgevaardigde), dan andere rollen, telkens op naam.
  */
 export function stafPerTeam(
@@ -61,7 +61,8 @@ export function stafPerTeam(
   personen: { id: string; voornaam: string; achternaam: string; email: string; gearchiveerd: boolean }[],
   rollen: { id: string; code: string; naam: string }[],
 ): Map<string, Staflid[]> {
-  const persoon = new Map(personen.filter((p) => p.email && !p.gearchiveerd).map((p) => [p.id, p]))
+  // Ook stafleden zonder e-mailadres (nog niet ingevuld) staan erbij
+  const persoon = new Map(personen.filter((p) => !p.gearchiveerd).map((p) => [p.id, p]))
   const rol = new Map(rollen.map((r) => [r.id, r]))
   const volgorde = (code: string) => {
     const i = (TEAMFUNCTIES as readonly string[]).indexOf(code)
@@ -89,20 +90,30 @@ export function stafPerTeam(
 /**
  * Nieuw staflid voor een team (vanuit Spelersbeheer): bestaat er al iemand met dit e-mailadres, dan krijgt die
  * enkel de functie bij het team erbij; anders een nieuwe persoon. Gearchiveerde personen worden niet hergebruikt.
+ * Het e-mailadres mag (voorlopig) leeg blijven: dan wordt een staflid met dezelfde naam hergebruikt (stafIds = personen
+ * met een roltoekenning), anders een nieuwe persoon zonder e-mailadres. Aanmelden kan pas met een e-mailadres.
  */
 export function staflidVoorTeam(
   invoer: { email: string; voornaam: string; achternaam: string; rolId: string; teamId: string },
   personen: { id: string; email: string; gearchiveerd: boolean; voornaam: string; achternaam: string }[],
+  stafIds: Set<string> = new Set(),
 ): { bestaand: { id: string; email: string; voornaam: string } | null; nieuw: Record<string, unknown> | null } {
   const email = invoer.email.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Geef een geldig e-mailadres (het Microsoft 365-account van het staflid).')
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Geef een geldig e-mailadres (het Microsoft 365-account van het staflid), of laat het veld leeg.')
   if (!invoer.rolId) throw new Error('Kies een functie.')
   if (!invoer.teamId) throw new Error('Kies een team.')
-  const zelfde = personen.find((p) => p.email.trim().toLowerCase() === email)
-  if (zelfde?.gearchiveerd) throw new Error('Er is een gearchiveerde persoon met dit e-mailadres. Haal die eerst uit het archief in Administration Center → Gebruikers.')
-  if (zelfde) return { bestaand: { id: zelfde.id, email, voornaam: zelfde.voornaam }, nieuw: null }
   const voornaam = invoer.voornaam.trim()
   const achternaam = invoer.achternaam.trim()
+  if (email) {
+    const zelfde = personen.find((p) => p.email.trim().toLowerCase() === email)
+    if (zelfde?.gearchiveerd) throw new Error('Er is een gearchiveerde persoon met dit e-mailadres. Haal die eerst uit het archief in Administration Center → Gebruikers.')
+    if (zelfde) return { bestaand: { id: zelfde.id, email, voornaam: zelfde.voornaam }, nieuw: null }
+  }
   if (!voornaam || !achternaam) throw new Error('Geef de voornaam en de achternaam van het nieuwe staflid.')
+  if (!email) {
+    const klein = (x: string) => x.trim().toLowerCase()
+    const zelfde = personen.find((p) => !p.gearchiveerd && stafIds.has(p.id) && klein(p.voornaam) === klein(voornaam) && klein(p.achternaam) === klein(achternaam))
+    if (zelfde) return { bestaand: { id: zelfde.id, email: zelfde.email, voornaam: zelfde.voornaam }, nieuw: null }
+  }
   return { bestaand: null, nieuw: { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam, Email: email, Gearchiveerd: false } }
 }

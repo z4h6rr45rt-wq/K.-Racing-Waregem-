@@ -50,6 +50,12 @@ describe('medewerkers aan teams koppelen', () => {
     const personen = [{ id: 's', voornaam: 'Speler', achternaam: 'Test', email: 's@voorbeeld.test', gearchiveerd: false }]
     expect(stafPerTeam([{ persoonId: 's', rolId: 'rs', teamId: 't1' }, { persoonId: 's', rolId: 'ro', teamId: 't1' }], personen, rollen).size).toBe(0)
   })
+
+  it('staflid zonder e-mailadres staat bij het team', () => {
+    const rollen = [{ id: 'rh', code: 'hoofdtrainer', naam: 'Hoofdtrainer' }]
+    const personen = [{ id: 'z', voornaam: 'Zonder', achternaam: 'Mail', email: '', gearchiveerd: false }]
+    expect(stafPerTeam([{ persoonId: 'z', rolId: 'rh', teamId: 't1' }], personen, rollen).get('t1')?.map((x) => x.naam)).toEqual(['Zonder Mail'])
+  })
 })
 
 describe('nieuw staflid vanuit Spelersbeheer', () => {
@@ -63,6 +69,14 @@ describe('nieuw staflid vanuit Spelersbeheer', () => {
   })
   it('nieuw e-mailadres: nieuwe persoon', () => {
     expect(staflidVoorTeam({ ...basis, email: 'Nieuw@Voorbeeld.test' }, personen).nieuw).toEqual({ Title: 'Nieuw Test', Voornaam: 'Nieuw', Achternaam: 'Test', Email: 'nieuw@voorbeeld.test', Gearchiveerd: false })
+  })
+  it('zonder e-mailadres: nieuwe persoon, of het staflid met dezelfde naam', () => {
+    expect(staflidVoorTeam({ ...basis, email: '  ' }, personen).nieuw).toEqual({ Title: 'Nieuw Test', Voornaam: 'Nieuw', Achternaam: 'Test', Email: '', Gearchiveerd: false })
+    const metStaf = [...personen, { id: 'p3', email: '', gearchiveerd: false, voornaam: 'Nieuw', achternaam: 'Test' }]
+    expect(staflidVoorTeam({ ...basis, voornaam: ' nieuw ' }, metStaf, new Set(['p3'])).bestaand?.id).toBe('p3')
+    // een speler met dezelfde naam (geen roltoekenning) wordt geen staflid
+    expect(staflidVoorTeam(basis, metStaf, new Set()).nieuw).not.toBeNull()
+    expect(() => staflidVoorTeam({ ...basis, achternaam: '' }, personen)).toThrow(/achternaam/)
   })
   it('fouten', () => {
     expect(() => staflidVoorTeam({ ...basis, email: 'geen-adres' }, personen)).toThrow(/e-mailadres/)
