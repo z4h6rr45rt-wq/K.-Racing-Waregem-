@@ -2281,9 +2281,9 @@ try {
       await page.getByLabel('Bestand (.xlsx of .csv)').setInputFiles({ name: 'scouting-fictief.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx(lijst) })
       const vb = page.getByRole('table', { name: 'Voorbeeld import' })
       await vb.waitFor()
-      check((await vb.getByText(/staat al in scouting/i).count()) === 1 && (await vb.getByText(/e-mailadres "fout-adres" klopt niet/i).count()) === 1, 'import: bestaande speler en fout e-mailadres overgeslagen')
-      await page.getByRole('button', { name: '1 spelerfiche(s) aanmaken' }).click()
-      await page.getByText('1 spelerfiche(s) aangemaakt via import.').waitFor()
+      check((await vb.getByText(/staat al in scouting/i).count()) === 1 && (await vb.getByText(/"fout-adres" is geen e-mailadres/i).count()) === 1, 'import: bestaande speler overgeslagen, fout e-mailadres naar de opmerkingen')
+      await page.getByRole('button', { name: '2 spelerfiche(s) aanmaken' }).click()
+      await page.getByText('2 spelerfiche(s) aangemaakt via import.').waitFor()
       const nieuw = await page.evaluate(() => (JSON.parse(localStorage.getItem('racone-demo-v25') || '{}').scoutspelers ?? []).filter((x) => x.Title === 'Ruben Verzonnen').map((x) => `${x.Geboortedatum} ${x.Positie} ${x.Voet} ${x.Fase} ${x.ContactEmail}`))
       check(nieuw.length === 1 && nieuw[0] === '2014-05-02 doelman rechts gespot ouder.ruben@voorbeeld.test', `spelerfiche uit Excel aangemaakt (${nieuw.join(', ')})`)
       // onbekende kolomnamen: zelf koppelen

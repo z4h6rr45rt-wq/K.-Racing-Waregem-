@@ -23,7 +23,9 @@ export type ScoutRij = {
   contactTelefoon: string
   contactEmail: string
   notitie: string
+  groep: string // titelregel in de lijst waaronder de speler staat (bv. een leeftijdsgroep)
   fout: string // reden waarom de rij niet ingelezen kan worden; leeg = in orde
+  letOp: string[] // wat niet (helemaal) overgenomen werd; de rij wordt wel ingelezen
 }
 
 const KOPPEN: Record<string, string[]> = {
@@ -31,21 +33,23 @@ const KOPPEN: Record<string, string[]> = {
   voornaam: ['voornaam', 'first name'],
   achternaam: ['achternaam', 'familienaam', 'last name'],
   geboortedatum: ['geboortedatum', 'geboortedag', 'date of birth', 'date de naissance'],
-  geboortejaar: ['geboortejaar', 'jaar', 'bouwjaar', 'jaargang'],
+  geboortejaar: ['geboortejaar', 'jaar', 'bouwjaar', 'jaargang', 'geb jaar', 'geboorte jaar'],
   geslacht: ['geslacht', 'm v', 'jongen meisje'],
   club: ['club', 'huidige club', 'ploeg', 'team', 'clubnaam'],
   niveau: ['niveau', 'competitie', 'reeks', 'afdeling'],
   positie: ['positie', 'positie 1', 'hoofdpositie', 'plaats', 'positie1'],
   positie2: ['positie 2', 'tweede positie', 'positie2'],
   voet: ['voet', 'voorkeursvoet', 'sterke voet'],
-  woonplaats: ['woonplaats', 'gemeente', 'woonplaats speler'],
+  woonplaats: ['woonplaats', 'gemeente', 'woonplaats speler', 'postcode gemeente', 'postcode en gemeente'],
   nationaliteit: ['nationaliteit'],
   lengte: ['lengte', 'lengte cm'],
   gewicht: ['gewicht', 'gewicht kg'],
   contactNaam: ['contact', 'naam ouder', 'ouder', 'contactpersoon', 'naam mama of papa'],
-  contactTelefoon: ['telefoon', 'gsm', 'gsm ouder', 'telefoon ouder', 'gsm mama of papa', 'telefoonnummer'],
+  contactTelefoon: ['telefoon', 'gsm', 'gsm nr', 'gsm nummer', 'gsm ouder', 'telefoon ouder', 'gsm mama of papa', 'telefoonnummer'],
   contactEmail: ['e mail', 'email', 'e mailadres', 'emailadres', 'e mail ouder', 'e mailadres mama of papa'],
   notitie: ['notitie', 'opmerking', 'opmerkingen', 'info', 'commentaar', 'notities'],
+  score: ['score', 'beoordeling', 'quotering'],
+  tip: ['scout tip', 'tip', 'getipt door', 'scout', 'bron'],
 }
 
 /** Positie naar de lijst van de app; onbekende tekst blijft zoals hij is (telt in de shortlist als "andere") */
@@ -85,7 +89,7 @@ export const SCOUT_VELDEN: Record<string, string> = {
   naam: 'Naam (volledig)', voornaam: 'Voornaam', achternaam: 'Achternaam', geboortedatum: 'Geboortedatum', geboortejaar: 'Geboortejaar',
   geslacht: 'Geslacht', club: 'Club', niveau: 'Niveau', positie: 'Positie', positie2: 'Positie 2', voet: 'Voet', woonplaats: 'Woonplaats',
   nationaliteit: 'Nationaliteit', lengte: 'Lengte', gewicht: 'Gewicht', contactNaam: 'Contact (naam ouder)', contactTelefoon: 'GSM ouder',
-  contactEmail: 'E-mail ouder', notitie: 'Opmerkingen',
+  contactEmail: 'E-mail ouder', notitie: 'Opmerkingen', score: 'Score (naar opmerkingen)', tip: 'Scout/tip (naar opmerkingen)',
 }
 
 /** Kolommen herkennen: eerst exacte namen, dan namen die met een gekende naam beginnen of hem bevatten */
@@ -131,24 +135,50 @@ export function leesScoutLijst(data: unknown[][], koppeling?: Koppeling | null):
   const kop = (data[kopIndex] ?? []).map((c) => String(c ?? '').trim())
   const herkend = Object.fromEntries(Object.entries(k).map(([veld, i]) => [veld, kop[i]]))
   const rijen: ScoutRij[] = []
-  data.slice(kopIndex + 1).forEach((r, i) => {
+  const gevuld = (r: unknown[]) => r.filter((c) => c !== null && c !== undefined && String(c).trim() !== '')
+  const naamKop = normaal(kop[k.naam ?? k.voornaam ?? k.achternaam] ?? '')
+  // kolommen zonder naam in de kopregel, rechts van de laatste kolom: gaan mee naar de opmerkingen
+  const losseKolommen = Array.from({ length: Math.max(0, ...data.map((r) => r.length)) }, (_, j) => j).filter((j) => !kop[j] && !Object.values(k).includes(j))
+  let groep = ''
+  data.forEach((r, i) => {
+    if (i === kopIndex) return
+    const vol = gevuld(r)
+    if (!vol.length) return
+    // titelregel (één cel): geldt als groep voor de spelers eronder
+    if (vol.length === 1 && typeof vol[0] === 'string') {
+      groep = vol[0].replace(/\s+/g, ' ').trim().slice(0, 80)
+      return
+    }
     const cel = (veld: string) => (veld in k ? r[k[veld]] : '')
     const t = (veld: string) => (cel(veld) instanceof Date ? '' : String(cel(veld) ?? '').replace(/\s+/g, ' ').trim())
+    // herhaalde kopregel (bv. per blok in de lijst)
+    if (naamKop && normaal(t('naam') || t('voornaam') || t('achternaam')) === naamKop) return
     const naam = t('naam') || [t('voornaam'), t('achternaam')].filter(Boolean).join(' ')
-    if (!naam && !r.some((c) => String(c ?? '').trim())) return
+    // lege sjabloonregel: geen naam, enkel een geboortejaar of -datum ingevuld
+    const jaarKolommen = [k.geboortejaar, k.geboortedatum].filter((j) => j !== undefined)
+    if (!naam && r.every((c, j) => c === null || c === undefined || String(c).trim() === '' || jaarKolommen.includes(j))) return
+    const letOp: string[] = []
     const geboortedatum = leesDatum(cel('geboortedatum'))
-    const geboortejaar =
-      leesGeboortejaar(t('geboortejaar')) ?? (geboortedatum ? leesGeboortejaar(geboortedatum.slice(0, 4)) : /^\d{4}$/.test(t('geboortedatum')) ? leesGeboortejaar(t('geboortedatum')) : null)
-    const contactEmail = t('contactEmail').toLowerCase()
-    const fout = !naam
-      ? 'geen naam'
-      : contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)
-        ? `e-mailadres "${contactEmail}" klopt niet`
-        : geboortedatum && geboortejaar && Number(geboortedatum.slice(0, 4)) !== geboortejaar
-          ? 'geboortedatum en geboortejaar verschillen'
-          : ''
+    const jaarKolom = leesGeboortejaar(t('geboortejaar'))
+    if (cel('geboortedatum') !== '' && cel('geboortedatum') !== null && !geboortedatum && !/^\d{4}$/.test(t('geboortedatum'))) letOp.push(`geboortedatum "${t('geboortedatum')}" niet herkend`)
+    if (geboortedatum && jaarKolom && Number(geboortedatum.slice(0, 4)) !== jaarKolom) letOp.push(`geboortejaar ${jaarKolom} past niet bij de geboortedatum: jaar van de geboortedatum genomen`)
+    const geboortejaar = (geboortedatum ? leesGeboortejaar(geboortedatum.slice(0, 4)) : null) ?? jaarKolom ?? (/^\d{4}$/.test(t('geboortedatum')) ? leesGeboortejaar(t('geboortedatum')) : null)
+    let contactEmail = t('contactEmail').toLowerCase()
+    const extra: string[] = []
+    if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      letOp.push(`"${t('contactEmail')}" is geen e-mailadres: bij de opmerkingen gezet`)
+      extra.push(`E-mail: ${t('contactEmail')}`)
+      contactEmail = ''
+    }
+    if (t('score')) extra.push(`Score: ${t('score')}`)
+    if (t('tip')) extra.push(`Scout/tip: ${t('tip')}`)
+    for (const j of losseKolommen) {
+      const w = r[j]
+      if (w !== null && w !== undefined && String(w).trim()) extra.push(w instanceof Date ? leesDatum(w) : String(w).replace(/\s+/g, ' ').trim())
+    }
+    if (groep) extra.push(`Groep in de lijst: ${groep}`)
     rijen.push({
-      rij: kopIndex + i + 2,
+      rij: i + 1,
       naam,
       geboortejaar,
       geboortedatum,
@@ -158,18 +188,32 @@ export function leesScoutLijst(data: unknown[][], koppeling?: Koppeling | null):
       positie: leesPositie(t('positie')),
       positie2: leesPositie(t('positie2')),
       voet: leesVoetTekst(t('voet')),
-      woonplaats: t('woonplaats'),
+      woonplaats: leesGemeente(t('woonplaats')),
       nationaliteit: t('nationaliteit'),
       lengte: getal(cel('lengte'), 50, 230),
       gewicht: getal(cel('gewicht'), 10, 150),
       contactNaam: t('contactNaam'),
-      contactTelefoon: t('contactTelefoon'),
+      contactTelefoon: leesTelefoon(cel('contactTelefoon')),
       contactEmail,
-      notitie: t('notitie'),
-      fout,
+      notitie: [t('notitie'), ...extra].filter(Boolean).join('\n'),
+      groep,
+      fout: naam ? '' : 'geen naam',
+      letOp,
     })
   })
-  return { rijen, herkend, fouten: rijen.length ? [] : ['Geen spelers gevonden onder de kopregel.'] }
+  return { rijen, herkend, fouten: rijen.length ? [] : ['Geen spelers gevonden.'] }
+}
+
+/** "8790 Waregem" → "Waregem" (de postcode zelf wordt niet bewaard) */
+export const leesGemeente = (t: string) => t.replace(/^\s*\d{4}\s*/, '').trim()
+
+/** GSM-nummer: een getal uit Excel verliest de 0 vooraan; die komt terug */
+export function leesTelefoon(w: unknown): string {
+  const t = String(w ?? '').trim()
+  if (!t) return ''
+  const cijfers = t.replace(/\D/g, '')
+  if (typeof w === 'number' || /^\d+$/.test(t)) return cijfers.length === 9 && cijfers[0] !== '0' ? `0${cijfers}` : cijfers
+  return t
 }
 
 /** Per rij: bestaat de speler al (zelfde naam en geboortejaar), of staat hij twee keer in het bestand? */

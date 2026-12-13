@@ -919,6 +919,7 @@ export function ScoutingImport() {
   const [blad, setBlad] = useState(0)
   const [koppeling, setKoppeling] = useState<Koppeling | null>(null)
   const [koppelOpen, setKoppelOpen] = useState(false)
+  const [groep, setGroep] = useState('')
   const [uit, setUit] = useState<Set<number>>(new Set())
 
   async function lees(f: File | undefined) {
@@ -943,6 +944,7 @@ export function ScoutingImport() {
       setBlad(i)
       setKoppeling(raadKoppeling(bladen[i].data))
       setKoppelOpen(!raadKoppeling(bladen[i].data))
+      setGroep('')
       setUit(new Set())
     } catch (e) {
       actie.setFout(`Bestand kon niet gelezen worden: ${(e as Error).message}`)
@@ -971,7 +973,8 @@ export function ScoutingImport() {
   if (!data) return <Vereist ok={r.heeft('A')}><Laden /></Vereist>
   const tabel = bestand?.bladen[blad]?.data ?? []
   const lezing = bestand ? leesScoutLijst(tabel, koppeling ?? { kop: 0, kolommen: {} }) : null
-  const gelezen = bestand && lezing?.rijen.length ? { bestand: bestand.naam, rijen: lezing.rijen, herkend: lezing.herkend } : null
+  const groepen = [...new Set((lezing?.rijen ?? []).map((x) => x.groep).filter(Boolean))]
+  const gelezen = bestand && lezing?.rijen.length ? { bestand: bestand.naam, rijen: lezing.rijen.filter((x) => !groep || x.groep === groep), herkend: lezing.herkend } : null
   const kopRij = (tabel[koppeling?.kop ?? 0] ?? []).map((c) => String(c ?? '').trim())
   const kolomNaam = (i: number) => kopRij[i] || `Kolom ${i + 1}`
   const breedte = Math.max(0, ...tabel.slice(0, 30).map((r) => r.length))
@@ -1054,12 +1057,21 @@ export function ScoutingImport() {
         {gelezen && (
           <>
             <p className="text-sm text-gedempt">
-              Gelezen: {gelezen.bestand} · {gelezen.rijen.length} regels · herkende kolommen: {Object.values(gelezen.herkend).join(', ')}
+              Gelezen: {gelezen.bestand} · {lezing?.rijen.length} spelers · herkende kolommen: {Object.values(gelezen.herkend).join(', ')}. Straat en huisnummer worden niet ingelezen; van de postcode en gemeente enkel de gemeente.
             </p>
+            {groepen.length > 1 && (
+              <div className="max-w-sm">
+                <label className="label" htmlFor="si-groep">Groep in de lijst</label>
+                <select id="si-groep" className="veld" value={groep} onChange={(e) => { setGroep(e.target.value); setUit(new Set()) }}>
+                  <option value="">Alle groepen</option>
+                  {groepen.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm" aria-label="Voorbeeld import">
                 <thead className="text-xs text-gedempt">
-                  <tr><th className="p-2">Aanmaken</th><th className="p-2">Regel</th><th className="p-2">Naam</th><th className="p-2">Geboren</th><th className="p-2">Club</th><th className="p-2">Positie</th><th className="p-2">Opmerking</th></tr>
+                  <tr><th className="p-2">Aanmaken</th><th className="p-2">Regel</th><th className="p-2">Naam</th><th className="p-2">Geboren</th><th className="p-2">Club</th><th className="p-2">Positie</th><th className="p-2">Groep</th><th className="p-2">Opmerking</th></tr>
                 </thead>
                 <tbody>
                   {gelezen.rijen.map((x) => (
@@ -1078,8 +1090,10 @@ export function ScoutingImport() {
                       <td className="p-2 whitespace-nowrap">{x.geboortedatum ? datumNl(x.geboortedatum) : x.geboortejaar ?? ''}</td>
                       <td className="p-2">{x.club}</td>
                       <td className="p-2">{x.positie}</td>
+                      <td className="p-2 text-xs">{x.groep}</td>
                       <td className="p-2">
                         {x.fout ? <Badge kleur="rood">{x.fout}</Badge> : dubbel.has(x.rij) ? <Badge kleur="geel">{dubbel.get(x.rij)}</Badge> : <Badge kleur="groen">nieuw</Badge>}
+                        {!x.fout && x.letOp.map((l) => <div key={l} className="mt-1 text-xs text-yellow-800 dark:text-geel">{l}</div>)}
                       </td>
                     </tr>
                   ))}
