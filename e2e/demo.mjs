@@ -288,7 +288,8 @@ try {
   await page.getByText('Seizoen 2027-2028 verwijderd.').waitFor()
   check(!(await page.getByRole('button', { name: 'Seizoen 2026-2027 verwijderen' }).count()), 'leeg seizoen verwijderd; actief seizoen niet verwijderbaar')
 
-  await page.getByRole('link', { name: 'Auditlog' }).click()
+  await nav('Administration Center').click()
+  await page.getByRole('link', { name: 'Auditlog' }).first().click()
   await rijen().first().waitFor()
   const audit = await page.locator('table.tabel').innerText()
   check(audit.includes('IMPORT TERUGGEDRAAID'), 'auditlog bevat de terugdraai')
