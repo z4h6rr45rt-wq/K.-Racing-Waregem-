@@ -61,7 +61,7 @@ export const ROLLEN: Rol[] = [
   {
     code: 'tvjo',
     naam: 'TVJO',
-    rechten: { cluboverzicht: 'B', huiswerk: 'BAWVE', dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE', rekrutering: 'BAWVGE', video: 'BAWVE', formulieren: 'BAWVE', tekentool: 'BAWVE', evenementen: 'BAWVE', communicatie: 'BAWV', trainersontwikkeling: 'BAWVE', infrastructuur: 'BA', rapportage: 'BE', financieel: 'BA' },
+    rechten: { cluboverzicht: 'BW', huiswerk: 'BAWVE', dashboard: 'B', clubadministratie: 'B', spelers: 'BAWVGPE', planning: 'BAWVE', training: 'BAWVGE', opleidingsplan: 'BAWVGPE', evaluaties: 'BAWVGPE', wedstrijden: 'BAWVE', iop: 'BAWVE', performance: 'BAWVE', scouting: 'BAWVGE', rekrutering: 'BAWVGE', video: 'BAWVE', formulieren: 'BAWVE', tekentool: 'BAWVE', evenementen: 'BAWVE', communicatie: 'BAWV', trainersontwikkeling: 'BAWVE', infrastructuur: 'BA', rapportage: 'BE', financieel: 'BA' },
   },
   {
     code: 'sportief_coordinator',

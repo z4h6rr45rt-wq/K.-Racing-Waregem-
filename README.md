@@ -425,12 +425,12 @@ Per team in één oogopslag wie er speelt en wie de staf is. Kies bovenaan een t
 
 **Profielfoto's:**
 - *Foto toevoegen*, *Andere foto* en *Verwijderen* op het kaartje. De foto wordt op het toestel verkleind (max. 320 px, enkele kB) en apart bewaard, zodat de lijst met personen licht blijft.
-- Een foto van een speler: wie Spelers mag wijzigen voor dat team. Een foto van een staflid: wie Clubadministratie of het Administration Center mag wijzigen.
+- Foto's toevoegen, wijzigen of verwijderen (bij spelers én staf) kan enkel wie *Wijzigen* (W) heeft op Cluboverzicht. Standaard is dat enkel de **TVJO** (en de Super Administrator, die alle rechten heeft). De anderen zien de foto's alleen.
 - Voorlopig enkel fictieve beelden. Echte foto's van spelers pas na de DPIA en de toestemming voor beeldrecht (bij minderjarigen van de ouders).
 
-**Rechten** (startvoorstel, aanpasbaar): bekijken (B) voor clubadministrator, bestuurslid, TVJO, sportief coördinator, jeugdcoördinator, hoofd-, assistent-, keepers- en fysieke trainer, medisch, teamafgevaardigde en hoofdscout. Trainers zien enkel hun eigen team(s).
+**Rechten** (startvoorstel, aanpasbaar): TVJO bekijken en foto's beheren (BW); bekijken (B) voor clubadministrator, bestuurslid, sportief coördinator, jeugdcoördinator, hoofd-, assistent-, keepers- en fysieke trainer, medisch, teamafgevaardigde en hoofdscout. Trainers zien enkel hun eigen team(s).
 
-**Bestaande installatie (zoals de proefomgeving):** in *Administration Center → Modules* staat *Cluboverzicht* onder **Nieuw in de app**. Kies *Cluboverzicht toevoegen* en daarna *Inschakelen*: de standaardrollen die nog geen rechten voor Cluboverzicht hebben, krijgen het startvoorstel hierboven. Er verandert niets aan de bestaande gegevens.
+**Bestaande installatie (zoals de proefomgeving):** in *Administration Center → Modules* staat *Cluboverzicht* onder **Nieuw in de app**. Kies *Cluboverzicht toevoegen* en daarna *Inschakelen*: de standaardrollen die nog geen rechten voor Cluboverzicht hebben, krijgen het startvoorstel hierboven. Er verandert niets aan de bestaande gegevens. Had u Cluboverzicht al ingeschakeld vóór deze aanpassing? Zet dan in *Rollen en rechten* bij **TVJO** voor Cluboverzicht ook **W** (Wijzigen) aan; een rol zonder W kan geen foto's meer toevoegen.
 
 Gegevens: `RO_Profielfotos.json` (persoon, verkleinde foto, door wie). Wordt aangemaakt bij het eerste gebruik.
 

@@ -30,8 +30,8 @@ export function Cluboverzicht() {
   const foto = (id: string) => data?.fotos.find((f) => f.persoonId === id)
   const naarTeam = (id: string) => setParams(id ? { team: id } : {})
 
-  // Foto's: spelers met het recht Wijzigen op Spelersbeheer voor het team, staf met het recht van de clubadministratie
-  const fotoSpeler = (tid: string) => s.heeft('spelers', 'W', tid)
+  // Foto's toevoegen of wijzigen: enkel wie Wijzigen heeft op Cluboverzicht (standaard enkel de TVJO), voor spelers en staf
+  const magFoto = (tid: string) => s.heeft('cluboverzicht', 'W', tid)
   const fotoStaf = s.heeft('clubadministratie', 'W') || s.heeft('admin', 'W')
 
   function bewaarFoto(p: Persoon, bestand: File | null) {
@@ -120,7 +120,7 @@ export function Cluboverzicht() {
                 url={foto(p.id)?.foto}
                 regel={[rugnummer ? `#${rugnummer}` : '', datumNl(p.geboortedatum)].filter(Boolean).join(' · ')}
                 naar={s.heeft('spelers', 'B', team.id) ? `/spelers/${p.id}` : ''}
-                magFoto={fotoSpeler(team.id)}
+                magFoto={magFoto(team.id)}
                 kies={(f) => bewaarFoto(p, f)}
                 weg={() => fotoWeg(p)}
               />
@@ -136,7 +136,7 @@ export function Cluboverzicht() {
                   url={foto(p.id)?.foto}
                   regel={x.functie}
                   naar={fotoStaf ? `/admin/gebruikers/${p.id}` : ''}
-                  magFoto={fotoStaf}
+                  magFoto={magFoto(team.id)}
                   kies={(f) => bewaarFoto(p, f)}
                   weg={() => fotoWeg(p)}
                 />
