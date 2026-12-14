@@ -2451,6 +2451,18 @@ try {
     await sv.getByRole('button', { name: 'Toevoegen' }).click()
     await page.getByText('Spelvorm toegevoegd.').waitFor()
     ok('template ingevuld: schaal, competenties en spelvorm')
+    // Tekstblokken na de competenties: 7 voor de trainer, 8 voor de evaluator
+    const tbk = page.locator('[aria-label="Tekstblokken"]')
+    for (const [nr, titel, wie] of [['7', 'Feedback trainer (fictief)', 'trainer'], ['8', 'Samenvatting (fictief)', 'evaluator']]) {
+      if (!(await tbk.getByLabel('Titel').last().isVisible())) await tbk.getByText('+ Tekstblok toevoegen').click()
+      await tbk.getByLabel('Nummer').last().fill(nr)
+      await tbk.getByLabel('Titel').last().fill(titel)
+      await tbk.getByLabel('In te vullen door').last().selectOption(wie)
+      await tbk.getByRole('button', { name: 'Toevoegen' }).last().click()
+      await page.getByText('Tekstblok toegevoegd.').waitFor()
+      await page.waitForTimeout(200)
+    }
+    check((await tbk.getByText('7. Feedback trainer (fictief) · in te vullen door de trainer').count()) === 1, 'tekstblokken in het template')
 
     // Nieuwe evaluatie: TVJO evalueert de hoofdtrainer van U12 A
     await page.getByRole('button', { name: 'Evaluaties', exact: true }).click()
@@ -2466,6 +2478,8 @@ try {
     await page.getByRole('radiogroup', { name: 'Score evaluator Aanpak (fictief)' }).getByRole('radio', { name: /^2:/ }).click()
     await page.getByRole('radiogroup', { name: 'Score evaluator Voetbalinhoud (fictief)' }).getByRole('radio', { name: /^3:/ }).click()
     check((await page.getByText('Accent Spelvorm test:').count()) === 1, 'accent van de spelvorm bij competentie 3')
+    check((await page.getByLabel('Feedback trainer (fictief)', { exact: true }).count()) === 0 && (await page.getByRole('region', { name: '7. Feedback trainer (fictief)' }).or(page.locator('[aria-label="7. Feedback trainer (fictief)"]')).count()) === 0, 'evaluator ziet het tekstblok van de trainer nog niet')
+    await page.getByLabel('Samenvatting (fictief)', { exact: true }).fill('Goed seizoen, volgend seizoen U13 (fictief)')
     await page.getByLabel('Notitie observatie').fill('Training goed voorbereid (fictief)')
     await page.getByRole('button', { name: 'Observatie toevoegen' }).click()
     await page.getByRole('button', { name: 'Opslaan' }).click()
@@ -2500,6 +2514,8 @@ try {
     await page.getByRole('button', { name: 'Zelfevaluatie indienen' }).click()
     await page.getByText(/Vul eerst een zelfscore/).waitFor()
     await page.getByRole('radiogroup', { name: 'Zelfscore Voetbalinhoud (fictief)' }).getByRole('radio', { name: 'n.v.t.' }).click()
+    check((await page.getByLabel('Samenvatting (fictief)', { exact: true }).count()) === 0 && (await page.getByText('Goed seizoen, volgend seizoen U13').count()) === 0, 'trainer ziet het tekstblok van de evaluator nog niet')
+    await page.getByLabel('Feedback trainer (fictief)', { exact: true }).fill('Meer overleg met de coördinator (fictief)')
     await page.getByLabel('Toelichting trainer Aanpak (fictief)').fill('Ik bereid elke training voor (fictief)\nRegel 2\nRegel 3\nRegel 4\nRegel 5\nRegel 6\nRegel 7 (fictief)')
     await page.emulateMedia({ media: 'print' })
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
@@ -2517,6 +2533,8 @@ try {
     // Evaluator: naar het gesprek; verschil van 2 niveaus bovenaan en gemarkeerd
     await alsDemo('Tom Opleiding')
     await page.goto(evalUrl)
+    await page.getByText('Meer overleg met de coördinator (fictief)').waitFor()
+    check((await page.getByLabel('Samenvatting (fictief)', { exact: true }).inputValue()) === 'Goed seizoen, volgend seizoen U13 (fictief)', 'evaluator ziet de feedback van de trainer en zijn eigen samenvatting')
     await page.getByRole('button', { name: 'Naar het gesprek' }).click()
     const tabel = page.getByRole('table', { name: 'Zelfscore en score evaluator' })
     await tabel.waitFor()

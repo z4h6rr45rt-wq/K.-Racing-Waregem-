@@ -8,6 +8,7 @@ import {
   schaalUit,
   type Competentie,
   type Spelvorm,
+  type Tekstblok,
   type TeRecht,
   type Werking,
 } from '../../data/trainersevaluatie'
@@ -40,6 +41,10 @@ export async function laad(s: Sessie) {
     .filter((t) => t.soort === 'competentie')
     .sort(volg)
     .map((t) => ({ id: t.id, nummer: t.nummer, titel: t.naam, criteria: t.criteria, niveaus: t.niveaus, actief: t.actief }))
+  const tekstblokken: Tekstblok[] = tpl
+    .filter((t) => t.soort === 'tekstblok')
+    .sort(volg)
+    .map((t) => ({ id: t.id, nummer: t.nummer, titel: t.naam, uitleg: t.omschrijving, invuller: t.invuller, actief: t.actief }))
   const spelvormen: Spelvorm[] = tpl
     .filter((t) => t.soort === 'spelvorm')
     .sort(volg)
@@ -62,7 +67,7 @@ export async function laad(s: Sessie) {
   return {
     r,
     evaluaties: evaluaties.filter((e) => rolVoor(e, r) !== null),
-    template: { schaal, competenties, spelvormen, werkingen, items: tpl },
+    template: { schaal, competenties, tekstblokken, spelvormen, werkingen, items: tpl },
     evaluatoren: evr,
     toegewezen,
     trainers,

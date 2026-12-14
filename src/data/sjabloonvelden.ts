@@ -26,6 +26,7 @@ export type TrainersContext = {
 
 /** Aantal genummerde rijen dat altijd ingevuld wordt (ook leeg), zodat vaste rijen in het sjabloon blank blijven */
 const VASTE_COMPETENTIES = 12
+const VASTE_TEKSTBLOKKEN = 6
 
 export function trainersWaarden(e: TrainerEvaluatie | null, c: TrainersContext): Waarden {
   const w: Waarden = {}
@@ -84,14 +85,21 @@ export function trainersWaarden(e: TrainerEvaluatie | null, c: TrainersContext):
   })
   w.opvolging = op
   for (let i = 0; i < MAX_WERKPUNTEN; i++) for (const k of ['werkpunt', 'gehaald', 'opmerking']) w[`v${i + 1}_${k}`] = op[i]?.[k] ?? ''
+  // Tekstblokken: wat de trainer schreef enkel als de zelfevaluatie zichtbaar is, wat de evaluator schreef enkel als zijn scores zichtbaar zijn
+  const tb: Rij[] = (e?.tekstblokken ?? []).filter((x) => x.actief).sort((a, b) => a.nummer - b.nummer).map((x) => {
+    const zicht = x.invuller === 'trainer' ? c.zelfZichtbaar !== false : c.evaluatorZichtbaar
+    return { nummer: String(x.nummer), titel: x.titel, tekst: zicht ? (e?.teksten?.[x.id]?.trim() ?? '') : '' }
+  })
+  w.tekstblokken = tb
+  for (let i = 0; i < Math.max(VASTE_TEKSTBLOKKEN, tb.length); i++) for (const k of ['nummer', 'titel', 'tekst']) w[`t${i + 1}_${k}`] = tb[i]?.[k] ?? ''
   return w
 }
 
 /** Leeg formulier: enkel de competenties en de schaal van het huidige template */
-export function leegTrainersWaarden(t: Pick<TrainerEvaluatie, 'competenties' | 'schaal'>, seizoen: string, datum: (iso: string) => string, vandaag: string): Waarden {
+export function leegTrainersWaarden(t: Pick<TrainerEvaluatie, 'competenties' | 'schaal'> & Pick<TrainerEvaluatie, 'tekstblokken'>, seizoen: string, datum: (iso: string) => string, vandaag: string): Waarden {
   const e: TrainerEvaluatie = {
     id: '', trainerId: '', teamId: '', evaluatorId: '', seizoenId: '', moment: 'tussentijds', gespreksdatum: '', status: 'aangemaakt', spelvorm: null, behaaldDiploma: '',
-    competenties: t.competenties, schaal: t.schaal, scores: {}, observaties: [], sterktes: '', werkpunten: [], opvolging: {}, akkoordTrainer: '', akkoordEvaluator: '', log: [], gearchiveerd: false, door: '',
+    competenties: t.competenties, tekstblokken: t.tekstblokken, schaal: t.schaal, scores: {}, observaties: [], sterktes: '', werkpunten: [], opvolging: {}, akkoordTrainer: '', akkoordEvaluator: '', log: [], gearchiveerd: false, door: '',
   }
   return { ...trainersWaarden(e, { trainer: '', evaluator: '', ploeg: '', seizoen, evaluatorZichtbaar: true, datum, vandaag }), moment: '', status: '' }
 }
@@ -115,12 +123,14 @@ export const TRAINERS_VELDEN: VeldUitleg[] = [
   { veld: 'c1_zelf', uitleg: 'zelfscore van competentie 1 (1-4 of n.v.t.)' },
   { veld: 'c1_evaluator', uitleg: 'score van de evaluator voor competentie 1 (voor de trainer pas vanaf het gesprek)' },
   { veld: 'c1_toelichting', uitleg: 'toelichting van trainer en evaluator samen (c1_toelichting_trainer en c1_toelichting_evaluator apart)' },
+  { veld: 't1_titel … t6_titel', uitleg: 'titel van tekstblok 1, 2, … (in volgorde van nummer); ook t1_nummer en t1_tekst (de ingevulde tekst)' },
   { veld: 'sterke_punten', uitleg: 'sterke punten' },
   { veld: 'w1_werkpunt … w3_werkpunt', uitleg: 'werkpunt 1-3; ook w1_actie, w1_ondersteuning, w1_deadline' },
   { veld: 'v1_werkpunt … v3_werkpunt', uitleg: 'vorige werkpunten (opvolging); ook v1_gehaald, v1_opmerking' },
   { veld: 'akkoord_trainer_naam', uitleg: 'naam bij het akkoord van de trainer; ook akkoord_trainer_datum, akkoord_evaluator_naam, akkoord_evaluator_datum' },
   { veld: 'vandaag', uitleg: 'datum van het afdrukken' },
   { veld: '#competenties', uitleg: 'lus in een tabelrij: {#competenties}{nummer}. {titel} | {zelf} | {evaluator} | {toelichting}{/competenties}' },
+  { veld: '#tekstblokken', uitleg: 'lus: {#tekstblokken}{nummer}. {titel} | {tekst}{/tekstblokken}' },
   { veld: '#werkpunten', uitleg: 'lus: {#werkpunten}{werkpunt} | {actie} | {ondersteuning} | {deadline}{/werkpunten}' },
   { veld: '#opvolging', uitleg: 'lus: {#opvolging}{werkpunt} | {gehaald} | {opmerking}{/opvolging}' },
 ]
@@ -128,9 +138,9 @@ export const TRAINERS_VELDEN: VeldUitleg[] = [
 /** Alle veldnamen die de app kent voor trainersevaluaties (voor de controle bij het opladen) */
 export const trainersVeldnamen = () => [
   ...Object.keys(trainersWaarden(null, { trainer: '', evaluator: '', ploeg: '', seizoen: '', evaluatorZichtbaar: true, datum: (x) => x, vandaag: '' })).map((k) =>
-    ['competenties', 'werkpunten', 'opvolging'].includes(k) ? `#${k}` : k,
+    ['competenties', 'werkpunten', 'opvolging', 'tekstblokken'].includes(k) ? `#${k}` : k,
   ),
-  'nummer', 'titel', 'zelf', 'toelichting_trainer', 'toelichting_evaluator', 'werkpunt', 'actie', 'ondersteuning', 'deadline', 'gehaald', 'opmerking', 'toelichting',
+  'tekst', 'nummer', 'titel', 'zelf', 'toelichting_trainer', 'toelichting_evaluator', 'werkpunt', 'actie', 'ondersteuning', 'deadline', 'gehaald', 'opmerking', 'toelichting',
 ]
 
 // ------------------------------------------------------------ spelersevaluatie

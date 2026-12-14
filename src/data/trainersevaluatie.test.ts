@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   deadlineZelf, evaluatorScoresZichtbaar, evolutie, gespreksvolgorde, herinneringZelf, isVergrendeld, leesScoresTe, magAanmaken, naarVolgende, observatieWaarschuwing,
-  ontbrekend, rolVoor, schaalUit, spelvormVoor, stapVan, verschil, vorige, zelfTerugneembaar, zichtbaarVoorTrainer, type Competentie, type TrainerEvaluatie,
+  ontbrekend, rolVoor, schaalUit, spelvormVoor, stapVan, tekstBewerkbaar, tekstZichtbaar, leesTekstblokken, leesTeksten, verschil, vorige, zelfTerugneembaar, zichtbaarVoorTrainer, type Competentie, type TrainerEvaluatie,
 } from './trainersevaluatie'
 import { map } from './repo'
 
@@ -61,6 +61,34 @@ describe('trainersevaluatie', () => {
     expect(naarVolgende(ev({ status: 'observatie', scores: enkelEval }))).toMatch(/zelfevaluatie is niet volledig/)
     expect(naarVolgende(ev({ status: 'observatie', scores: enkelEval, zonderZelf: true }))).toBeNull()
     expect(map.trainerEvaluatie({ id: '1', ZonderZelf: true } as never).zonderZelf).toBe(true)
+  })
+
+  it('tekstblokken: wie invult en wie wanneer ziet; oude evaluaties zonder tekstblokken', () => {
+    const tr = { invuller: 'trainer' as const }
+    const evb = { invuller: 'evaluator' as const }
+    const T = { trainer: true, evaluator: false }
+    const E = { trainer: false, evaluator: true }
+    expect(tekstBewerkbaar(tr, 'aangemaakt', T)).toBe(false)
+    expect(tekstBewerkbaar(tr, 'zelfevaluatie', T)).toBe(true)
+    expect(tekstBewerkbaar(tr, 'observatie', T)).toBe(false)
+    expect(tekstBewerkbaar(tr, 'afspraken', T)).toBe(true)
+    expect(tekstBewerkbaar(tr, 'zelfevaluatie', E)).toBe(false)
+    expect(tekstBewerkbaar(evb, 'aangemaakt', E)).toBe(true)
+    expect(tekstBewerkbaar(evb, 'afspraken', E)).toBe(true)
+    expect(tekstBewerkbaar(evb, 'akkoord', E)).toBe(false)
+    expect(tekstBewerkbaar(evb, 'gesprek', T)).toBe(false)
+    expect(tekstZichtbaar(tr, 'zelfevaluatie', 'evaluator')).toBe(false)
+    expect(tekstZichtbaar(tr, 'observatie', 'evaluator')).toBe(true)
+    expect(tekstZichtbaar(evb, 'observatie', 'trainer')).toBe(false)
+    expect(tekstZichtbaar(evb, 'gesprek', 'trainer')).toBe(true)
+    expect(leesTekstblokken('[{"id":"a","nummer":7,"titel":"Feedback","invuller":"trainer"},{"id":"b"},{"id":"c","titel":"X","invuller":"raar"}]')).toEqual([
+      { id: 'a', nummer: 7, titel: 'Feedback', uitleg: '', invuller: 'trainer', actief: true },
+      { id: 'c', nummer: 0, titel: 'X', uitleg: '', invuller: 'evaluator', actief: true },
+    ])
+    expect(leesTeksten('{"a":"tekst","b":3,"c":""}')).toEqual({ a: 'tekst' })
+    const oud = map.trainerEvaluatie({ id: '1' } as never)
+    expect(oud.tekstblokken).toEqual([])
+    expect(oud.teksten).toEqual({})
   })
 
   it('verschillen van twee niveaus of meer eerst', () => {

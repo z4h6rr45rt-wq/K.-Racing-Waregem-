@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSessie } from '../../sessie'
-import { MAX_WERKPUNTEN, type Competentie } from '../../data/trainersevaluatie'
+import { INVULLERS, MAX_WERKPUNTEN, leesInvuller, type Competentie, type Invuller } from '../../data/trainersevaluatie'
 import { templateUitDocument, type TemplateInhoud } from '../../data/wordsjabloon'
 import { Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, useActie, useLaden } from '../../ui'
 import { MODULE, laad, type Data } from './gedeeld'
@@ -50,6 +50,8 @@ export function TemplateBeheer({ data, herlaad }: { data: Data; herlaad: () => v
   }
   const schaal = [1, 2, 3, 4].map((n) => items.find((i) => i.soort === 'schaal' && i.nummer === n) ?? { soort: 'schaal', nummer: n, naam: '', omschrijving: '' })
   const competenties = items.filter((i) => i.soort === 'competentie').sort((a, b) => a.volgorde - b.volgorde || a.nummer - b.nummer)
+  const tekstblokken = items.filter((i) => i.soort === 'tekstblok').sort((a, b) => a.volgorde - b.volgorde || a.nummer - b.nummer)
+  const volgendNummer = Math.max(0, ...competenties.map((c) => c.nummer), ...tekstblokken.map((b) => b.nummer)) + 1
   const spelvormen = items.filter((i) => i.soort === 'spelvorm').sort((a, b) => a.volgorde - b.volgorde || a.naam.localeCompare(b.naam))
   const werkingen = items.filter((i) => i.soort === 'werking').sort((a, b) => a.volgorde - b.volgorde || a.naam.localeCompare(b.naam))
 
@@ -73,6 +75,17 @@ export function TemplateBeheer({ data, herlaad }: { data: Data; herlaad: () => v
           {competenties.map((c) => <CompetentieRij key={c.id} c={c} bezig={actie.bezig} bewaar={(v) => bewaar(c, v, 'Competentie bewaard.')} weg={() => weg(c, 'Competentie verwijderd.')} />)}
           <CompetentieRij nieuw c={{ soort: 'competentie', naam: '', nummer: competenties.length + 1, criteria: '', niveaus: ['', '', '', ''], actief: true, volgorde: competenties.length + 1 }} bezig={actie.bezig}
             bewaar={(v) => bewaar({ soort: 'competentie' }, v, 'Competentie toegevoegd.')} />
+        </div>
+      </Kaart>
+      <Kaart aria-label="Tekstblokken">
+        <h2 className="mb-1 text-lg font-bold">Tekstblokken</h2>
+        <p className="mb-3 text-xs text-gedempt">
+          Open vragen zonder score, na de competenties (bv. feedback of een algemene samenvatting). Kies wie het blok invult: wat de trainer schrijft, ziet de evaluator vanaf de observatie; wat de evaluator schrijft, ziet de trainer vanaf het gesprek.
+        </p>
+        <div className="space-y-3">
+          {tekstblokken.map((b) => <TekstblokRij key={b.id} b={b} bezig={actie.bezig} bewaar={(v) => bewaar(b, v, 'Tekstblok bewaard.')} weg={() => weg(b, 'Tekstblok verwijderd.')} />)}
+          <TekstblokRij key={`nieuw-${volgendNummer}`} nieuw b={{ soort: 'tekstblok', naam: '', nummer: volgendNummer, omschrijving: '', invuller: 'evaluator', actief: true, volgorde: volgendNummer }} bezig={actie.bezig}
+            bewaar={(v) => bewaar({ soort: 'tekstblok' }, v, 'Tekstblok toegevoegd.')} />
         </div>
       </Kaart>
       <Kaart aria-label="Spelvormen">
@@ -211,6 +224,43 @@ function CompetentieRij({ c, bewaar, weg, bezig, nieuw }: { c: CompVelden; bewaa
   )
 }
 
+type TbVelden = Pick<Item, 'naam' | 'nummer' | 'omschrijving' | 'actief' | 'volgorde'> & { invuller: Invuller; id?: string; soort: string }
+function TekstblokRij({ b, bewaar, weg, bezig, nieuw }: { b: TbVelden; bewaar: (v: Record<string, unknown>) => void; weg?: () => void; bezig: boolean; nieuw?: boolean }) {
+  const [v, setV] = useState(b)
+  const pref = nieuw ? 'Nieuw tekstblok' : `Tekstblok ${b.nummer}`
+  return (
+    <details className="rounded-xl border border-rand p-3">
+      <summary className="cursor-pointer font-semibold">{nieuw ? '+ Tekstblok toevoegen' : `${b.nummer}. ${b.naam} · in te vullen door ${INVULLERS[b.invuller]}${b.actief ? '' : ' (niet actief)'}`}</summary>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[90px_minmax(0,1fr)_200px]">
+        <div>
+          <label className="label" htmlFor={`${pref}-nr`}>Nummer</label>
+          <input id={`${pref}-nr`} type="number" min={1} className="veld" value={v.nummer} onChange={(x) => setV({ ...v, nummer: Number(x.target.value) || 1, volgorde: Number(x.target.value) || 1 })} />
+        </div>
+        <div>
+          <label className="label" htmlFor={`${pref}-titel`}>Titel</label>
+          <input id={`${pref}-titel`} className="veld" value={v.naam} onChange={(x) => setV({ ...v, naam: x.target.value })} />
+        </div>
+        <div>
+          <label className="label" htmlFor={`${pref}-wie`}>In te vullen door</label>
+          <select id={`${pref}-wie`} className="veld" value={v.invuller} onChange={(x) => setV({ ...v, invuller: leesInvuller(x.target.value) })}>
+            {Object.entries(INVULLERS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+          </select>
+        </div>
+      </div>
+      <label className="label mt-2" htmlFor={`${pref}-uitleg`}>Uitleg of hulpvragen (optioneel)</label>
+      <textarea id={`${pref}-uitleg`} rows={2} className="veld" value={v.omschrijving} onChange={(x) => setV({ ...v, omschrijving: x.target.value })} />
+      <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={v.actief} onChange={(x) => setV({ ...v, actief: x.target.checked })} /> Actief</label>
+      <div className="mt-2 flex gap-2">
+        <Knop variant="secundair" disabled={bezig || !v.naam.trim()} onClick={() => {
+          bewaar({ Title: v.naam.trim(), Nummer: v.nummer, Volgorde: v.nummer, Omschrijving: v.omschrijving.trim(), Invuller: v.invuller, Actief: v.actief })
+          if (nieuw) setV(b)
+        }}>{nieuw ? 'Toevoegen' : 'Bewaren'}</Knop>
+        {weg && <Knop variant="stil" className="text-rood" onClick={weg}>Verwijderen</Knop>}
+      </div>
+    </details>
+  )
+}
+
 type SvVelden = Pick<Item, 'naam' | 'diploma' | 'accentInhoud' | 'accentWedstrijd' | 'leeftijden' | 'volgorde'> & { id?: string; soort: string }
 function SpelvormRij({ v: start, bewaar, weg, bezig, nieuw }: { v: SvVelden; bewaar: (v: Record<string, unknown>) => void; weg?: () => void; bezig: boolean; nieuw?: boolean }) {
   const [v, setV] = useState(start)
@@ -283,6 +333,14 @@ export function LeegFormulier() {
           {c.niveaus.some(Boolean) && <ol className="mt-1 text-xs">{c.niveaus.map((n, i) => n && <li key={i}><b>{i + 1}:</b> {n}</li>)}</ol>}
           <p className="mt-2 text-sm">Zelfscore: 1 ☐ 2 ☐ 3 ☐ 4 ☐ n.v.t. ☐ &nbsp;&nbsp; Score evaluator: 1 ☐ 2 ☐ 3 ☐ 4 ☐ n.v.t. ☐</p>
           <p className="mt-1 text-sm">Toelichting: ____________________________________________</p>
+        </Kaart>
+      ))}
+      {data.template.tekstblokken.filter((b) => b.actief).map((b) => (
+        <Kaart key={b.id} className="mb-3 break-inside-avoid">
+          <h2 className="font-semibold">{b.nummer}. {b.titel}</h2>
+          <p className="text-xs text-gedempt">In te vullen door {INVULLERS[b.invuller]}</p>
+          {b.uitleg && <p className="mt-1 text-sm whitespace-pre-line">{b.uitleg}</p>}
+          <div className="mt-2 h-24 border-b border-dashed border-rand" />
         </Kaart>
       ))}
       <Kaart className="break-inside-avoid">

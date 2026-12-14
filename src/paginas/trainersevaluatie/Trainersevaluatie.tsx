@@ -143,6 +143,8 @@ function NieuweEvaluatie({ data, sluit }: { data: Data; sluit: () => void }) {
         Status: 'aangemaakt',
         Spelvorm: spelvorm ? JSON.stringify({ naam: spelvorm.naam, diploma: spelvorm.diploma, accentInhoud: spelvorm.accentInhoud, accentWedstrijd: spelvorm.accentWedstrijd }) : '',
         Competenties: JSON.stringify(data.template.competenties.filter((x) => x.actief)),
+        Tekstblokken: JSON.stringify(data.template.tekstblokken.filter((x) => x.actief)),
+        Teksten: '{}',
         Schaal: JSON.stringify(data.template.schaal),
         Scores: '{}', Observaties: '[]', Werkpunten: '[]', Opvolging: '{}', Sterktes: '', BehaaldDiploma: '',
         Log: JSON.stringify([{ door: s.email, actie: 'aangemaakt', op: new Date().toISOString() }]),

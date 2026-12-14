@@ -89,6 +89,21 @@ describe('velden per soort evaluatie', () => {
     expect(leegTrainersWaarden(e, '2030-2031', (x) => x, '')).toMatchObject({ seizoen: '2030-2031', moment: '', status: '', c1_titel: 'Een', c1_zelf: '', trainer: '', schaal: '1 laag' })
     expect(onbekendeVelden(['trainer', 'c1_zelf', 'iets'], trainersVeldnamen())).toEqual(['iets'])
   })
+  it('tekstblokken: in volgorde van nummer, met dezelfde zichtbaarheid als de scores', () => {
+    const tb = {
+      ...e,
+      tekstblokken: [
+        { id: 's', nummer: 8, titel: 'Samenvatting', uitleg: '', invuller: 'evaluator' as const, actief: true },
+        { id: 'f', nummer: 7, titel: 'Feedback', uitleg: '', invuller: 'trainer' as const, actief: true },
+      ],
+      teksten: { s: 'Goed seizoen', f: 'Meer overleg' },
+    }
+    expect(trainersWaarden(tb, ctx)).toMatchObject({ t1_nummer: '7', t1_titel: 'Feedback', t1_tekst: 'Meer overleg', t2_titel: 'Samenvatting', t2_tekst: 'Goed seizoen', t6_titel: '' })
+    expect(trainersWaarden(tb, { ...ctx, evaluatorZichtbaar: false })).toMatchObject({ t1_tekst: 'Meer overleg', t2_tekst: '' })
+    expect(trainersWaarden(tb, { ...ctx, zelfZichtbaar: false })).toMatchObject({ t1_tekst: '', t2_tekst: 'Goed seizoen' })
+    expect(trainersWaarden(e, ctx)).toMatchObject({ t1_titel: '', t1_tekst: '' })
+    expect(trainersVeldnamen()).toEqual(expect.arrayContaining(['#tekstblokken', 't1_tekst', 'tekst']))
+  })
   it('spelersevaluatie: criteria met score, zelfscore en opmerking', () => {
     const f: Formulier = { id: 'f', naam: 'Form', leeftijden: [], doelgroep: 'alle', schaal: { max: 4, labels: ['a', 'b', 'c', 'd'] }, criteria: [{ id: 'k', rubriek: 'techniek', titel: 'Pas', uitleg: '' }], actief: true, door: '', zelfscore: true }
     const w = spelersWaarden({ id: 'x', persoonId: 'p', teamId: 't', formulierId: 'f', periode: 'P1', datum: '2031-01-01', scores: { k: 3 }, zelfscores: { k: 4 }, opmerkingen: { k: 'goed' }, nvt: [], sterktes: 'S', werkpunten: 'W', status: 'concept', door: '', goedgekeurdDoor: '', feedback: '' }, f, { speler: 'Sam', team: 'U9', seizoen: 's', door: 'd', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })

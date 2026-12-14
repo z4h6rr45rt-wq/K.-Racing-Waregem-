@@ -17,6 +17,8 @@ import {
   observatieWaarschuwing,
   rolVoor,
   stapVan,
+  tekstBewerkbaar,
+  tekstZichtbaar,
   vorige,
   zelfTerugneembaar,
   type Competentie,
@@ -54,7 +56,7 @@ export function StapBalk({ status }: { status: Status }) {
 const scoreTekst = (s: Score | undefined, schaal: Niveau[]) => (s === undefined ? '–' : s === 'nvt' ? 'n.v.t.' : `${s} ${schaal[s - 1]?.naam ?? ''}`.trim())
 const nieuwId = () => Math.random().toString(36).slice(2, 9)
 
-type Concept = Pick<TrainerEvaluatie, 'scores' | 'observaties' | 'sterktes' | 'werkpunten' | 'opvolging' | 'behaaldDiploma' | 'gespreksdatum'>
+type Concept = Pick<TrainerEvaluatie, 'scores' | 'observaties' | 'sterktes' | 'werkpunten' | 'opvolging' | 'behaaldDiploma' | 'gespreksdatum' | 'teksten'>
 
 function ScoreKeuze({ label, waarde, schaal, kies, uit }: { label: string; waarde: Score | undefined; schaal: Niveau[]; kies: (s: Score | undefined) => void; uit: boolean }) {
   const opties: Score[] = [1, 2, 3, 4, 'nvt']
@@ -116,6 +118,9 @@ export function TrainersevaluatieDetail() {
   const schaal = e.schaal
   const waarschuwing = observatieWaarschuwing(h.observaties)
   const comps = e.competenties.filter((c) => c.actief)
+  const blokken = (e.tekstblokken ?? []).filter((b) => b.actief).sort((a, b) => a.nummer - b.nummer)
+  const wie = { trainer, evaluator }
+  const tekstMag = blokken.some((b) => tekstBewerkbaar(b, e.status, wie))
 
   /** Bewaren: lees de laatste versie en neem enkel de eigen kant over (trainer en evaluator kunnen tegelijk werken) */
   async function bewaar(extra: Record<string, unknown> = {}, logActie = '') {
@@ -131,6 +136,11 @@ export function TrainersevaluatieDetail() {
     const log: Logregel[] = logActie ? [...vers.log, { door: s.email, actie: logActie, op: new Date().toISOString() }] : vers.log
     const velden: Record<string, unknown> = { Scores: JSON.stringify(scores), Log: JSON.stringify(log), ...extra }
     if (datumBewerkbaar) velden.Gespreksdatum = h.gespreksdatum
+    if (tekstMag) {
+      const teksten = { ...(vers.teksten ?? {}) }
+      for (const b of blokken) if (tekstBewerkbaar(b, e!.status, wie)) teksten[b.id] = (h.teksten ?? {})[b.id]?.trim() ?? ''
+      velden.Teksten = JSON.stringify(Object.fromEntries(Object.entries(teksten).filter(([, v]) => v)))
+    }
     if (evalBewerkbaar) Object.assign(velden, { Observaties: JSON.stringify(h.observaties), BehaaldDiploma: h.behaaldDiploma.trim() })
     if (afsprakenBewerkbaar) Object.assign(velden, { Sterktes: h.sterktes.trim(), Werkpunten: JSON.stringify(h.werkpunten.slice(0, MAX_WERKPUNTEN)), Opvolging: JSON.stringify(h.opvolging) })
     await s.repo.wijzig('trainerEvaluaties', e!.id, velden)
@@ -316,6 +326,24 @@ export function TrainersevaluatieDetail() {
             )
           })}
 
+          {/* Tekstblokken (na de competenties) */}
+          {blokken.filter((b) => tekstZichtbaar(b, e.status, rol)).map((b) => {
+            const mag = tekstBewerkbaar(b, e.status, wie)
+            const tekst = (h.teksten ?? {})[b.id] ?? ''
+            return (
+              <Kaart key={b.id} aria-label={`${b.nummer}. ${b.titel}`}>
+                <h2 className="text-lg font-bold">{b.nummer}. {b.titel}</h2>
+                <p className="mb-2 text-xs text-gedempt">In te vullen door {b.invuller === 'trainer' ? 'de trainer' : 'de evaluator'}</p>
+                {b.uitleg && <p className="mb-2 text-sm whitespace-pre-line text-gedempt">{b.uitleg}</p>}
+                {mag ? (
+                  <textarea aria-label={b.titel} rows={4} className="veld" value={tekst} onChange={(x) => zet({ teksten: { ...(h.teksten ?? {}), [b.id]: x.target.value } })} />
+                ) : (
+                  <p className="text-sm whitespace-pre-line">{tekst || <span className="text-gedempt">Nog niet ingevuld.</span>}</p>
+                )}
+              </Kaart>
+            )
+          })}
+
           {/* Afspraken */}
           {idx >= STATUSSEN.indexOf('afspraken') && (
             <Kaart aria-label="Afspraken">
@@ -368,7 +396,7 @@ export function TrainersevaluatieDetail() {
               {e.status === 'afgesloten' && 'De werkpunten worden opgevolgd bij de volgende evaluatie van deze trainer.'}
             </p>
             <div className="flex flex-col gap-2">
-              {(zelfBewerkbaar || evalBewerkbaar || afsprakenBewerkbaar) && (
+              {(zelfBewerkbaar || evalBewerkbaar || afsprakenBewerkbaar || tekstMag) && (
                 <Knop variant="secundair" disabled={actie.bezig || !wijzigingen} onClick={() => voer(() => bewaar(), 'Opgeslagen.')}>Opslaan</Knop>
               )}
               {zelfBewerkbaar && <Knop disabled={actie.bezig} onClick={verder}>Zelfevaluatie indienen</Knop>}

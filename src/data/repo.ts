@@ -34,7 +34,7 @@ import { leesAntwoorden, leesInzendingStatus, leesSoort as leesFormulierSoort, l
 import { leesDocumenten, leesFase, leesFaseStappen, leesNotities, type MedischDossier } from './medisch'
 import { isRichting, leesActies, leesAkkoord, leesSoort, type Dossier, type Stap } from './rekrutering'
 import {
-  leesCompetenties, leesLeeftijden as leesTeLeeftijden, leesLijstJson, leesMoment as leesTeMoment, leesNiveaus as leesTeNiveaus, leesObject, leesScoresTe, leesSpelvorm as leesTeSpelvorm, leesStatus as leesTeStatus, schaalUit,
+  leesCompetenties, leesTekstblokken, leesTeksten as leesTeTeksten, leesInvuller, leesLeeftijden as leesTeLeeftijden, leesLijstJson, leesMoment as leesTeMoment, leesNiveaus as leesTeNiveaus, leesObject, leesScoresTe, leesSpelvorm as leesTeSpelvorm, leesStatus as leesTeStatus, schaalUit,
   type Logregel, type Niveau, type Observatie, type Opvolging, type TrainerEvaluatie, type Werkpunt,
 } from './trainersevaluatie'
 import { leesPlanning as leesTornooiPlanning, leesSoort as leesTornooiSoort, leesStatus as leesEditieStatus, leesTeams as leesTornooiTeams, type Editie as TornooiEditie, type Tornooi } from './tornooien'
@@ -437,6 +437,7 @@ export const map = {
     id: i.id, soort: s(i.Soort), naam: s(i.Title), nummer: Number(i.Nummer) || 0, omschrijving: s(i.Omschrijving), criteria: s(i.Criteria),
     niveaus: leesTeNiveaus(i.Niveaus), diploma: s(i.Diploma), accentInhoud: s(i.AccentInhoud), accentWedstrijd: s(i.AccentWedstrijd),
     leeftijden: leesTeLeeftijden(i.Leeftijden), actief: i.Actief === undefined || i.Actief === null ? true : b(i.Actief), volgorde: Number(i.Volgorde) || 0,
+    invuller: leesInvuller(i.Invuller),
   }),
   trainerevalEvaluator: (i: Item) => ({ id: i.id, evaluatorId: s(i.EvaluatorId), trainerIds: leesTeLeeftijden(i.TrainerIds) }),
   sjabloon: (i: Item): Sjabloon => ({
@@ -448,7 +449,7 @@ export const map = {
     competenties: leesCompetenties(i.Competenties), schaal: schaalUit(leesLijstJson<Niveau>(i.Schaal)), scores: leesScoresTe(i.Scores),
     observaties: leesLijstJson<Observatie>(i.Observaties), sterktes: s(i.Sterktes), werkpunten: leesLijstJson<Werkpunt>(i.Werkpunten),
     opvolging: leesObject<Opvolging>(i.Opvolging), akkoordTrainer: s(i.AkkoordTrainer), akkoordEvaluator: s(i.AkkoordEvaluator),
-    log: leesLijstJson<Logregel>(i.Log), gearchiveerd: b(i.Gearchiveerd), door: s(i.Door), zonderZelf: b(i.ZonderZelf),
+    log: leesLijstJson<Logregel>(i.Log), gearchiveerd: b(i.Gearchiveerd), door: s(i.Door), zonderZelf: b(i.ZonderZelf), tekstblokken: leesTekstblokken(i.Tekstblokken), teksten: leesTeTeksten(i.Teksten),
   }),
   stafEvaluatie: (i: Item): StafEvaluatie => ({
     id: i.id, soort: leesStafSoort(i.Soort), persoonId: s(i.PersoonId), teamId: s(i.TeamId), formulierId: s(i.FormulierId), periode: s(i.Title),

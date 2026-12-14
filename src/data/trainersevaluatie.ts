@@ -11,6 +11,11 @@ export type Niveau = { nummer: 1 | 2 | 3 | 4; naam: string; omschrijving: string
 export type Competentie = { id: string; nummer: number; titel: string; criteria: string; niveaus: [string, string, string, string]; actief: boolean }
 export type Spelvorm = { id: string; naam: string; diploma: string; accentInhoud: string; accentWedstrijd: string; leeftijden: string[] }
 export type Werking = { id: string; naam: string; leeftijden: string[] }
+/** Open tekstblok na de competenties (bv. feedback of samenvatting); wie het invult, kiest de beheerder */
+export type Invuller = 'evaluator' | 'trainer'
+export const INVULLERS: Record<Invuller, string> = { evaluator: 'de evaluator', trainer: 'de trainer' }
+export type Tekstblok = { id: string; nummer: number; titel: string; uitleg: string; invuller: Invuller; actief: boolean }
+export const leesInvuller = (v: unknown): Invuller => (v === 'trainer' ? 'trainer' : 'evaluator')
 
 /** Lege schaal: de club vult de namen en omschrijvingen in */
 export const LEGE_SCHAAL: Niveau[] = [1, 2, 3, 4].map((n) => ({ nummer: n as Niveau['nummer'], naam: String(n), omschrijving: '' }))
@@ -90,6 +95,10 @@ export type TrainerEvaluatie = {
   door: string
   /** De evaluator ging verder zonder zelfevaluatie (ontbreekt = er werd een zelfevaluatie gevraagd) */
   zonderZelf?: boolean
+  /** Momentopname van de tekstblokken van het template (oudere evaluaties hebben er geen) */
+  tekstblokken?: Tekstblok[]
+  /** Ingevulde tekst per tekstblok (id -> tekst) */
+  teksten?: Record<string, string>
 }
 
 const json = <T>(v: unknown, standaard: T): T => {
@@ -136,6 +145,29 @@ export function leesCompetenties(v: unknown): Competentie[] {
   return leesLijstJson<Partial<Competentie>>(v)
     .filter((c) => c && c.id && c.titel)
     .map((c) => ({ id: String(c.id), nummer: Number(c.nummer) || 0, titel: String(c.titel), criteria: String(c.criteria ?? ''), niveaus: leesNiveaus(c.niveaus), actief: c.actief !== false }))
+}
+
+export function leesTekstblokken(v: unknown): Tekstblok[] {
+  return leesLijstJson<Partial<Tekstblok>>(v)
+    .filter((b) => b && b.id && b.titel)
+    .map((b) => ({ id: String(b.id), nummer: Number(b.nummer) || 0, titel: String(b.titel), uitleg: String(b.uitleg ?? ''), invuller: leesInvuller(b.invuller), actief: b.actief !== false }))
+}
+export function leesTeksten(v: unknown): Record<string, string> {
+  const ruw = json<Record<string, unknown>>(v, {})
+  if (!ruw || typeof ruw !== 'object' || Array.isArray(ruw)) return {}
+  return Object.fromEntries(Object.entries(ruw).filter(([, x]) => typeof x === 'string' && x)) as Record<string, string>
+}
+
+/** Mag deze persoon het tekstblok nu invullen? De trainer bij de zelfevaluatie en tijdens gesprek en afspraken, de evaluator tot de afspraken. */
+export function tekstBewerkbaar(b: Pick<Tekstblok, 'invuller'>, status: Status, wie: { trainer: boolean; evaluator: boolean }) {
+  if (b.invuller === 'trainer') return wie.trainer && (status === 'zelfevaluatie' || status === 'gesprek' || status === 'afspraken')
+  return wie.evaluator && STATUSSEN.indexOf(status) <= STATUSSEN.indexOf('afspraken')
+}
+/** Ziet deze rol het tekstblok? Wat de trainer schrijft, ziet de evaluator vanaf de observatie; wat de evaluator schrijft, ziet de trainer vanaf het gesprek. */
+export function tekstZichtbaar(b: Pick<Tekstblok, 'invuller'>, status: Status, rol: Rol | null) {
+  const i = STATUSSEN.indexOf(status)
+  if (b.invuller === 'trainer') return rol === 'trainer' || i >= STATUSSEN.indexOf('observatie')
+  return rol !== 'trainer' || i >= STATUSSEN.indexOf('gesprek')
 }
 
 // ------------------------------------------------------------ rechten

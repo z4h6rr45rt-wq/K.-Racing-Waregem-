@@ -576,10 +576,10 @@ export const LIJSTEN = {
   trainerevalTemplate: {
     naam: 'RO_TrainersevaluatieTemplate',
     site: 'hoofd',
-    omschrijving: 'Template van de trainersevaluatie (Soort = schaal | competentie | spelvorm | werking; Title = naam); wijzigingen gelden enkel voor nieuwe evaluaties',
+    omschrijving: 'Template van de trainersevaluatie (Soort = schaal | competentie | tekstblok | spelvorm | werking; Title = naam; Invuller = evaluator | trainer bij een tekstblok); wijzigingen gelden enkel voor nieuwe evaluaties',
     kolommen: {
       Soort: 'tekst', Nummer: 'getal', Omschrijving: 'lang', Criteria: 'lang', Niveaus: 'lang', Diploma: 'tekst', AccentInhoud: 'lang', AccentWedstrijd: 'lang',
-      Leeftijden: 'tekst', Actief: 'janee', Volgorde: 'getal',
+      Leeftijden: 'tekst', Actief: 'janee', Volgorde: 'getal', Invuller: 'tekst',
     },
     later: true,
   },
@@ -604,7 +604,7 @@ export const LIJSTEN = {
     kolommen: {
       TrainerId: 'tekst', TeamId: 'tekst', EvaluatorId: 'tekst', SeizoenId: 'tekst', Moment: 'tekst', Gespreksdatum: 'tekst', Status: 'tekst', Spelvorm: 'lang',
       BehaaldDiploma: 'tekst', Competenties: 'lang', Schaal: 'lang', Scores: 'lang', Observaties: 'lang', Sterktes: 'lang', Werkpunten: 'lang', Opvolging: 'lang',
-      AkkoordTrainer: 'tekst', AkkoordEvaluator: 'tekst', Log: 'lang', Gearchiveerd: 'janee', Door: 'tekst', ZonderZelf: 'janee',
+      AkkoordTrainer: 'tekst', AkkoordEvaluator: 'tekst', Log: 'lang', Gearchiveerd: 'janee', Door: 'tekst', ZonderZelf: 'janee', Tekstblokken: 'lang', Teksten: 'lang',
     },
     later: true,
   },
