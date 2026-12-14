@@ -148,9 +148,11 @@ export function Gebruikers() {
                     <td><Link to={p.id} className="font-medium hover:text-rood">{volledigeNaam(p)}</Link></td>
                     <td className="text-gedempt">{p.email || <i>nog geen e-mailadres</i>}</td>
                     <td className="flex flex-wrap gap-1">
-                      {data.toekenningen
+                      {/* Dezelfde rol voor meerdere teams: één label met het aantal */}
+                      {[...data.toekenningen
                         .filter((t) => t.persoonId === p.id)
-                        .map((t) => <Badge key={t.id}>{rolNaam.get(t.rolId) ?? '?'}</Badge>)}
+                        .reduce((m, t) => m.set(rolNaam.get(t.rolId) ?? '?', (m.get(rolNaam.get(t.rolId) ?? '?') ?? 0) + 1), new Map<string, number>())]
+                        .map(([naam, aantal]) => <Badge key={naam}>{aantal > 1 ? `${naam} ×${aantal}` : naam}</Badge>)}
                     </td>
                   </tr>
                 ))}
@@ -199,6 +201,7 @@ export function GebruikerDetail() {
   const actie = useActie()
   const { data, fout, herlaad } = useStaf()
   const [scope, setScope] = useState<'club' | 'team' | 'leeftijd'>('club')
+  const [naamOpen, setNaamOpen] = useState(false)
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
@@ -221,6 +224,20 @@ export function GebruikerDetail() {
       await s.repo.wijzig('personen', p!.id, { Email: email })
       herlaad()
       return `E-mailadres van ${p!.voornaam} bewaard. Laat de M365-beheerder de SharePoint-toegang geven.`
+    })
+  }
+
+  function naamWijzigen(form: FormData) {
+    void actie.voer(async () => {
+      const voornaam = String(form.get('voornaam') ?? '').trim().replace(/\s+/g, ' ')
+      const achternaam = String(form.get('achternaam') ?? '').trim().replace(/\s+/g, ' ')
+      if (!voornaam || !achternaam) throw new Error('Vul voornaam en achternaam in.')
+      if (voornaam === p!.voornaam && achternaam === p!.achternaam) return 'De naam is niet gewijzigd.'
+      await s.repo.wijzig('personen', p!.id, { Title: `${voornaam} ${achternaam}`, Voornaam: voornaam, Achternaam: achternaam })
+      setNaamOpen(false)
+      herlaad()
+      if (ikZelf) s.herlaad()
+      return `Naam gewijzigd in ${voornaam} ${achternaam}. Overal in de app staat nu de nieuwe naam.`
     })
   }
 
@@ -283,7 +300,33 @@ export function GebruikerDetail() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/admin/gebruikers" className="text-sm text-gedempt hover:text-rood">← Medewerkers</Link>
-          <h2 className="text-xl font-bold">{volledigeNaam(p)}</h2>
+          <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
+            {volledigeNaam(p)}
+            {r.clubSchrijven && !naamOpen && (
+              <button type="button" className="text-sm font-normal text-gedempt hover:text-rood" onClick={() => setNaamOpen(true)}>Naam aanpassen</button>
+            )}
+          </h2>
+          {naamOpen && (
+            <form
+              aria-label="Naam aanpassen"
+              className="mt-2 flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                naamWijzigen(new FormData(e.currentTarget))
+              }}
+            >
+              <div>
+                <label className="label" htmlFor="n-voornaam">Voornaam</label>
+                <input id="n-voornaam" name="voornaam" required defaultValue={p.voornaam} className="veld" />
+              </div>
+              <div>
+                <label className="label" htmlFor="n-achternaam">Achternaam</label>
+                <input id="n-achternaam" name="achternaam" required defaultValue={p.achternaam} className="veld" />
+              </div>
+              <Knop type="submit" disabled={actie.bezig}>Naam bewaren</Knop>
+              <Knop type="button" variant="stil" onClick={() => setNaamOpen(false)}>Annuleren</Knop>
+            </form>
+          )}
           <p className="text-sm text-gedempt">{p.email || 'Nog geen e-mailadres: kan zich nog niet aanmelden'}{p.gearchiveerd && ' · gearchiveerd'}</p>
         </div>
         {r.clubSchrijven && (

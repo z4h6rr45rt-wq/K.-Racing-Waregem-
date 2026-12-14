@@ -1874,6 +1874,19 @@ try {
     await page.getByRole('heading', { name: 'Rollen' }).waitFor()
     await page.locator('[aria-label="Persoonlijke gegevens"]').getByText('Voorbeeldstad (fictief)').waitFor()
     check((await page.getByRole('list', { name: "Behaalde diploma's" }).getByText('Trainersdiploma niveau 1 (voorbeeld)').count()) === 1, 'klik op de naam bij Medewerkers: rollen en trainersfiche')
+    // Naam aanpassen bij een schrijffout, en terugzetten
+    const achternaam = async (waarde) => {
+      await page.getByRole('button', { name: 'Naam aanpassen' }).click()
+      await page.getByLabel('Achternaam', { exact: true }).fill(waarde)
+      await page.getByRole('button', { name: 'Naam bewaren' }).click()
+      await page.getByText('Naam gewijzigd in', { exact: false }).waitFor()
+    }
+    await achternaam('Trainerr')
+    check((await page.getByRole('heading', { level: 2 }).first().innerText()).includes('Kris Trainerr'), 'naam van een medewerker aangepast')
+    await achternaam('Trainer')
+    await page.getByRole('link', { name: '← Medewerkers' }).click()
+    await page.getByRole('link', { name: /^Kris Trainer/ }).first().waitFor()
+    check((await page.getByRole('link', { name: /Trainerr/ }).count()) === 0, 'naam teruggezet, zichtbaar in de lijst')
   }
 
   console.log('Infrastructuur en materiaal')

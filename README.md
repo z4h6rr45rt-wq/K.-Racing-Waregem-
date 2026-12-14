@@ -44,6 +44,8 @@ In de proefomgeving staan de gegevens in de browser (localStorage) van de comput
 
 *Clubadministratie* in het menu bundelt drie tabbladen: **Spelers** (het vroegere Spelersbeheer), **Medewerkers** (de staf: vroeger *Gebruikers* in het Administration Center) en **Seizoenen en teams**. Spelersbeheer heeft geen eigen menu-item meer. Wie enkel spelers mag zien (bv. een trainer voor zijn team), ziet bij Clubadministratie enkel het tabblad Spelers. De rechten veranderen niet: de module `spelers` en haar rechten (Rollen en rechten → Spelersbeheer) blijven bestaan, net als de adressen (`#/spelers`, `#/admin/gebruikers`, `#/admin/structuur`). Het Administration Center houdt de technische onderdelen: rollen en rechten, modules, import, auditlog en back-up.
 
+Bij **Medewerkers** past wie de clubadministratie mag schrijven (recht W) de **naam** van een medewerker aan bij een schrijffout: klik op de naam en dan op *Naam aanpassen*. Alles wat aan die persoon gekoppeld is (rollen, evaluaties, trainersfiche …) blijft gekoppeld, en overal verschijnt de nieuwe naam. Heeft iemand dezelfde rol voor meerdere teams, dan toont de lijst die rol één keer met het aantal (bv. *Hoofdtrainer ×2*); de teams zelf staan op de fiche.
+
 ## Spelersbeheer: zo weinig mogelijk persoonsgegevens
 
 De **geboortedatum is optioneel**: bij een nieuwe speler, in het spelersdossier en bij de import uit CSV zijn enkel voornaam en achternaam verplicht. Zolang de DPIA, de verwerkersovereenkomsten en de toestemmingen niet rond zijn, laat u de geboortedatum best leeg. Een ingevulde geboortedatum moet wel kloppen. Staat er al een speler met dezelfde naam, dan vraagt de app eerst of het echt om een andere speler gaat; bij de import wordt die rij als dubbel gemeld.
