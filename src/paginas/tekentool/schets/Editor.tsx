@@ -46,6 +46,11 @@ import {
   type Punt,
   type Schets,
   type Veld,
+  VAK_GRENZEN,
+  VAK_STANDAARD,
+  grootteVoorMeter,
+  wareMeter,
+  vergroot,
 } from '../../../data/schets'
 import { Knop, cn } from '../../../ui'
 import { useAnimatie } from './Speler'
@@ -78,7 +83,7 @@ function raakt(e: Getekend, p: Punt): boolean {
 /** Halve breedte en hoogte van een punt-element, met zijn grootte */
 function halveMaat(e: Getekend): [number, number] {
   const [hx, hy] = e.t === 'tekst' ? [Math.max(2, (e.l ?? 'Tekst').length * 0.85), 1.9] : (MAAT[e.t] ?? [1.5, 1.5])
-  const s = e.s ?? 1
+  const s = (e.s ?? 1) * (e.m ?? 1)
   return [hx * s, hy * s]
 }
 
@@ -489,6 +494,32 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
               {Object.entries(VELDEN).map(([v, naam]) => <option key={v} value={v}>{hoofdletter(String(naam))}</option>)}
             </select>
           </label>
+          {waarde.veld === 'vak' && (
+            <span className="flex items-center gap-1 text-xs">
+              {(['b', 'l'] as const).map((k) => (
+                <input
+                  key={k}
+                  type="number"
+                  aria-label={k === 'b' ? 'Breedte oefenvak (m)' : 'Lengte oefenvak (m)'}
+                  title={k === 'b' ? 'Breedte in meter' : 'Lengte in meter'}
+                  min={VAK_GRENZEN.min}
+                  max={k === 'b' ? VAK_GRENZEN.maxB : VAK_GRENZEN.maxL}
+                  value={(waarde.vak ?? VAK_STANDAARD)[k]}
+                  onChange={(e) => {
+                    const v = Math.round(Number(e.target.value))
+                    if (!Number.isFinite(v) || v < VAK_GRENZEN.min || v > (k === 'b' ? VAK_GRENZEN.maxB : VAK_GRENZEN.maxL)) return
+                    zet({ ...waarde, vak: { ...(waarde.vak ?? VAK_STANDAARD), [k]: v } })
+                  }}
+                  className="veld w-16! py-1 text-xs"
+                />
+              )).flatMap((x, i) => (i ? [<span key="x" className="text-gedempt">×</span>, x] : [x]))}
+              <span className="text-gedempt">m</span>
+            </span>
+          )}
+          <label className="flex items-center gap-1 text-xs" title="Materiaal en doelen op de schaal van het veld; spelers blijven leesbaar">
+            <input type="checkbox" checked={!!waarde.schaal} onChange={(e) => zet({ ...waarde, schaal: e.target.checked || undefined })} />
+            Op schaal
+          </label>
           <span className="ml-auto flex items-center gap-0.5">
             <button type="button" className={icoonKnop} disabled={!terug.length} onClick={ongedaan} aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)">
               <LijnIcoon naam="ongedaan" grootte={16} />
@@ -736,6 +767,26 @@ export function SchetsEditor({ waarde, onChange }: { waarde: Schets; onChange: (
                   onChange={(e) => eig({ s: Number(e.target.value) }, false)}
                   className="w-full accent-rood"
                 />
+                {waarde.schaal && wareMeter(gekozen.t) !== null && ELEMENTEN[gekozen.t].groep !== 'Spelers' && (
+                  <div className="mt-1 flex items-center gap-1 text-xs">
+                    <label htmlFor="s-meter" className="text-gedempt">Ware grootte</label>
+                    <input
+                      id="s-meter"
+                      type="number"
+                      step={0.05}
+                      min={0.05}
+                      className="veld w-20! py-1 text-xs"
+                      value={Math.round(wareMeter(gekozen.t, gekozen.s ?? 1)! * 100) / 100}
+                      onFocus={geschiedenisMoment}
+                      onChange={(e) => {
+                        const m = Number(e.target.value)
+                        if (m > 0) eig({ s: grootteVoorMeter(gekozen.t, m) }, false)
+                      }}
+                    />
+                    <span className="text-gedempt">m</span>
+                    {vergroot(waarde, gekozen.t) && <span className="text-gedempt">(op dit veld groter getekend, anders onzichtbaar)</span>}
+                  </div>
+                )}
               </div>
               {vorm(gekozen.t) === 'vlak' && (
                 <>

@@ -198,4 +198,42 @@ describe('vormen, kleur en grootte', () => {
     }
     expect(inVeelhoek(vlakPunten({ t: 'driehoek', x: 0, y: 0, x2: 10, y2: 10 }), { x: 1, y: 1 })).toBe(false)
   })
+
+  it('op schaal: materiaal volgens het veld, kleine dingen blijven zichtbaar, oude schetsen ongewijzigd', async () => {
+    const { maatFactor, eenhedenPerMeter, WARE_MAAT, grootteVoorMeter, wareMeter, schaalBalk, vergroot } = await import('./schets')
+    const heel = { veld: 'heel' as const, schaal: true }
+    // een groot doel is 7,32 m: op het hele veld 7,32 x 94/105 eenheden breed
+    const doel = WARE_MAAT.doel!
+    expect(doel.ref * maatFactor(heel, 'doel')).toBeCloseTo(7.32 * (94 / 105), 5)
+    // verhouding doel en ladder klopt met de ware maten
+    const ladder = WARE_MAAT.ladder!
+    expect((ladder.ref * maatFactor(heel, 'ladder')) / (doel.ref * maatFactor(heel, 'doel'))).toBeCloseTo(4 / 7.32, 5)
+    // een bal is op het hele veld te klein: minimumgrootte
+    expect(WARE_MAAT.bal!.ref * maatFactor(heel, 'bal')).toBeCloseTo(WARE_MAAT.bal!.min, 5)
+    expect(vergroot(heel, 'bal')).toBe(true)
+    // in een oefenvak van 10 x 8 m is alles groter, en de bal op ware grootte
+    const vak = { veld: 'vak' as const, vak: { b: 10, l: 8 }, schaal: true }
+    expect(eenhedenPerMeter(vak)).toBeCloseTo(Math.min(90 / 10, 54 / 8), 5)
+    expect(maatFactor(vak, 'ladder')).toBeGreaterThan(maatFactor(heel, 'ladder'))
+    expect(WARE_MAAT.bal!.ref * maatFactor(vak, 'bal')).toBeCloseTo(0.22 * eenhedenPerMeter(vak), 5)
+    expect(vergroot(vak, 'bal')).toBe(false)
+    // zonder schaal: vaste grootte zoals vroeger; lijnen en tekst nooit
+    expect(maatFactor({ veld: 'heel' }, 'doel')).toBe(1)
+    expect(maatFactor(heel, 'tekst')).toBe(1)
+    // ware grootte in meter en terug
+    expect(grootteVoorMeter('doel', 5)).toBeCloseTo(5 / 7.32, 2)
+    expect(wareMeter('doel', grootteVoorMeter('doel', 5))).toBeCloseTo(5, 1)
+    expect(wareMeter('pass')).toBeNull()
+    expect(schaalBalk(heel)).toEqual({ meter: 10, lengte: 10 * (94 / 105) })
+    // nieuwe schetsen staan op schaal; bewaarde schetsen zonder schaal blijven zoals ze waren
+    expect(leegSchets().schaal).toBe(true)
+    const oud = leesSchets(JSON.stringify({ v: 2, veld: 'heel', items: [{ id: 'a', t: 'doel', x: 5, y: 30 }], stappen: [{}] }))
+    expect(oud.schaal).toBeUndefined()
+    expect(beeldOp(oud, 0)[0].m).toBeUndefined()
+    const nieuw = leesSchets(schetsNaarTekst({ ...oud, schaal: true, veld: 'vak', vak: { b: 30, l: 20 } }))
+    expect(nieuw).toMatchObject({ schaal: true, veld: 'vak', vak: { b: 30, l: 20 } })
+    expect(beeldOp(nieuw, 0)[0].m).toBeCloseTo(maatFactor(nieuw, 'doel'), 5)
+    expect(leesSchets(JSON.stringify({ v: 2, veld: 'vak', vak: { b: 999, l: 1 }, items: [], stappen: [{}] })).vak).toEqual({ b: 120, l: 5 })
+    expect(leesSchets([{ id: 'a', t: 'bal', x: 1, y: 1 }]).schaal).toBeUndefined()
+  })
 })

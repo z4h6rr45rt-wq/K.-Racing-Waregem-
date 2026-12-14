@@ -32,6 +32,7 @@ export const ELEMENT_TYPES = [
   'doel', 'doelfront', 'minidoel', 'popup',
   'pass', 'loop', 'dribbel', 'schot', 'lijn', 'stippel',
   'zone', 'cirkel', 'driehoek', 'ruit', 'tekst',
+  'schijf', 'rebounder',
 ] as const
 export type ElementType = (typeof ELEMENT_TYPES)[number]
 export type Vorm = 'punt' | 'lijn' | 'vlak'
@@ -69,6 +70,8 @@ export const ELEMENTEN: Record<ElementType, Def> = {
   driehoek: { naam: 'Driehoek', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'oranje', label: true },
   ruit: { naam: 'Ruit', vorm: 'vlak', groep: 'Zones en tekst', kleur: 'roze', label: true },
   tekst: { naam: 'Tekst', vorm: 'punt', groep: 'Zones en tekst', kleur: 'wit', label: true },
+  schijf: { naam: 'Markeerschijf (plat)', vorm: 'punt', groep: 'Materiaal', kleur: 'oranje' },
+  rebounder: { naam: 'Rebounder (kaatsnet)', vorm: 'punt', groep: 'Materiaal', kleur: 'zwart', draai: true },
 }
 export const vorm = (t: ElementType) => ELEMENTEN[t].vorm
 
@@ -78,6 +81,7 @@ export const VELDEN = {
   half: 'Half veld',
   kwart: 'Kwart veld (zone voor doel)',
   zone: 'Gras zonder lijnen',
+  vak: 'Oefenvak (eigen afmetingen)',
 } as const
 export type Veld = keyof typeof VELDEN
 
@@ -112,17 +116,104 @@ export type Element = Pos & {
 }
 export type Eigenschappen = Pick<Element, 'k' | 'l' | 'r' | 's' | 'f' | 'rs' | 'o'>
 export type Stap = { d?: number; p?: Record<string, Partial<Pos>>; z?: Record<string, boolean> }
-export type Schets = { v: 2; veld: Veld; items: Element[]; stappen: Stap[] }
+/**
+ * schaal: spelers en materiaal op de schaal van het veld (nieuwe schetsen; oudere schetsen houden hun vaste grootte tot je het aanzet).
+ * vak: afmetingen van het oefenvak in meter (breedte x lengte).
+ */
+export type Schets = { v: 2; veld: Veld; items: Element[]; stappen: Stap[]; schaal?: boolean; vak?: { b: number; l: number } }
 
-/** Element zoals het op een moment getekend wordt */
-export type Getekend = Element & { zicht: number; groei?: number }
+/** Element zoals het op een moment getekend wordt; m = factor voor de schaal van het veld */
+export type Getekend = Element & { zicht: number; groei?: number; m?: number }
 
 export const STAP_DUUR = 1.5 // seconden, standaard per overgang
 export const PAUZE = 600 // ms stilstand op elke stap
 export const MAX_ITEMS = 400
 export const MAX_STAPPEN = 40
 
-export const leegSchets = (): Schets => ({ v: 2, veld: 'heel', items: [], stappen: [{}] })
+export const leegSchets = (): Schets => ({ v: 2, veld: 'heel', items: [], stappen: [{}], schaal: true })
+
+// ------------------------------------------------------------ schaal
+
+export const VAK_STANDAARD = { b: 40, l: 30 }
+export const VAK_GRENZEN = { min: 5, maxB: 120, maxL: 90 }
+
+/** Schetseenheden per meter, volgens het getekende veld (de lijnen in Teken.tsx) */
+export function eenhedenPerMeter(s: Pick<Schets, 'veld' | 'vak'>): number {
+  switch (s.veld) {
+    case 'heel':
+    case 'zones':
+      return 94 / 105 // 105 x 68 m in 94 x 58 eenheden
+    case 'half':
+      return 58 / 52.5 // 52,5 m diep in 58 eenheden
+    case 'kwart':
+      return 94 / 68 // 68 m breed in 94 eenheden
+    case 'vak': {
+      const v = s.vak ?? VAK_STANDAARD
+      return Math.min(90 / v.b, 54 / v.l) // ruimte rondom voor de maten
+    }
+    default:
+      return 2 // gras zonder lijnen: 50 m breed
+  }
+}
+
+/**
+ * Ware grootte per onderdeel: m meter komt overeen met ref eenheden van het symbool (zie Teken.tsx).
+ * min: nooit kleiner dan zoveel schetseenheden, zodat kleine dingen op een groot veld zichtbaar blijven.
+ * Spelers en trainers krijgen een leesbare minimummaat (met rugnummer); materiaal en doelen staan op schaal.
+ * Materiaal verschilt per merk: de maten zijn gangbare waarden en per onderdeel aan te passen (Grootte).
+ */
+export const WARE_MAAT: Partial<Record<ElementType, { m: number; ref: number; min: number }>> = {
+  speler: { m: 1, ref: 6.3, min: 3.2 },
+  keeper: { m: 1, ref: 6.3, min: 3.2 },
+  scheids: { m: 1, ref: 6.3, min: 3.2 },
+  trainer: { m: 1, ref: 4.2, min: 2.4 },
+  pion: { m: 0.8, ref: 5, min: 2.6 },
+  bal: { m: 0.22, ref: 2.3, min: 1.1 },
+  hoedje: { m: 0.2, ref: 2.8, min: 1.1 },
+  schijf: { m: 0.2, ref: 2.4, min: 1.0 },
+  kegel: { m: 0.3, ref: 3.8, min: 1.3 },
+  hoepel: { m: 0.7, ref: 5.2, min: 1.2 },
+  paal: { m: 1.6, ref: 5.3, min: 1.6 },
+  stok: { m: 1.2, ref: 6.9, min: 1.5 },
+  boog: { m: 0.5, ref: 4.6, min: 1.1 },
+  hesje: { m: 0.5, ref: 3.2, min: 1.1 },
+  ladder: { m: 4, ref: 14, min: 2 },
+  horde: { m: 0.6, ref: 5.2, min: 1.2 },
+  pop: { m: 1.8, ref: 5.6, min: 1.8 },
+  rebounder: { m: 1, ref: 6, min: 1.5 },
+  doel: { m: 7.32, ref: 12, min: 1 },
+  doelfront: { m: 7.32, ref: 12, min: 1 },
+  minidoel: { m: 1.5, ref: 5.2, min: 1.2 },
+  popup: { m: 1.2, ref: 6, min: 1.2 },
+}
+
+/** Factor waarmee het symbool getekend wordt (zonder de eigen grootte s); 1 als de schets niet op schaal staat */
+export function maatFactor(s: Pick<Schets, 'veld' | 'vak' | 'schaal'>, t: ElementType): number {
+  const w = WARE_MAAT[t]
+  if (!s.schaal || !w) return 1
+  return Math.max(w.m * eenhedenPerMeter(s), w.min) / w.ref
+}
+
+/** Wordt dit onderdeel op dit veld groter getekend dan ware grootte (om zichtbaar te blijven)? */
+export function vergroot(s: Pick<Schets, 'veld' | 'vak'>, t: ElementType): boolean {
+  const w = WARE_MAAT[t]
+  return !!w && w.m * eenhedenPerMeter(s) < w.min
+}
+
+/** Ware afmeting in meter van een onderdeel met grootte s (voor het eigenschappenvak) */
+export const wareMeter = (t: ElementType, s = 1) => (WARE_MAAT[t] ? WARE_MAAT[t]!.m * s : null)
+/** Grootte s die bij een afmeting in meter hoort */
+export const grootteVoorMeter = (t: ElementType, meter: number) => {
+  const w = WARE_MAAT[t]
+  return w ? Math.round(klem(meter / w.m, GROOTTE.min, GROOTTE.max) * 100) / 100 : 1
+}
+
+/** Lengte van de schaalbalk (meter) en zijn lengte in schetseenheden */
+export function schaalBalk(s: Pick<Schets, 'veld' | 'vak'>): { meter: number; lengte: number } {
+  const e = eenhedenPerMeter(s)
+  const meter = [1, 2, 5, 10, 20].find((m) => m * e >= 8) ?? 20
+  return { meter, lengte: meter * e }
+}
 export const heeftInhoud = (s: Schets) => s.items.length > 0
 export const isAnimatie = (s: Schets) => s.stappen.length > 1
 export const nieuweId = () => Math.random().toString(36).slice(2, 9)
@@ -199,7 +290,7 @@ export function leesSchets(invoer: unknown): Schets {
   const ids = new Set<string>()
   if (Array.isArray(ruw)) {
     const items = ruw.map((i) => leesElement(i, ids)).filter((i): i is Element => !!i).slice(0, MAX_ITEMS)
-    return { ...leegSchets(), items }
+    return { ...leegSchets(), items, schaal: undefined }
   }
   if (!ruw || typeof ruw !== 'object') return leegSchets()
   const o = ruw as Record<string, unknown>
@@ -233,7 +324,12 @@ export function leesSchets(invoer: unknown): Schets {
     })
   if (stappen.length === 0) stappen.push({})
   const veld = typeof o.veld === 'string' && o.veld in VELDEN ? (o.veld as Veld) : 'heel'
-  return { v: 2, veld, items, stappen }
+  const uit: Schets = { v: 2, veld, items, stappen }
+  if (o.schaal === true) uit.schaal = true
+  const vak = o.vak as Record<string, unknown> | undefined
+  if (vak && typeof vak === 'object' && getal(vak.b) && getal(vak.l))
+    uit.vak = { b: klem(Math.round(vak.b), VAK_GRENZEN.min, VAK_GRENZEN.maxB), l: klem(Math.round(vak.l), VAK_GRENZEN.min, VAK_GRENZEN.maxL) }
+  return uit
 }
 
 const rond = (v: number) => Math.round(v * 10) / 10
@@ -245,6 +341,8 @@ export function schetsNaarTekst(s: Schets): string {
   return JSON.stringify({
     v: 2,
     veld: s.veld,
+    ...(s.schaal ? { schaal: true } : {}),
+    ...(s.vak ? { vak: s.vak } : {}),
     items: s.items.map(rondAlles),
     stappen: s.stappen.map((st) => {
       const uit: Stap = {}
@@ -263,6 +361,8 @@ export function standOp(s: Schets, k: number): Getekend[] {
   const laatste = Math.min(Math.max(0, k), s.stappen.length - 1)
   return s.items.map((el) => {
     let e: Getekend = { ...el, zicht: 1 }
+    const m = maatFactor(s, el.t)
+    if (m !== 1) e.m = m
     for (let j = 0; j <= laatste; j++) {
       const st = s.stappen[j]
       if (j > 0 && st.p?.[el.id]) e = { ...e, ...st.p[el.id] }
@@ -599,4 +699,5 @@ export const MAAT: Partial<Record<ElementType, [number, number]>> = {
   speler: [3.2, 2.7], keeper: [3.2, 2.7], trainer: [2.2, 2.2], bal: [1.5, 1.5], kegel: [1.9, 2.3], hoedje: [1.5, 1.2],
   hoepel: [2.9, 2.9], paal: [1.2, 3.4], pion: [2.6, 1.9], scheids: [3.2, 2.7], stok: [3.5, 1], boog: [2.3, 1.8], hesje: [1.7, 2.2],
   doelfront: [6.4, 2.5], popup: [3.3, 2], ladder: [7.2, 1.9], horde: [2.6, 1.3], pop: [1.7, 3.3], doel: [1.5, 6.2], minidoel: [1, 2.8],
+  schijf: [1.3, 1.3], rebounder: [3.2, 2],
 }

@@ -18,6 +18,9 @@ import {
   type Punt,
   type Schets,
   type Veld as VeldType,
+  VAK_STANDAARD,
+  eenhedenPerMeter,
+  schaalBalk,
 } from '../../../data/schets'
 
 // Tekent een schets als SVG. Geen hooks of id's, zodat dezelfde code ook
@@ -45,7 +48,7 @@ const licht = (hex: string) => {
 
 const GRAS = ['#3c9a4a', '#358c42']
 
-export function Veld({ type }: { type: VeldType }) {
+export function Veld({ type, vak }: { type: VeldType; vak?: Schets['vak'] }) {
   const strepen = Array.from({ length: 12 }, (_, k) =>
     type === 'half' || type === 'kwart' ? (
       <rect key={k} x={0} y={(k * SCHETS_H) / 12} width={SCHETS_B} height={SCHETS_H / 12} fill={GRAS[k % 2]} />
@@ -62,6 +65,7 @@ export function Veld({ type }: { type: VeldType }) {
         {type === 'zones' && <Zones />}
         {type === 'half' && <HalfVeld />}
         {type === 'kwart' && <KwartVeld />}
+        {type === 'vak' && <OefenVak vak={vak ?? VAK_STANDAARD} />}
       </g>
     </g>
   )
@@ -153,6 +157,37 @@ function KwartVeld() {
       <path d={`M${x0 + 1},${y0} A1,1 0 0 1 ${x0},${y0 + 1}`} />
       <path d={`M${x1 - 1},${y0} A1,1 0 0 0 ${x1},${y0 + 1}`} />
     </>
+  )
+}
+
+// Oefenvak met eigen afmetingen (meter), gecentreerd en op schaal
+function OefenVak({ vak }: { vak: { b: number; l: number } }) {
+  const e = eenhedenPerMeter({ veld: 'vak', vak })
+  const [w, h] = [vak.b * e, vak.l * e]
+  const [x0, y0] = [50 - w / 2, 32 - h / 2]
+  const tekst = (x: number, y: number, s: string, draai = false) => (
+    <text x={x} y={y} textAnchor="middle" fontFamily={LETTER} fontSize={1.6} fontWeight={600} fill="#fff" fillOpacity={0.8} stroke="none" transform={draai ? `rotate(-90 ${x} ${y})` : undefined}>{s}</text>
+  )
+  return (
+    <>
+      <rect x={x0} y={y0} width={w} height={h} />
+      {[x0, x0 + w].map((x) => [y0, y0 + h].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r={0.45} fill="#f97316" stroke="none" />))}
+      {tekst(50, y0 + h + 2.2, `${vak.b} m`)}
+      {tekst(x0 - 1.2, 32, `${vak.l} m`, true)}
+    </>
+  )
+}
+
+/** Schaalbalk linksonder (enkel bij een schets op schaal) */
+function SchaalBalk({ schets }: { schets: Schets }) {
+  const { meter, lengte } = schaalBalk(schets)
+  const [x, y] = [3, SCHETS_H - 1.4]
+  return (
+    <g aria-hidden="true">
+      <rect x={x - 0.6} y={y - 2.6} width={lengte + 1.2} height={3.4} rx={0.5} fill="#000" opacity={0.35} />
+      <path d={`M${x},${y - 0.8} L${x},${y} L${x + lengte},${y} L${x + lengte},${y - 0.8}`} fill="none" stroke="#fff" strokeWidth={0.3} />
+      <text x={x + lengte / 2} y={y - 0.6} textAnchor="middle" fontFamily={LETTER} fontSize={1.5} fontWeight={700} fill="#fff">{meter} m</text>
+    </g>
   )
 }
 
@@ -384,6 +419,26 @@ function Punt({ e }: { e: Getekend }) {
           <line x1={-3.3} y1={1.5} x2={3.3} y2={1.5} stroke="#18181b" strokeWidth={0.25} strokeLinecap="round" />
         </>
       )
+    case 'schijf':
+      return (
+        <>
+          <ellipse cx={0.2} cy={0.25} rx={1.25} ry={1.2} fill="#000" opacity={0.2} />
+          <circle r={1.2} fill={k} stroke={rand} strokeWidth={0.12} />
+          <circle r={0.75} fill="none" stroke="#fff" strokeOpacity={0.45} strokeWidth={0.12} />
+        </>
+      )
+    case 'rebounder':
+      return (
+        <>
+          <rect x={-2.8} y={-1.2} width={6} height={2.8} rx={0.3} fill="#000" opacity={0.18} />
+          <rect x={-3} y={-1.5} width={6} height={2.6} rx={0.3} fill="#fff" fillOpacity={0.12} stroke={k} strokeWidth={0.4} />
+          <g stroke={k} strokeWidth={0.07} opacity={0.6}>
+            {[-2, -1, 0, 1, 2].map((x) => <line key={`v${x}`} x1={x} y1={-1.5} x2={x} y2={1.1} />)}
+            {[-0.85, -0.2, 0.45].map((y) => <line key={`h${y}`} x1={-3} y1={y} x2={3} y2={y} />)}
+          </g>
+          <path d="M-2.6,1.1 L-3.1,1.9 M2.6,1.1 L3.1,1.9" stroke={k} strokeWidth={0.35} strokeLinecap="round" />
+        </>
+      )
     case 'tekst':
       return (
         <text
@@ -523,11 +578,14 @@ function Vlak({ e }: { e: Getekend }) {
   )
 }
 
+/** Getekende grootte: eigen grootte maal de schaal van het veld */
+const groot = (e: Getekend) => Math.round((e.s ?? 1) * (e.m ?? 1) * 1000) / 1000
+
 export function Deel({ e }: { e: Getekend }) {
   const v = vorm(e.t)
   const inhoud =
     v === 'lijn' ? <Lijn e={e} /> : v === 'vlak' ? <Vlak e={e} /> : (
-      <g transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}${e.s && e.s !== 1 ? ` scale(${e.s})` : ''}`}>
+      <g transform={`translate(${e.x},${e.y})${e.r ? ` rotate(${e.r})` : ''}${groot(e) !== 1 ? ` scale(${groot(e)})` : ''}`}>
         <Punt e={e} />
       </g>
     )
@@ -578,11 +636,12 @@ export function SchetsSvg({ schets, stap = 0, t = 0, metSporen, breedte, label =
       aria-label={label}
       {...rest}
     >
-      <Veld type={schets.veld} />
+      <Veld type={schets.veld} vak={schets.vak} />
       {metSporen && <Sporen schets={schets} />}
       {beeld.map((e) => (
         <Deel key={e.id} e={e} />
       ))}
+      {schets.schaal && <SchaalBalk schets={schets} />}
       {children}
     </svg>
   )
