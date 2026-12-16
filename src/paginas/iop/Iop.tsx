@@ -7,6 +7,9 @@ import { RUBRIEKEN, RUBRIEK_NAAM, formulierenVoor, magZien as magEvalZien, vorig
 import { DOEL_STATUSSEN, achterstallig, doelenUitSjabloon, keuzesUitFormulier, nieuwId, sjabloonUitDoelen, sjablonenVoor, stand, APP_SJABLONEN, BASIS_SJABLOON, STANDAARD_SJABLOON, voorstellenUitEvaluatie, voorstellenUitJaarplan, type Doel, type DoelStatus, type Iop, type IopSjabloon } from '../../data/iop'
 import { useSjabloonRecht } from './sjabloonRecht'
 import { geenSpelersUitleg } from '../../data/teamleden'
+import { WordKnoppen } from '../Sjablonen'
+import { popWaarden } from '../../data/sjabloonvelden'
+import { sjablonenVoor as wordSjablonenVoor } from '../../data/wordsjabloon'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
 
 const zonderFictief = (t: string) => t.replace(/\s*\(fictief\)/, '')
@@ -94,6 +97,7 @@ export function Iops() {
       <PaginaKop titel="POP/PAP" uitleg="Persoonlijk ontwikkelingsplan en persoonlijk actieplan. Per speler een paar concrete doelen voor dit seizoen, hoe we eraan werken en hoe het loopt." />
       <Melding ok={actie.ok} fout={actie.fout} />
       <Kaart className="mb-4 flex flex-wrap items-end gap-3">
+        {teams.length > 1 && <Link to="/iop/overzicht" className="pb-2.5 text-sm font-semibold text-rood hover:underline">Overzicht per team</Link>}
         <div className="ml-auto">
           <label className="label" htmlFor="i-team">Team</label>
           <select id="i-team" value={teamId} onChange={(e) => setTeam(e.target.value)} className="veld min-w-36">
@@ -232,13 +236,14 @@ export function IopDetail() {
   const actie = useActie()
   const evalAan = s.heeftErgens('evaluaties', 'B') || s.heeftErgens('evaluaties', 'A')
   const { data, fout, herlaad } = useLaden(async () => {
-    const [iops, ps, ev, forms, plannen] = await Promise.all([
+    const [iops, ps, ev, forms, plannen, wordSjablonen] = await Promise.all([
       s.repo.lijst('iops', map.iop),
       s.repo.lijst('personen', map.persoon),
       evalAan ? s.repo.lijst('evaluaties', map.evaluatie).catch(() => []) : Promise.resolve([]),
       evalAan ? s.repo.lijst('evaluatieformulieren', map.evaluatieformulier).catch(() => []) : Promise.resolve([]),
       // Ontwikkelingsdoelen uit het sportief jaarplan (algemene clubinhoud, geen spelersgegevens)
       s.repo.lijst('jaarplannen', map.jaarplan).catch(() => []),
+      s.repo.lijst('sjablonen', map.sjabloon).catch(() => []),
     ])
     const iop = iops.find((x) => x.id === id) ?? null
     const leeftijdId = s.teams.find((t) => t.id === iop?.teamId)?.leeftijdId ?? ''
@@ -246,17 +251,20 @@ export function IopDetail() {
     const evaluaties = iop
       ? ev.filter((e) => e.persoonId === iop.persoonId && magEvalZien(e, { heeft: (h) => s.heeft('evaluaties', h, e.teamId), email: s.email }))
       : []
-    return { iop, persoon: ps.find((p) => p.id === iop?.persoonId) ?? null, evaluaties, formulieren: forms, jaarplan, leeftijdId }
+    const perEmail = new Map(ps.filter((p) => p.email).map((p) => [p.email.toLowerCase(), volledigeNaam(p)]))
+    const naamVan = (email: string) => perEmail.get(email.toLowerCase()) ?? email
+    return { iop, persoon: ps.find((p) => p.id === iop?.persoonId) ?? null, evaluaties, formulieren: forms, jaarplan, leeftijdId, wordSjablonen: wordSjablonenVoor(wordSjablonen, 'pop'), naamVan }
   }, [s, id])
   const [concept, setConcept] = useState<Concept | null>(null)
   const [notitie, setNotitie] = useState({ tekst: '', doelId: '', datum: vandaag() })
   const sjabloonRecht = useSjabloonRecht()
   const [alsTemplate, setAlsTemplate] = useState<string | null>(null)
   const [profielId, setProfielId] = useState('')
+  const [afdruk, setAfdruk] = useState({ opvolging: false, handtekeningen: false })
 
   if (fout) return <p className="text-sm text-rood">{fout}</p>
   if (!data) return <Laden />
-  const { iop, persoon, evaluaties, formulieren, jaarplan, leeftijdId } = data
+  const { iop, persoon, evaluaties, formulieren, jaarplan, leeftijdId, wordSjablonen, naamVan } = data
   if (!iop || !persoon || !rechtVan(iop.teamId).zien) return <p className="text-sm text-rood">POP/PAP niet gevonden of geen toegang.</p>
   const r = rechtVan(iop.teamId)
   const actief = iop.status === 'actief'
@@ -266,6 +274,7 @@ export function IopDetail() {
   const zetDoel = (i: number, v: Partial<Doel>) => zet({ doelen: huidig.doelen.map((d, k) => (k === i ? { ...d, ...v } : d)) })
   const st = stand({ ...iop, doelen: huidig.doelen }, vandaag())
   const team = s.teams.find((t) => t.id === iop.teamId)
+  const seizoenNaam = s.actiefSeizoen?.id === iop.seizoenId ? s.actiefSeizoen.naam : 'vorig seizoen'
   const laatsteEval = vorigeEvaluatie(evaluaties, { id: '', persoonId: iop.persoonId, datum: '9999-12-31' })
   const laatsteForm = laatsteEval && formulieren.find((f) => f.id === laatsteEval.formulierId)
   const voorstellen = laatsteEval && laatsteForm ? voorstellenUitEvaluatie(laatsteEval, laatsteForm, huidig.doelen) : []
@@ -330,7 +339,7 @@ export function IopDetail() {
           <Link to="/iop" className="niet-afdrukken text-sm text-gedempt hover:text-rood">← POP/PAP</Link>
           <h1 className="mt-1 font-kop text-4xl leading-none font-extrabold md:text-[44px]">{zonderFictief(volledigeNaam(persoon))}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-gedempt">
-            Persoonlijk ontwikkelingsplan / persoonlijk actieplan · {team?.naam} · {s.actiefSeizoen?.id === iop.seizoenId ? s.actiefSeizoen.naam : 'vorig seizoen'}
+            Persoonlijk ontwikkelingsplan / persoonlijk actieplan · {team?.naam} · {seizoenNaam}
             {!actief && <Badge>afgerond</Badge>}
             {huidig.besproken && <Badge kleur="groen">besproken {datumNl(huidig.besproken)}</Badge>}
           </p>
@@ -343,9 +352,17 @@ export function IopDetail() {
           {sjabloonRecht.maken && huidig.doelen.length > 0 && alsTemplate === null && (
             <Knop variant="secundair" className="niet-afdrukken" onClick={() => setAlsTemplate(`Template ${code || team?.naam || ''}`.trim())}>Bewaren als template</Knop>
           )}
-          <Knop variant="secundair" className="niet-afdrukken" onClick={() => window.print()}>Afdrukken</Knop>
         </div>
       </div>
+      <Kaart className="niet-afdrukken mb-4 flex flex-wrap items-center gap-3" aria-label="Afdrukken en Word">
+        <Knop variant="secundair" onClick={() => window.print()}>Afdrukken / PDF</Knop>
+        <WordKnoppen sjablonen={wordSjablonen} naam={`POP-PAP ${zonderFictief(volledigeNaam(persoon))} ${seizoenNaam}`} waarden={() => popWaarden({ ...iop, ...huidig }, {
+          speler: zonderFictief(volledigeNaam(persoon)), team: team?.naam ?? '', seizoen: seizoenNaam, datum: datumNl, naam: naamVan, vandaag: vandaag(), opvolging: afdruk.opvolging,
+        })} />
+        <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={afdruk.opvolging} onChange={(e) => setAfdruk({ ...afdruk, opvolging: e.target.checked })} /> Opvolging meegeven</label>
+        <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={afdruk.handtekeningen} onChange={(e) => setAfdruk({ ...afdruk, handtekeningen: e.target.checked })} /> Ruimte voor handtekeningen</label>
+        <span className="text-xs text-gedempt">Voor speler en ouders. De opvolging (notities van de staf) gaat enkel mee als je ze aanvinkt.</span>
+      </Kaart>
       {alsTemplate !== null && (
         <Kaart className="niet-afdrukken mb-4" aria-label="Bewaren als template">
           <p className="mb-2 text-sm">De doelen, de aanpak en de afspraken van deze fiche worden een template voor andere spelers. De naam van de speler, de opvolging en de status gaan niet mee. Deadlines worden een aantal weken.</p>
@@ -361,7 +378,8 @@ export function IopDetail() {
       )}
       <Melding ok={actie.ok} fout={actie.fout} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <PopAfdruk doelen={huidig.doelen} afspraken={huidig.afspraken} besproken={huidig.besproken} opvolging={afdruk.opvolging ? iop.opvolging : []} handtekeningen={afdruk.handtekeningen} naamVan={naamVan} />
+      <div className="niet-afdrukken grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           {huidig.doelen.length === 0 && <Kaart><p className="text-sm text-gedempt">Nog geen doelen. Kies twee of drie concrete doelen voor dit seizoen.</p></Kaart>}
           {huidig.doelen.map((d, i) => {
@@ -532,7 +550,7 @@ export function IopDetail() {
                   const d = iop.doelen.find((x) => x.id === o.doelId)
                   return (
                     <li key={o.id} className="border-l-2 border-inkt pl-3 text-sm">
-                      <div className="text-xs text-gedempt">{datumNl(o.datum)} · {o.door}{d ? ` · ${d.titel}` : ''}</div>
+                      <div className="text-xs text-gedempt">{datumNl(o.datum)} · {naamVan(o.door)}{d ? ` · ${d.titel}` : ''}</div>
                       <p className="whitespace-pre-line">{o.tekst}</p>
                     </li>
                   )
@@ -568,5 +586,59 @@ export function IopDetail() {
         </div>
       </div>
     </Vereist>
+  )
+}
+
+/** Afdruk voor speler en ouders: de doelen in een tabel, de afspraken en (op vraag) de opvolging en handtekeningen */
+function PopAfdruk({ doelen, afspraken, besproken, opvolging, handtekeningen, naamVan }: {
+  doelen: Doel[]
+  afspraken: string
+  besproken: string
+  opvolging: Iop['opvolging']
+  handtekeningen: boolean
+  naamVan: (email: string) => string
+}) {
+  return (
+    <div className="alleen-afdrukken text-sm" aria-hidden="true">
+      <h2 className="mt-2 mb-1 text-lg font-bold">Doelen</h2>
+      {doelen.length === 0 ? (
+        <p>Nog geen doelen.</p>
+      ) : (
+        <table className="tabel w-full">
+          <thead><tr><th>#</th><th>Doel</th><th>Wat willen we zien?</th><th>Hoe werken we eraan?</th><th>Tegen</th><th>Status</th></tr></thead>
+          <tbody>
+            {doelen.map((d, i) => (
+              <tr key={d.id}>
+                <td>{i + 1}</td>
+                <td><b>{d.titel}</b><span className="block text-xs">{RUBRIEK_NAAM[d.rubriek]}</span></td>
+                <td className="whitespace-pre-line">{d.toelichting}</td>
+                <td className="whitespace-pre-line">{d.acties}</td>
+                <td className="whitespace-nowrap">{d.deadline ? datumNl(d.deadline) : ''}</td>
+                <td>{hoofdletter(d.status)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <h2 className="mt-4 mb-1 text-lg font-bold">Afspraken met speler en ouders</h2>
+      <p className="whitespace-pre-line">{afspraken || '–'}</p>
+      {besproken && <p className="mt-1">Besproken op {datumNl(besproken)}.</p>}
+      {opvolging.length > 0 && (
+        <>
+          <h2 className="mt-4 mb-1 text-lg font-bold">Opvolging</h2>
+          <ul className="space-y-1">
+            {[...opvolging].sort((a, b) => a.datum.localeCompare(b.datum)).map((o) => {
+              const i = doelen.findIndex((d) => d.id === o.doelId)
+              return <li key={o.id}><b>{datumNl(o.datum)}</b>{o.door ? ` · ${naamVan(o.door)}` : ''}{i >= 0 ? ` · doel ${i + 1}` : ''}: <span className="whitespace-pre-line">{o.tekst}</span></li>
+            })}
+          </ul>
+        </>
+      )}
+      {handtekeningen && (
+        <div className="mt-10 grid grid-cols-3 gap-6">
+          {['Speler', 'Ouder', 'Trainer'].map((x) => <div key={x} className="border-t border-inkt pt-1">{x}</div>)}
+        </div>
+      )}
+    </div>
   )
 }

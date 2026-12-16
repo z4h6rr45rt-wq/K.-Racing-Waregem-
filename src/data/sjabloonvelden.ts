@@ -3,6 +3,7 @@
 
 import type { VeldUitleg, Waarden, Rij } from './wordsjabloon'
 import { RUBRIEK_NAAM, STATUS_NAAM as EVAL_STATUS, type Evaluatie, type Formulier } from './evaluaties'
+import { stand, type Iop } from './iop'
 import { MAX_WERKPUNTEN, MOMENT_NAAM, STATUS_NAAM, type Score, type TrainerEvaluatie } from './trainersevaluatie'
 
 const scoreTekst = (s: Score | undefined) => (s === undefined ? '' : s === 'nvt' ? 'n.v.t.' : String(s))
@@ -213,4 +214,76 @@ export const SPELERS_VELDEN: VeldUitleg[] = [
 export const spelersVeldnamen = (f: Formulier) => [
   ...Object.keys(spelersWaarden(null, f, { speler: '', team: '', seizoen: '', door: '', goedgekeurdDoor: '', datum: (x) => x, vandaag: '' })).map((k) => (k === 'criteria' ? '#criteria' : k)),
   'nummer', 'rubriek', 'categorie', 'titel', 'uitleg', 'score', 'zelfscore', 'opmerking',
+]
+
+// ------------------------------------------------------------ POP/PAP
+
+export type PopContext = {
+  speler: string
+  team: string
+  seizoen: string
+  datum: (iso: string) => string
+  /** Naam bij een e-mailadres (wie de opvolging noteerde) */
+  naam: (email: string) => string
+  vandaag: string
+  /** Opvolging meegeven (staat standaard uit: het document is voor speler en ouders) */
+  opvolging: boolean
+}
+
+const VASTE_DOELEN = 10
+const POP_STATUS: Record<string, string> = { open: 'Open', loopt: 'Loopt', bereikt: 'Bereikt', 'niet bereikt': 'Niet bereikt' }
+
+export function popWaarden(iop: Pick<Iop, 'doelen' | 'opvolging' | 'afspraken' | 'besproken' | 'status'> | null, c: PopContext): Waarden {
+  const d = (iso: string) => (iso ? c.datum(iso) : '')
+  const doelen: Rij[] = (iop?.doelen ?? []).map((x, i) => ({
+    nummer: String(i + 1),
+    titel: x.titel,
+    rubriek: RUBRIEK_NAAM[x.rubriek] ?? x.rubriek,
+    toelichting: x.toelichting,
+    aanpak: x.acties,
+    deadline: d(x.deadline),
+    status: POP_STATUS[x.status] ?? x.status,
+    bron: x.bron,
+  }))
+  const titelVan = new Map((iop?.doelen ?? []).map((x, i) => [x.id, `${i + 1}. ${x.titel}`]))
+  const opvolging: Rij[] = c.opvolging
+    ? [...(iop?.opvolging ?? [])].sort((a, b) => a.datum.localeCompare(b.datum)).map((o) => ({ datum: d(o.datum), door: o.door ? c.naam(o.door) : '', doel: titelVan.get(o.doelId) ?? 'Algemeen', tekst: o.tekst }))
+    : []
+  const st = iop ? stand(iop, c.vandaag) : null
+  const w: Waarden = {
+    speler: c.speler,
+    team: c.team,
+    seizoen: c.seizoen,
+    status: iop ? (iop.status === 'afgerond' ? 'Afgerond' : 'Actief') : '',
+    besproken: d(iop?.besproken ?? ''),
+    afspraken: iop?.afspraken ?? '',
+    aantal_doelen: iop ? String(st!.totaal) : '',
+    bereikt: iop ? String(st!.bereikt) : '',
+    vandaag: d(c.vandaag),
+    doelen,
+    opvolging,
+  }
+  for (let i = 0; i < Math.max(VASTE_DOELEN, doelen.length); i++) {
+    for (const k of ['titel', 'rubriek', 'toelichting', 'aanpak', 'deadline', 'status']) w[`d${i + 1}_${k}`] = doelen[i]?.[k] ?? ''
+  }
+  return w
+}
+
+export const POP_VELDEN: VeldUitleg[] = [
+  { veld: 'speler', uitleg: 'naam van de speler' },
+  { veld: 'team', uitleg: 'team' },
+  { veld: 'seizoen', uitleg: 'seizoen' },
+  { veld: 'status', uitleg: 'actief of afgerond' },
+  { veld: 'besproken', uitleg: 'datum waarop het POP/PAP besproken werd met speler en ouders' },
+  { veld: 'afspraken', uitleg: 'afspraken met speler en ouders' },
+  { veld: 'aantal_doelen', uitleg: 'aantal doelen; ook bereikt (aantal bereikte doelen)' },
+  { veld: 'd1_titel … d10_titel', uitleg: 'doel 1, 2, …; ook d1_rubriek, d1_toelichting (wat willen we zien), d1_aanpak, d1_deadline, d1_status' },
+  { veld: 'vandaag', uitleg: 'datum van het afdrukken' },
+  { veld: '#doelen', uitleg: 'lus in een tabelrij: {#doelen}{nummer} | {titel} | {rubriek} | {toelichting} | {aanpak} | {deadline} | {status}{/doelen}' },
+  { veld: '#opvolging', uitleg: 'lus in een tabelrij: {#opvolging}{datum} | {door} | {doel} | {tekst}{/opvolging}; enkel gevuld als je bij het maken Opvolging meegeven aanvinkt' },
+]
+
+export const popVeldnamen = () => [
+  ...Object.keys(popWaarden(null, { speler: '', team: '', seizoen: '', datum: (x) => x, naam: (x) => x, vandaag: '', opvolging: false })).map((k) => (k === 'doelen' || k === 'opvolging' ? `#${k}` : k)),
+  'nummer', 'titel', 'rubriek', 'toelichting', 'aanpak', 'deadline', 'status', 'bron', 'datum', 'door', 'doel', 'tekst',
 ]

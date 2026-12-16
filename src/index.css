@@ -87,6 +87,9 @@ textarea.veld {
   .niet-afdrukken {
     display: none !important;
   }
+  .alleen-afdrukken {
+    display: block;
+  }
   /* Clublogo rechtsboven op de eerste bladzijde van elke afdruk */
   .afdruk-logo {
     display: flex;

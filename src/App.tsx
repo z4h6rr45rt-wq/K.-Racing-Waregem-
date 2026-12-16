@@ -21,6 +21,7 @@ import { TrainersevaluatieDetail } from './paginas/trainersevaluatie/Detail'
 import { LeegFormulier } from './paginas/trainersevaluatie/Template'
 import { IopDetail, Iops } from './paginas/iop/Iop'
 import { IopSjablonen } from './paginas/iop/Sjablonen'
+import { IopOverzicht } from './paginas/iop/Overzicht'
 import { Huiswerk, HuiswerkDetail } from './paginas/huiswerk/Huiswerk'
 import { Portaal, PortaalVoorbeeld } from './paginas/huiswerk/Portaal'
 import { Performance, SpelerPerformance, TestmomentDetail } from './paginas/performance/Performance'
@@ -296,6 +297,7 @@ function StafApp() {
             <Route path="/formulieren/:id/resultaten" element={<FormulierResultaten />} />
             <Route path="/iop" element={<Iops />} />
             <Route path="/iop/templates" element={<IopSjablonen />} />
+            <Route path="/iop/overzicht" element={<IopOverzicht />} />
             <Route path="/iop/:id" element={<IopDetail />} />
             <Route path="/cluboverzicht" element={<Cluboverzicht />} />
             <Route path="/huiswerk" element={<Huiswerk />} />

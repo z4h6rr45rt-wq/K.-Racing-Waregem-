@@ -311,3 +311,58 @@ export const isAppSjabloon = (id: string) => APP_SJABLONEN.some((x) => x.id === 
 export const voorbeeldDoelen = (vandaag: string): Doel[] => doelenUitSjabloon(STANDAARD_SJABLOON.doelen, vandaag, 'Voorbeeld: aanpassen aan de speler')
 
 export const VOORBEELD_AFSPRAKEN = `Voorbeeld: ${STANDAARD_SJABLOON.afspraken}`
+
+// ------------------------------------------------------------ overzicht voor de TVJO
+
+/** sinds = datum van de laatste opvolging of het gesprek, als het plan al een tijd stil ligt */
+export type Aandacht = { persoonId: string; iopId: string; redenen: string[]; sinds: string }
+export type TeamStand = {
+  teamId: string
+  spelers: number
+  metPlan: number
+  besproken: number
+  doelen: number
+  bereikt: number
+  overDeadline: number
+  /** Actieve POP/PAP's zonder opvolging (of gesprek) in de laatste weken */
+  stil: number
+  afgerond: number
+  aandacht: Aandacht[]
+}
+
+/**
+ * Stand van de POP/PAP's per team in een seizoen: wie nog geen POP/PAP heeft, wat niet besproken is,
+ * doelen over de deadline en plannen die al een tijd niet opgevolgd zijn.
+ */
+export function teamStand(teamId: string, spelerIds: string[], iops: Pick<Iop, 'id' | 'persoonId' | 'seizoenId' | 'doelen' | 'opvolging' | 'besproken' | 'status'>[], seizoenId: string, vandaag: string, stilWeken = 6): TeamStand {
+  const grens = plusDagen(vandaag, -7 * stilWeken)
+  const uit: TeamStand = { teamId, spelers: spelerIds.length, metPlan: 0, besproken: 0, doelen: 0, bereikt: 0, overDeadline: 0, stil: 0, afgerond: 0, aandacht: [] }
+  for (const pid of spelerIds) {
+    const iop = iops.find((x) => x.persoonId === pid && x.seizoenId === seizoenId)
+    if (!iop) {
+      uit.aandacht.push({ persoonId: pid, iopId: '', redenen: ['nog geen POP/PAP'], sinds: '' })
+      continue
+    }
+    const st = stand(iop, vandaag)
+    uit.metPlan++
+    uit.doelen += st.totaal
+    uit.bereikt += st.bereikt
+    uit.overDeadline += st.achterstallig
+    if (iop.besproken) uit.besproken++
+    if (iop.status === 'afgerond') {
+      uit.afgerond++
+      continue
+    }
+    const redenen: string[] = []
+    if (!st.totaal) redenen.push('nog geen doelen')
+    if (!iop.besproken) redenen.push('niet besproken')
+    if (st.achterstallig) redenen.push(`${st.achterstallig} doel${st.achterstallig === 1 ? '' : 'en'} over de deadline`)
+    const laatste = [st.laatsteOpvolging, iop.besproken].reduce((m, x) => (x > m ? x : m), '')
+    if (laatste < grens) {
+      uit.stil++
+      redenen.push(laatste ? 'niet meer opgevolgd' : 'nog niet opgevolgd')
+    }
+    if (redenen.length) uit.aandacht.push({ persoonId: pid, iopId: iop.id, redenen, sinds: laatste < grens ? laatste : '' })
+  }
+  return uit
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { achterstallig, leesDoelen, leesOpvolging, nieuwId, stand, voorstellenUitEvaluatie, voorstellenUitJaarplan, zelfdeTitel } from './iop'
+import { achterstallig, teamStand, leesDoelen, leesOpvolging, nieuwId, stand, voorstellenUitEvaluatie, voorstellenUitJaarplan, zelfdeTitel } from './iop'
 import { leesCriteria, leesSchaal } from './evaluaties'
 
 describe('IOP', () => {
@@ -123,5 +123,29 @@ describe('POP/PAP-basistemplate', () => {
     expect(APP_SJABLONEN.map((x) => x.id)).toEqual(['basis', 'standaard'])
     expect(isAppSjabloon('basis') && isAppSjabloon('standaard') && !isAppSjabloon('abc')).toBe(true)
     expect(doelenUitSjabloon(BASIS_SJABLOON.doelen, '2026-12-12', 'b').map((d) => d.deadline)).toEqual(['2027-02-06', '2027-02-06', '2027-03-06', '2027-03-06'])
+  })
+})
+
+describe('POP/PAP-overzicht per team', () => {
+  const doelen = (x: object[]) => leesDoelen(JSON.stringify(x))
+  const basis = { doelen: [], opvolging: [], besproken: '', status: 'actief' as const, seizoenId: 's1' }
+  const iops = [
+    { ...basis, id: 'i1', persoonId: 'a', doelen: doelen([{ titel: 'A', status: 'bereikt' }, { titel: 'B', status: 'loopt', deadline: '2026-11-01' }]), besproken: '2026-12-01' },
+    { ...basis, id: 'i2', persoonId: 'b', doelen: doelen([{ titel: 'C' }]), opvolging: leesOpvolging(JSON.stringify([{ datum: '2026-09-01', tekst: 'x' }])) },
+    { ...basis, id: 'i3', persoonId: 'c', status: 'afgerond' as const, doelen: doelen([{ titel: 'D', status: 'bereikt' }]) },
+    { ...basis, id: 'i4', persoonId: 'd', seizoenId: 's0' },
+  ]
+  it('telt per team en zegt wie aandacht vraagt', () => {
+    const x = teamStand('t1', ['a', 'b', 'c', 'd'], iops, 's1', '2026-12-16', 6)
+    expect([x.spelers, x.metPlan, x.besproken, x.doelen, x.bereikt, x.overDeadline, x.stil, x.afgerond]).toEqual([4, 3, 1, 4, 2, 1, 1, 1])
+    expect(x.aandacht).toEqual([
+      { persoonId: 'a', iopId: 'i1', redenen: ['1 doel over de deadline'], sinds: '' },
+      { persoonId: 'b', iopId: 'i2', redenen: ['niet besproken', 'niet meer opgevolgd'], sinds: '2026-09-01' },
+      { persoonId: 'd', iopId: '', redenen: ['nog geen POP/PAP'], sinds: '' },
+    ])
+  })
+  it('de periode zonder opvolging is instelbaar', () => {
+    expect(teamStand('t1', ['b'], iops, 's1', '2026-12-16', 16).stil).toBe(0)
+    expect(teamStand('t1', ['a'], iops, 's1', '2027-02-01', 6).aandacht[0].redenen).toContain('niet meer opgevolgd')
   })
 })

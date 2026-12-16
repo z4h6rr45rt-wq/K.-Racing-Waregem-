@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { leeftijdenUit, naarDataUrl, onbekendeVelden, sjablonenVoor, templateUitDocument, uitDataUrl, veldenIn, vulSjabloon, vulXml, type Sjabloon } from './wordsjabloon'
-import { leegTrainersWaarden, spelersWaarden, trainersVeldnamen, trainersWaarden } from './sjabloonvelden'
+import { leegTrainersWaarden, popVeldnamen, popWaarden, spelersWaarden, trainersVeldnamen, trainersWaarden } from './sjabloonvelden'
 import type { TrainerEvaluatie } from './trainersevaluatie'
 import type { Formulier } from './evaluaties'
+import { leesDoelen, leesOpvolging } from './iop'
 
 const p = (...runs: string[]) => `<w:p><w:pPr/>${runs.map((r) => `<w:r><w:rPr><w:b/></w:rPr><w:t>${r}</w:t></w:r>`).join('')}</w:p>`
 const rij = (...cellen: string[]) => `<w:tr>${cellen.map((c) => `<w:tc>${p(c)}</w:tc>`).join('')}</w:tr>`
@@ -133,5 +134,28 @@ describe('inhoud overnemen uit een Word-document', () => {
       { naam: '11v11 U14-U15', diploma: 'Dipl', accentInhoud: 'i2', accentWedstrijd: 'w2', leeftijden: ['U14', 'U15'] },
     ])
     expect(leeftijdenUit('U8 en U10-U11')).toEqual(['U8', 'U10', 'U11'])
+  })
+})
+
+describe('Word-sjabloon POP/PAP', () => {
+  const iop = {
+    doelen: leesDoelen(JSON.stringify([{ id: 'd1', titel: 'Passing met links', rubriek: 'techniek', acties: 'Muurtje thuis', deadline: '2027-01-15', status: 'loopt' }])),
+    opvolging: leesOpvolging(JSON.stringify([{ datum: '2026-12-01', door: 'kris@x.test', tekst: 'Goed bezig', doelId: 'd1' }])),
+    afspraken: 'Elke week 10 minuten oefenen',
+    besproken: '2026-11-20',
+    status: 'actief' as const,
+  }
+  const c = { speler: 'Lotte (fictief)', team: 'U12 A', seizoen: '2026-2027', datum: (x: string) => x.split('-').reverse().join('/'), naam: () => 'Kris Trainer', vandaag: '2026-12-16', opvolging: false }
+  it('vult de doelen en afspraken in, de opvolging enkel op vraag', () => {
+    const w = popWaarden(iop, c)
+    expect([w.speler, w.d1_titel, w.d1_rubriek, w.d1_aanpak, w.d1_deadline, w.d1_status, w.d2_titel, w.besproken, w.bereikt, w.aantal_doelen]).toEqual(['Lotte (fictief)', 'Passing met links', 'Techniek', 'Muurtje thuis', '15/01/2027', 'Loopt', '', '20/11/2026', '0', '1'])
+    expect(w.opvolging).toEqual([])
+    expect(popWaarden(iop, { ...c, opvolging: true }).opvolging).toEqual([{ datum: '01/12/2026', door: 'Kris Trainer', doel: '1. Passing met links', tekst: 'Goed bezig' }])
+  })
+  it('kent alle velden die het invult', () => {
+    const namen = popVeldnamen()
+    for (const v of ['speler', 'afspraken', 'd10_status', '#doelen', '#opvolging', 'aanpak', 'tekst']) expect(namen).toContain(v)
+    const xml = '<w:p><w:r><w:t>{speler}: {d1_titel} ({d1_status})</w:t></w:r></w:p>'
+    expect(vulXml(xml, popWaarden(iop, c))).toContain('Lotte (fictief): Passing met links (Loopt)')
   })
 })

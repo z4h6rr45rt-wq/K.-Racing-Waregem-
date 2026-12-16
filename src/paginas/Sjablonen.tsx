@@ -141,7 +141,7 @@ export function SjablonenBeheer({ doel, veldnamen, velden, leeg, formulieren }: 
                   return sj.actief ? 'Sjabloon niet meer actief.' : 'Sjabloon weer actief.'
                 })}>{sj.actief ? 'Uitschakelen' : 'Inschakelen'}</Knop>
                 <Knop variant="gevaar" disabled={actie.bezig} onClick={() => {
-                  if (!window.confirm(`Sjabloon "${sj.naam}" verwijderen? Evaluaties zelf blijven bestaan.`)) return
+                  if (!window.confirm(`Sjabloon "${sj.naam}" verwijderen? Wat al ingevuld is (evaluaties, POP/PAP), blijft bestaan.`)) return
                   void actie.voer(async () => {
                     await s.repo.verwijder('sjablonen', sj.id, sj.naam)
                     herlaad()

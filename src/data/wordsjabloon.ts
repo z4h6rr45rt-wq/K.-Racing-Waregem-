@@ -165,10 +165,10 @@ export const veiligeNaam = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').repla
 
 // ------------------------------------------------------------ sjablonen in de app
 
-export const DOELEN = ['trainersevaluatie', 'spelersevaluatie'] as const
+export const DOELEN = ['trainersevaluatie', 'spelersevaluatie', 'pop'] as const
 export type Doel = (typeof DOELEN)[number]
-export const DOEL_NAAM: Record<Doel, string> = { trainersevaluatie: 'Trainersevaluatie', spelersevaluatie: 'Spelersevaluatie' }
-export const leesDoel = (v: unknown): Doel => (v === 'spelersevaluatie' ? 'spelersevaluatie' : 'trainersevaluatie')
+export const DOEL_NAAM: Record<Doel, string> = { trainersevaluatie: 'Trainersevaluatie', spelersevaluatie: 'Spelersevaluatie', pop: 'POP/PAP' }
+export const leesDoel = (v: unknown): Doel => (v === 'spelersevaluatie' || v === 'pop' ? v : 'trainersevaluatie')
 
 export type Sjabloon = {
   id: string

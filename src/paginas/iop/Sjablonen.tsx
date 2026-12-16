@@ -7,7 +7,9 @@ import { RUBRIEKEN, RUBRIEK_NAAM } from '../../data/evaluaties'
 import { APP_SJABLONEN, isAppSjabloon, leesSjabloonDoelen, type IopSjabloon, type SjabloonDoel } from '../../data/iop'
 import { hoofdletter } from '../../data/tekst'
 import { useSjabloonRecht } from './sjabloonRecht'
-import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, useActie, useLaden } from '../../ui'
+import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, datumNl, useActie, useLaden, vandaag } from '../../ui'
+import { SjablonenBeheer } from '../Sjablonen'
+import { POP_VELDEN, popVeldnamen, popWaarden } from '../../data/sjabloonvelden'
 
 const leegDoel = (): SjabloonDoel => ({ titel: '', rubriek: 'techniek', toelichting: '', acties: '', weken: 8 })
 
@@ -93,6 +95,12 @@ export function IopSjablonen() {
               </div>
             </Kaart>
           ))}
+        </div>
+      )}
+      {(s.heeftErgens('iop', 'V') || s.superAdmin) && (
+        <div className="mt-6">
+          <SjablonenBeheer doel="pop" velden={POP_VELDEN} veldnamen={popVeldnamen}
+            leeg={() => popWaarden(null, { speler: '', team: '', seizoen: s.actiefSeizoen?.naam ?? '', datum: datumNl, naam: (x) => x, vandaag: vandaag(), opvolging: false })} />
         </div>
       )}
     </Vereist>
