@@ -22,6 +22,7 @@ import {
   type SoortGebeurtenis,
 } from '../../data/wedstrijden'
 import { Badge, Kaart, Knop, Laden, Melding, PaginaKop, Vereist, cn, datumNl, useActie, useLaden, vandaag } from '../../ui'
+import { StafAanwezigheid } from '../training/StafAanwezigheid'
 import { Icoon } from '../../iconen'
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
@@ -394,6 +395,7 @@ export function WedstrijdDetail() {
       {tab === 'wedstrijd' && (
         <Verloop f={f} zet={zet} naam={naam} mag={mag} thuisNaam={thuisNaam} uitNaam={uitNaam} uit={a.thuisUit === 'uit'} />
       )}
+      <StafAanwezigheid activiteit={a} mag={mag} className="mt-4 max-w-xl" />
     </div>
   )
 }

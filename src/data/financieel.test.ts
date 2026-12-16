@@ -17,6 +17,13 @@ import {
   soortVan,
   tel,
   teAfsluiten,
+  controle,
+  eigenaar,
+  leesStaf,
+  samenvoegen,
+  sleutelVan,
+  stafOpen,
+  stafPrestaties,
   type Prestatie,
 } from './financieel'
 
@@ -95,5 +102,62 @@ describe('financieel', () => {
     expect(naarCsv('2026-11', [{ naam: 'Kris', email: 'k@x', training: 2, wedstrijd: 1, andere: 0, bedrag: 45, correctie: -5, reden: 'te laat; deels', totaal: 40 }]).split('\n')[1]).toBe(
       '2026-11;Kris;k@x;2;1;0;45,00;-5,00;"te laat; deels";40,00',
     )
+  })
+})
+
+describe('stafaanwezigheid', () => {
+  const personen = new Map([
+    ['a', { id: 'a', email: 'Kris@x.test' }],
+    ['b', { id: 'b', email: '' }],
+  ])
+  const act = [
+    { id: 'tr1', datum: '2026-11-10', soort: 'training', teamIds: ['t1'], titel: 'Training U13', status: 'gepland' },
+    { id: 'w1', datum: '2026-11-14', soort: 'wedstrijd', teamIds: ['t1'], titel: 'Wedstrijd U13', status: 'gepland' },
+    { id: 'tr2', datum: '2026-11-12', soort: 'training', teamIds: ['t1'], titel: 'Afgelast', status: 'afgelast' },
+  ]
+  it('leest enkel geldige statussen', () => {
+    expect(leesStaf('{"a":"leider","b":"aanwezig","c":"x"}')).toEqual({ a: 'leider', b: 'aanwezig' })
+    expect(leesStaf('kapot')).toEqual({})
+    expect(leesStaf(undefined)).toEqual({})
+    expect(leesStaf('[1]')).toEqual({})
+  })
+  it('sleutel: e-mailadres of persoon zonder e-mailadres', () => {
+    expect(sleutelVan({ id: 'a', email: ' Kris@X.test ' })).toBe('kris@x.test')
+    expect(sleutelVan({ id: 'b', email: '' })).toBe('persoon:b')
+    expect(eigenaar('persoon:a', personen)).toBe('kris@x.test')
+    expect(eigenaar('persoon:b', personen)).toBe('persoon:b')
+    expect(eigenaar('persoon:weg', personen)).toBe('persoon:weg')
+  })
+  it('maakt prestaties uit de staf, niet voor afgelaste activiteiten of onbekende personen', () => {
+    const p = stafPrestaties([{ activiteitId: 'tr1', staf: { a: 'leider', b: 'aanwezig', z: 'aanwezig' } }, { activiteitId: 'tr2', staf: { a: 'aanwezig' } }, { activiteitId: 'w1' }], act, personen)
+    expect(p.map((x) => [x.trainer, x.soort, x.omschrijving, x.bron])).toEqual([
+      ['kris@x.test', 'training', 'Training U13 (leidde)', 'staf'],
+      ['persoon:b', 'training', 'Training U13', 'staf'],
+    ])
+  })
+  it('telt per trainer en activiteit één prestatie; de eigen melding gaat voor', () => {
+    const staf = stafPrestaties([{ activiteitId: 'tr1', staf: { a: 'aanwezig', b: 'aanwezig' } }, { activiteitId: 'w1', staf: { b: 'leider' } }], act, personen)
+    const eigen = [pr({ id: 'e1', trainer: 'KRIS@x.test', activiteitId: 'tr1' }), pr({ id: 'e2', activiteitId: 'w1', datum: '2026-11-14', soort: 'wedstrijd' }), pr({ id: 'e3', activiteitId: '' })]
+    const alle = samenvoegen(eigen, staf, personen)
+    expect(alle.map((x) => x.id)).toEqual(['e1', 'e2', 'e3', 'staf:tr1:b', 'staf:w1:b'])
+    expect(alle[0].trainer).toBe('kris@x.test')
+    const t = afrekening('2026-11', ['kris@x.test', 'persoon:b'], alle, [])
+    expect(t.find((x) => x.trainer === 'persoon:b')?.telling).toEqual({ training: 1, wedstrijd: 1, andere: 0 })
+    expect(t.find((x) => x.trainer === 'kris@x.test')?.telling).toEqual({ training: 2, wedstrijd: 1, andere: 0 })
+  })
+  it('controle: wat het team aanduidde tegenover wat de trainer meldde', () => {
+    const staf = stafPrestaties([{ activiteitId: 'tr1', staf: { b: 'leider' } }, { activiteitId: 'w1', staf: { a: 'aanwezig' } }], act, personen)
+    const eigen = [pr({ id: 'e1', activiteitId: 'tr1' }), pr({ id: 'e2', activiteitId: 'w1', datum: '2026-11-14' }), pr({ id: 'e3' })]
+    const metStaf = new Set(['tr1', 'w1'])
+    const k = controle('2026-11', 'kris@x.test', eigen, staf, metStaf)
+    expect([k.zelf, k.team, k.enkelTeam.length, k.enkelZelf.map((p) => p.id)]).toEqual([3, 1, 0, ['e1']])
+    const b = controle('2026-11', 'persoon:b', eigen, staf, metStaf)
+    expect([b.zelf, b.team, b.enkelTeam.map((p) => p.activiteitId)]).toEqual([0, 1, ['tr1']])
+  })
+  it('staf ligt vast na de afsluiting, enkel als de vergoedingen aan staan', () => {
+    expect(stafOpen('2026-11-10', '2026-12-04', 5, false, true)).toBe(true)
+    expect(stafOpen('2026-11-10', '2026-12-06', 5, false, true)).toBe(false)
+    expect(stafOpen('2026-11-10', '2026-12-04', 5, true, true)).toBe(false)
+    expect(stafOpen('2026-11-10', '2027-03-01', 5, true, false)).toBe(true)
   })
 })

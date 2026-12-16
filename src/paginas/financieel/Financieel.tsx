@@ -2,7 +2,7 @@ import { hoofdletter } from '../../data/tekst'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useSessie, type Sessie } from '../../sessie'
-import { map } from '../../data/repo'
+import { map, volledigeNaam } from '../../data/repo'
 import { mailtoHerinnering } from '../../data/communicatie'
 import {
   SOORTEN,
@@ -28,6 +28,11 @@ import {
   tel,
   teAfsluiten,
   zelfde,
+  controle,
+  isPersoonSleutel,
+  samenvoegen,
+  sleutelVan,
+  stafPrestaties,
   type FinRecht,
   type Instellingen,
   type PrestatieSoort,
@@ -40,20 +45,44 @@ const M = 'financieel'
 const finRecht = (s: Sessie): FinRecht => ({ email: s.email, heeft: (h) => s.heeftErgens(M, h) })
 const appLink = () => `${location.origin}${location.pathname}#/financieel`
 
-/** Wat iedereen met toegang mag lezen (map Gegevens): instellingen, prestaties, afsluitingen, planning */
+/** Wat iedereen met toegang mag lezen (map Gegevens): instellingen, prestaties, afsluitingen, planning, stafaanwezigheid */
 async function laadBasis(s: Sessie) {
-  const [inst, prestaties, afsluitingen, activiteiten, staf] = await Promise.all([
+  const [inst, eigen, afsluitingen, activiteiten, staf, aanw, personen, toekenningen] = await Promise.all([
     s.repo.lijst('finInstellingen', map.finInstellingen),
     s.repo.lijst('prestaties', map.prestatie),
     s.repo.lijst('maandafsluitingen', map.afsluiting),
     s.repo.lijst('activiteiten', map.activiteit),
     laadStaf(s, M),
+    s.repo.lijst('aanwezigheden', map.aanwezigheden),
+    s.repo.lijst('personen', map.persoon),
+    s.repo.lijst('gebruikerRollen', map.gebruikerRol),
   ])
   const instellingen: Instellingen = inst[0] ?? { id: '', ...STANDAARD }
+  const persoon = new Map(personen.map((p) => [p.id, p]))
+  // Wat het team bij de trainingen en wedstrijden aanduidde (blok Staf), telt mee naast wat de trainer zelf meldde
+  const vanTeam = stafPrestaties(aanw, activiteiten, persoon)
+  const prestaties = samenvoegen(eigen, vanTeam, persoon)
+  const eigenGenormaliseerd = prestaties.filter((p) => p.bron !== 'staf')
+  const metStaf = new Set(aanw.filter((x) => Object.keys(x.staf).length).map((x) => x.activiteitId))
   // wie een vergoeding kan krijgen: rollen met recht A (prestaties invullen) maar zonder beheer
   const codes = new Set(s.rollen.filter((r) => r.rechten.has(`${M}:A`) && !r.rechten.has(`${M}:W`) && !r.isSuper).map((r) => r.code))
-  const trainers = staf.staf.filter((x) => [...x.profiel.rolCodes].some((c) => codes.has(c))).map((x) => ({ email: x.email, naam: staf.naamVan(x.email), teamIds: [...x.profiel.teamIds] }))
-  return { instellingen, prestaties, afsluitingen, activiteiten, staf, trainers }
+  const trainers = staf.staf.filter((x) => [...x.profiel.rolCodes].some((c) => codes.has(c))).map((x) => ({ email: x.email.toLowerCase(), naam: staf.naamVan(x.email), teamIds: [...x.profiel.teamIds] }))
+  // Stafleden zonder e-mailadres met zo'n rol: hun prestaties hangen aan de persoon
+  const rolCode = new Map(s.rollen.map((r) => [r.id, r.code]))
+  const seizoenId = s.actiefSeizoen?.id ?? null
+  for (const p of personen.filter((x) => !x.email && !x.gearchiveerd)) {
+    const mijn = toekenningen.filter((t) => t.persoonId === p.id && codes.has(rolCode.get(t.rolId) ?? '') && (!t.seizoenId || t.seizoenId === seizoenId))
+    if (mijn.length) trainers.push({ email: sleutelVan(p), naam: volledigeNaam(p), teamIds: [...new Set(mijn.map((t) => t.teamId).filter((x): x is string => !!x))] })
+  }
+  const naamVan = (sleutel: string) => {
+    if (isPersoonSleutel(sleutel)) {
+      const id = sleutel.slice(8).toLowerCase()
+      const p = personen.find((x) => x.id.toLowerCase() === id)
+      return p ? volledigeNaam(p) : 'Onbekend staflid'
+    }
+    return staf.naamVan(sleutel)
+  }
+  return { instellingen, prestaties, eigen: eigenGenormaliseerd, vanTeam, metStaf, afsluitingen, activiteiten, staf, trainers, naamVan }
 }
 type Basis = Awaited<ReturnType<typeof laadBasis>>
 const isAfgesloten = (b: Basis, maand: string) => b.afsluitingen.some((a) => a.maand === maand)
@@ -123,7 +152,9 @@ export function MijnPrestaties() {
   const afgesloten = isAfgesloten(data, maand)
   const kan = r.heeft('A') && open(maand, nu, i.afsluitdag, afgesloten)
   const mijn = data.prestaties.filter((p) => zelfde(p.trainer, s.email) && maandVan(p.datum) === maand)
-  const perActiviteit = new Map(mijn.filter((p) => p.activiteitId).map((p) => [p.activiteitId, p]))
+  const perActiviteit = new Map(mijn.filter((p) => p.activiteitId && p.bron !== 'staf').map((p) => [p.activiteitId, p]))
+  // Door het team aangeduid (blok Staf bij de training of wedstrijd) en niet zelf gemeld
+  const doorTeam = new Set(mijn.filter((p) => p.bron === 'staf').map((p) => p.activiteitId))
   const activiteiten = activiteitenVoor(teamIds, maand, nu, data.activiteiten)
   const losse = mijn.filter((p) => !p.activiteitId || !activiteiten.some((a) => a.id === p.activiteitId)).sort((a, b) => a.datum.localeCompare(b.datum))
   const t = tel(mijn)
@@ -189,7 +220,8 @@ export function MijnPrestaties() {
         ) : (
           <ul className="mt-2 divide-y divide-rand" aria-label="Activiteiten">
             {activiteiten.map((a) => {
-              const aan = perActiviteit.has(a.id)
+              const team = doorTeam.has(a.id)
+              const aan = perActiviteit.has(a.id) || team
               return (
                 <li key={a.id} className={cn('flex flex-wrap items-center gap-3 px-5 py-2.5 md:px-6', aan && 'bg-groen/5')}>
                   <input
@@ -197,13 +229,13 @@ export function MijnPrestaties() {
                     id={`p-${a.id}`}
                     aria-label={`Aanwezig: ${a.titel} ${datumNl(a.datum)}`}
                     checked={aan}
-                    disabled={!kan || actie.bezig}
+                    disabled={!kan || actie.bezig || team}
                     onChange={(e) => wissel(a, e.target.checked)}
                     className="h-5 w-5"
                   />
                   <label htmlFor={`p-${a.id}`} className="min-w-48 flex-1 text-sm">
                     <span className="font-semibold">{datumNl(a.datum)}</span> · {a.titel}
-                    <span className="block text-xs text-gedempt">{SOORTEN[soortVan(a.soort)]}{a.start ? ` · ${a.start}` : ''}</span>
+                    <span className="block text-xs text-gedempt">{SOORTEN[soortVan(a.soort)]}{a.start ? ` · ${a.start}` : ''}{team ? ' · aangeduid door het team' : ''}</span>
                   </label>
                 </li>
               )
@@ -220,7 +252,7 @@ export function MijnPrestaties() {
             {losse.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 py-2">
                 <span><span className="font-semibold">{datumNl(p.datum)}</span> · {SOORTEN[p.soort]}{p.omschrijving ? ` · ${p.omschrijving}` : ''}</span>
-                {kan && <Knop variant="stil" className="px-2 py-1 text-xs text-rood" aria-label={`Schrappen: ${p.omschrijving || p.datum}`} onClick={() => weg(p.id, p.omschrijving || p.datum)}>Schrappen</Knop>}
+                {p.bron === 'staf' ? <span className="text-xs text-gedempt">aangeduid door het team</span> : kan && <Knop variant="stil" className="px-2 py-1 text-xs text-rood" aria-label={`Schrappen: ${p.omschrijving || p.datum}`} onClick={() => weg(p.id, p.omschrijving || p.datum)}>Schrappen</Knop>}
               </li>
             ))}
           </ul>
@@ -238,7 +270,7 @@ export function MijnPrestaties() {
           <p className="text-sm text-gedempt">{afgesloten ? 'Deze maand is afgesloten.' : 'De afsluitdag van deze maand is voorbij.'} Vragen? Neem contact op met de clubadministratie.</p>
         )}
       </Kaart>
-      <p className="mt-3 text-xs text-gedempt">U ziet hier enkel uw eigen prestaties. Bedragen beheert de clubadministratie in een afgeschermde map.</p>
+      <p className="mt-3 text-xs text-gedempt">Wat de hoofdtrainer of coördinator bij een training of wedstrijd onder Staf aanduidde, telt vanzelf mee. Klopt het niet? Vraag hen het aan te passen. U ziet hier enkel uw eigen prestaties. Bedragen beheert de clubadministratie in een afgeschermde map.</p>
     </>
   )
 }
@@ -281,7 +313,7 @@ export function Afrekening() {
     const maand = maandKeuze || teAfsluiten(nu, i.afsluitdag)
     const maanden = [...new Set([maandVan(nu), ...Array.from({ length: 11 }, (_, k) => plusMaanden(maandVan(nu), -1 - k))])]
     const afgesloten = isAfgesloten(data, maand)
-    const naam = (e: string) => data.trainers.find((t) => zelfde(t.email, e))?.naam ?? data.staf.naamVan(e)
+    const naam = (e: string) => data.trainers.find((t) => zelfde(t.email, e))?.naam ?? data.naamVan(e)
     const teamsVan = (e: string) => data.trainers.find((t) => zelfde(t.email, e))?.teamIds ?? []
 
     if (afgesloten) {
@@ -303,7 +335,7 @@ export function Afrekening() {
             <MaandKeuze maand={maand} kies={setMaand} maanden={maanden} b={data} />
             <div className="flex flex-wrap gap-2">
               {r.heeft('E') && (
-                <Knop variant="secundair" onClick={() => download(`vergoedingen-${maand}.csv`, '﻿' + naarCsv(maand, rijen.map((x) => ({ ...x, naam: naam(x.trainer), email: x.trainer }))), 'text/csv;charset=utf-8')}>
+                <Knop variant="secundair" onClick={() => download(`vergoedingen-${maand}.csv`, '﻿' + naarCsv(maand, rijen.map((x) => ({ ...x, naam: naam(x.trainer), email: isPersoonSleutel(x.trainer) ? '' : x.trainer }))), 'text/csv;charset=utf-8')}>
                   Exporteren (CSV)
                 </Knop>
               )}
@@ -324,7 +356,7 @@ export function Afrekening() {
               </tbody>
               <tfoot><tr><td colSpan={6} className="text-right font-semibold">Totaal {maandNaam(maand)}</td><td className="font-bold" aria-label="Totaal van de maand">{euro(som)}</td></tr></tfoot>
             </table>
-            <p className="px-5 pt-2 pb-4 text-xs text-gedempt md:px-6">Afgesloten op {datumNl(af.op)} door {data.staf.naamVan(af.door)}. De prestaties van deze maand liggen vast.</p>
+            <p className="px-5 pt-2 pb-4 text-xs text-gedempt md:px-6">Afgesloten op {datumNl(af.op)} door {data.naamVan(af.door)}. De prestaties van deze maand liggen vast.</p>
           </Kaart>
         </>
       )
@@ -334,12 +366,14 @@ export function Afrekening() {
       .map((x) => {
         const c = correctie[x.trainer] ?? { bedrag: '', reden: '' }
         const cor = leesBedrag(c.bedrag)
-        return { ...x, naam: naam(x.trainer), ontbreekt: nietIngevuld(x.trainer, teamsVan(x.trainer), maand, nu, data.activiteiten, data.prestaties).length, c, cor, totaal: afronden(x.bedrag + (cor ?? 0)) }
+        const k = controle(maand, x.trainer, data.eigen, data.vanTeam, data.metStaf)
+        return { ...x, naam: naam(x.trainer), ontbreekt: nietIngevuld(x.trainer, teamsVan(x.trainer), maand, nu, data.activiteiten, data.prestaties).length, k, c, cor, totaal: afronden(x.bedrag + (cor ?? 0)) }
       })
       .sort((a, b) => a.naam.localeCompare(b.naam))
     const som = afronden(rijen.reduce((t, x) => t + x.totaal, 0))
     const dl = deadline(maand, i.afsluitdag)
-    const missend = rijen.filter((x) => x.ontbreekt > 0).map((x) => x.trainer)
+    // Herinnering per mail: enkel wie een e-mailadres heeft
+    const missend = rijen.filter((x) => x.ontbreekt > 0 && !isPersoonSleutel(x.trainer)).map((x) => x.trainer)
     const mail = mailtoHerinnering(`Prestaties ${maandNaam(maand)}`, missend, appLink(), `je prestaties van ${maandNaam(maand)} die nog niet ingevuld zijn (afsluiting op ${datumNl(dl)}; enkel wat ingevuld is, wordt uitbetaald)`)
 
     function afsluiten() {
@@ -370,13 +404,22 @@ export function Afrekening() {
         </Kaart>
         <Kaart className="overflow-x-auto p-0">
           <table className="tabel" aria-label="Afrekening">
-            <thead><tr><th>Trainer</th><th>Trainingen</th><th>Wedstrijden</th><th>Andere</th><th className="hidden lg:table-cell">Niet aangeduid</th><th>Berekend</th><th>Correctie</th><th>Totaal</th></tr></thead>
+            <thead><tr><th>Trainer</th><th>Trainingen</th><th>Wedstrijden</th><th>Andere</th><th className="hidden lg:table-cell">Niet aangeduid</th><th>Team / zelf</th><th>Berekend</th><th>Correctie</th><th>Totaal</th></tr></thead>
             <tbody>
               {rijen.map((x) => (
                 <tr key={x.trainer}>
                   <td className="font-medium">{x.naam}{!x.tarief && (x.telling.training + x.telling.wedstrijd + x.telling.andere > 0) && <span className="block"><Badge kleur="geel">geen tarief</Badge></span>}</td>
                   <td>{x.telling.training}</td><td>{x.telling.wedstrijd}</td><td>{x.telling.andere}</td>
                   <td className="hidden lg:table-cell">{x.ontbreekt ? <span className="text-rood">{x.ontbreekt}</span> : ''}</td>
+                  <td>
+                    <span aria-label={`Team / zelf ${x.naam}`}>{x.k.team} / {x.k.zelf}</span>
+                    {(x.k.enkelTeam.length > 0 || x.k.enkelZelf.length > 0) && (
+                      <ul className="mt-1 space-y-0.5 text-xs" aria-label={`Verschillen ${x.naam}`}>
+                        {x.k.enkelTeam.map((p) => <li key={p.id}><Badge kleur="geel">enkel team</Badge> {datumNl(p.datum)} · {p.omschrijving}</li>)}
+                        {x.k.enkelZelf.map((p) => <li key={p.id}><Badge kleur="rood">enkel zelf</Badge> {datumNl(p.datum)} · {p.omschrijving || data.activiteiten.find((a) => a.id === p.activiteitId)?.titel}</li>)}
+                      </ul>
+                    )}
+                  </td>
                   <td>{euro(x.bedrag)}</td>
                   <td>
                     <span className="flex gap-1">
@@ -388,10 +431,10 @@ export function Afrekening() {
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><td colSpan={7} className="text-right font-semibold">Totaal {maandNaam(maand)}</td><td className="font-bold">{euro(som)}</td></tr></tfoot>
+            <tfoot><tr><td colSpan={8} className="text-right font-semibold">Totaal {maandNaam(maand)}</td><td className="font-bold">{euro(som)}</td></tr></tfoot>
           </table>
           <p className="px-5 pt-2 pb-4 text-xs text-gedempt md:px-6">
-            Berekend = aantal prestaties maal het tarief van de trainer. Niet aangeduid = trainingen en wedstrijden van hun team(s) in de planning waarvoor de trainer niets aanduidde. Trainers vullen in tot {datumNl(dl)}; daarna kan je de maand afsluiten. Een afgesloten maand ligt vast.
+            Berekend = aantal prestaties maal het tarief van de trainer. Niet aangeduid = trainingen en wedstrijden van hun team(s) in de planning waarvoor niets aangeduid is. Team / zelf = prestaties die het team bij de training of wedstrijd onder Staf aanduidde, tegenover wat de trainer zelf meldde; per activiteit telt er één. Enkel team = het team duidde de trainer aan, maar de trainer meldde niets; enkel zelf = de trainer meldde een activiteit waarvoor het team andere staf aanduidde. Trainers vullen in tot {datumNl(dl)}; daarna kan je de maand afsluiten. Een afgesloten maand ligt vast.
           </p>
         </Kaart>
       </>
@@ -414,7 +457,7 @@ export function Tarieven() {
   const inhoud = () => {
     if (fout) return <p className="text-sm text-rood">{fout}</p>
     if (!data) return <Laden />
-    const mensen = [...new Map([...data.trainers.map((t) => [t.email.toLowerCase(), t.naam] as const), ...data.tarieven.map((t) => [t.trainer.toLowerCase(), data.staf.naamVan(t.trainer)] as const)]).entries()].sort((a, b) => a[1].localeCompare(b[1]))
+    const mensen = [...new Map([...data.trainers.map((t) => [t.email.toLowerCase(), t.naam] as const), ...data.tarieven.map((t) => [t.trainer.toLowerCase(), data.naamVan(t.trainer)] as const)]).entries()].sort((a, b) => a[1].localeCompare(b[1]))
     const tarief = (e: string) => data.tarieven.find((t) => zelfde(t.trainer, e))
     const waarde = (e: string, t: Tarief | undefined) => invoer[e] ?? { training: t ? String(t.training).replace('.', ',') : '', wedstrijd: t ? String(t.wedstrijd).replace('.', ',') : '', andere: t ? String(t.andere).replace('.', ',') : '' }
     function opslaan(e: string, naam: string) {

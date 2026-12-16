@@ -6,7 +6,7 @@ import { MODULES, ROLLEN, STANDAARD_LEEFTIJDEN, rechtenNaarTekst } from './start
 import type { ImportRij } from './importcontrole'
 import { SOORTEN, type Activiteit } from './planning'
 import { leesSchets } from './schets'
-import { leesSoort as leesPrestatieSoort, type Afrekening, type Afsluiting, type Instellingen as FinInstellingen, type Prestatie, type Tarief } from './financieel'
+import { leesSoort as leesPrestatieSoort, type Afrekening, type Afsluiting, type Instellingen as FinInstellingen, type Prestatie, type Tarief, leesStaf, type StafStatus } from './financieel'
 import {
   leesAanvraagStatus,
   leesCategorie,
@@ -114,7 +114,7 @@ export type AuditRegel = {
 export type Blessure = MedischDossier
 
 export type Terrein = { id: string; naam: string; actief: boolean }
-export type Aanwezigheden = { id: string; activiteitId: string; statussen: Record<string, Aanwezigheid> }
+export type Aanwezigheden = { id: string; activiteitId: string; statussen: Record<string, Aanwezigheid>; staf: Record<string, StafStatus> }
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -792,7 +792,7 @@ export const map = {
     }
     const statussen: Record<string, Aanwezigheid> = {}
     for (const [k, v] of Object.entries(ruw)) if ((AANWEZIGHEID as readonly unknown[]).includes(v)) statussen[k] = v as Aanwezigheid
-    return { id: i.id, activiteitId: s(i.ActiviteitId), statussen }
+    return { id: i.id, activiteitId: s(i.ActiviteitId), statussen, staf: leesStaf(i.Staf) }
   },
   leerdoel: (i: Item): Leerdoel => ({
     id: i.id,

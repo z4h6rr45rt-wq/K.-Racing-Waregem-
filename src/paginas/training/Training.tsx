@@ -35,6 +35,7 @@ import { download } from '../tekentool/schets/export'
 import { TekenPaneel } from './TekenPaneel'
 import { MediaPaneel, type MediaSoort } from './Media'
 import { Icoon } from '../../iconen'
+import { StafAanwezigheid } from './StafAanwezigheid'
 
 const kort = (d: string) => `${dagNaam(d).slice(0, 2)} ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`
 
@@ -117,7 +118,7 @@ export function Trainingen() {
               {lijst.map((a) => {
                 const plan = data.plannen.find((p) => p.activiteitId === a.id)
                 const aanw = data.aanw.find((x) => x.activiteitId === a.id)
-                const tel = aanw ? telAanwezig(Object.values(aanw.statussen)) : null
+                const tel = aanw && Object.keys(aanw.statussen).length ? telAanwezig(Object.values(aanw.statussen)) : null
                 return (
                   <tr key={a.id} className={a.status === 'afgelast' ? 'opacity-60' : ''}>
                     <td className="whitespace-nowrap">
@@ -376,6 +377,8 @@ export function TrainingDetail() {
   function aanwezighedenOpslaan() {
     void actie.voer(async () => {
       const tekst = JSON.stringify(huidigeStatus)
+      // Opnieuw ophalen: de staf kan intussen een record aangemaakt hebben
+      const aanw = (await s.repo.lijst('aanwezigheden', map.aanwezigheden)).find((x) => x.activiteitId === a!.id)
       if (aanw) await s.repo.wijzig('aanwezigheden', aanw.id, { Statussen: tekst })
       else await s.repo.maak('aanwezigheden', { Title: 'Aanwezigheden', ActiviteitId: a!.id, Statussen: tekst })
       setStatussen(null)
@@ -743,6 +746,7 @@ export function TrainingDetail() {
           )}
         </Kaart>
 
+        <div className="flex h-fit flex-col gap-4">
         <Kaart className="h-fit scroll-mt-4" id="aanwezigheden">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-lg font-bold">Aanwezigheden</h2>
@@ -807,6 +811,8 @@ export function TrainingDetail() {
             </>
           )}
         </Kaart>
+        <StafAanwezigheid activiteit={a} mag={magInvullen} opgeslagen={herlaad} />
+        </div>
       </div>
       {media && (
         <MediaPaneel

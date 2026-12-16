@@ -17,6 +17,8 @@ export type Prestatie = {
   omschrijving: string
   gemeld: string // datum van invullen
   door: string // wie het invulde (de trainer of de beheerder)
+  /** 'staf' = aangeduid door het team bij de training of wedstrijd (niet bewaard als prestatie, wel meegeteld) */
+  bron?: 'staf'
 }
 export type Tarief = { id: string; trainer: string; training: number; wedstrijd: number; andere: number; notitie: string }
 export type Afsluiting = { id: string; maand: string; op: string; door: string }
@@ -175,4 +177,93 @@ export function naarCsv(maand: string, rijen: { naam: string; email: string; tra
     'Maand;Naam;E-mail;Trainingen;Wedstrijden;Andere;Berekend;Correctie;Reden;Totaal',
     ...rijen.map((r) => [maand, veld(r.naam), veld(r.email), aantal(r.training), aantal(r.wedstrijd), aantal(r.andere), veld(r.bedrag), veld(r.correctie), veld(r.reden), veld(r.totaal)].join(';')),
   ].join('\n')
+}
+
+// ------------------------------------------------------------ stafaanwezigheid
+
+/**
+ * Wie de vergoeding krijgt: het e-mailadres, of 'persoon:<id>' voor een staflid zonder e-mailadres.
+ * Krijgt die persoon later een e-mailadres, dan telt alles samen (zie eigenaar).
+ */
+export const sleutelVan = (p: { id: string; email: string }) => (p.email ? p.email.trim().toLowerCase() : `persoon:${p.id}`)
+export const isPersoonSleutel = (k: string) => k.startsWith('persoon:')
+/** Een sleutel 'persoon:<id>' van iemand die intussen een e-mailadres heeft, wordt dat e-mailadres */
+export function eigenaar(sleutel: string, personen: Map<string, { id: string; email: string }>): string {
+  if (!isPersoonSleutel(sleutel)) return sleutel.trim().toLowerCase()
+  const id = sleutel.slice(8)
+  const p = personen.get(id) ?? [...personen.values()].find((x) => x.id.toLowerCase() === id.toLowerCase())
+  return p ? sleutelVan(p) : sleutel
+}
+
+export const STAF_STATUS = { leider: 'leidde', aanwezig: 'aanwezig' } as const
+export type StafStatus = keyof typeof STAF_STATUS
+/** Stafaanwezigheid bij een activiteit: persoonId -> leider of aanwezig */
+export function leesStaf(v: unknown): Record<string, StafStatus> {
+  let ruw: unknown = v
+  if (typeof v === 'string') {
+    try {
+      ruw = JSON.parse(v || '{}')
+    } catch {
+      ruw = {}
+    }
+  }
+  if (!ruw || typeof ruw !== 'object' || Array.isArray(ruw)) return {}
+  return Object.fromEntries(Object.entries(ruw as Record<string, unknown>).filter(([, x]) => x === 'leider' || x === 'aanwezig')) as Record<string, StafStatus>
+}
+
+/** Prestaties die volgen uit de stafaanwezigheid bij trainingen en wedstrijden (niet bewaard, enkel berekend) */
+export function stafPrestaties<A extends { id: string; datum: string; soort: string; teamIds: string[]; titel: string; status: string }>(
+  aanwezigheden: { activiteitId: string; staf?: Record<string, StafStatus> }[],
+  activiteiten: A[],
+  personen: Map<string, { id: string; email: string }>,
+): Prestatie[] {
+  const act = new Map(activiteiten.map((a) => [a.id, a]))
+  const uit: Prestatie[] = []
+  for (const aw of aanwezigheden) {
+    const a = act.get(aw.activiteitId)
+    if (!a || a.status === 'afgelast') continue
+    for (const [persoonId, st] of Object.entries(aw.staf ?? {})) {
+      const p = personen.get(persoonId)
+      if (!p) continue
+      uit.push({
+        id: `staf:${a.id}:${persoonId}`, trainer: sleutelVan(p), datum: a.datum, soort: soortVan(a.soort), activiteitId: a.id, teamId: a.teamIds[0] ?? '',
+        omschrijving: st === 'leider' ? `${a.titel} (leidde)` : a.titel, gemeld: '', door: '', bron: 'staf',
+      })
+    }
+  }
+  return uit
+}
+
+/**
+ * Alle prestaties die meetellen: wat de trainers zelf meldden, plus wat het team aanduidde.
+ * Per trainer en activiteit telt één prestatie; de eigen melding gaat voor.
+ */
+export function samenvoegen(eigen: Prestatie[], staf: Prestatie[], personen: Map<string, { id: string; email: string }>): Prestatie[] {
+  const genormaliseerd = eigen.map((p) => ({ ...p, trainer: eigenaar(p.trainer, personen) }))
+  const gedaan = new Set(genormaliseerd.filter((p) => p.activiteitId).map((p) => `${p.trainer}|${p.activiteitId}`))
+  return [...genormaliseerd, ...staf.filter((p) => !gedaan.has(`${p.trainer}|${p.activiteitId}`))]
+}
+
+/** Mag de stafaanwezigheid van een activiteit nog veranderen? Niet meer na de afsluiting van die maand voor de vergoedingen. */
+export const stafOpen = (datum: string, vandaag: string, afsluitdag: number, afgesloten: boolean, vergoedingen: boolean) =>
+  !vergoedingen || open(maandVan(datum), vandaag, afsluitdag, afgesloten)
+
+export type Controle = { zelf: number; team: number; enkelTeam: Prestatie[]; enkelZelf: Prestatie[] }
+/**
+ * Controle per trainer in een maand: wat de trainer zelf meldde tegenover wat het team aanduidde.
+ * enkelTeam = het team duidde de trainer aan, maar de trainer meldde niets voor die activiteit;
+ * enkelZelf = de trainer meldde een activiteit waarvoor het team wel staf aanduidde, maar deze trainer niet.
+ */
+export function controle(maand: string, trainer: string, eigen: Prestatie[], staf: Prestatie[], metStaf: Set<string>): Controle {
+  const vanMij = (p: Prestatie) => maandVan(p.datum) === maand && zelfde(p.trainer, trainer)
+  const mijnEigen = eigen.filter(vanMij)
+  const mijnStaf = staf.filter(vanMij)
+  const eigenAct = new Set(mijnEigen.map((p) => p.activiteitId).filter(Boolean))
+  const stafAct = new Set(mijnStaf.map((p) => p.activiteitId))
+  return {
+    zelf: mijnEigen.length,
+    team: mijnStaf.length,
+    enkelTeam: mijnStaf.filter((p) => !eigenAct.has(p.activiteitId)),
+    enkelZelf: mijnEigen.filter((p) => p.activiteitId && metStaf.has(p.activiteitId) && !stafAct.has(p.activiteitId)),
+  }
 }

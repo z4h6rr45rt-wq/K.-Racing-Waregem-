@@ -211,8 +211,8 @@ export const LIJSTEN = {
   aanwezigheden: {
     naam: 'RO_Aanwezigheden',
     site: 'hoofd',
-    omschrijving: 'Aanwezigheden per training (Statussen = JSON persoonId -> status)',
-    kolommen: { ActiviteitId: 'tekst', Statussen: 'lang' },
+    omschrijving: 'Aanwezigheden per training of wedstrijd (Statussen = JSON spelerId -> status; Staf = JSON persoonId -> leider | aanwezig, voor de vergoedingen)',
+    kolommen: { ActiviteitId: 'tekst', Statussen: 'lang', Staf: 'lang' },
     later: true,
   },
   leerdoelen: {

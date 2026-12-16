@@ -718,6 +718,16 @@ Cijfers uit wat al in de app staat: de planning, de aanwezigheden, de wedstrijdf
 
 De trainers duiden elke maand aan op welke trainingen en wedstrijden ze er waren. Op een vaste dag sluit de clubadministratie de vorige maand af en berekent de vergoeding per prestatie. **Enkel wat ingevuld is op de afsluitdag, wordt uitbetaald.**
 
+De module staat in een nieuwe installatie uit. Zet ze aan in het *Administration Center → Modules* (Financieel en vergoedingen).
+
+- **Staf bij de training en de wedstrijd** (stafaanwezigheid):
+  - Op de trainingsfiche (naast de aanwezigheden van de spelers) en op de wedstrijdfiche staat een blok **Staf**. Wie de training of wedstrijd mag invullen (hoofdtrainer, coördinator), duidt per staflid aan: *niet aanwezig*, *aanwezig* of *leidde*. Met *Invaller van een ander team* voeg je iemand van de staf van een ander team toe.
+  - Wat daar staat, telt in de vergoedingen vanzelf als prestatie van die persoon. Per persoon en activiteit telt één prestatie; meldt de trainer dezelfde activiteit zelf, dan telt die melding. Een afgelaste activiteit telt niet.
+  - Ook stafleden **zonder e-mailadres** krijgen zo prestaties: die hangen aan de persoon. Ze kunnen zich niet aanmelden, maar staan wel in de afrekening en bij de tarieven. Krijgt zo iemand later een e-mailadres, dan tellen de prestaties mee onder dat e-mailadres (een tarief dat al voor de persoon zonder e-mailadres ingesteld was, stel je dan opnieuw in).
+  - In *Mijn prestaties* ziet de trainer zo'n prestatie aangevinkt met *aangeduid door het team*; die kan de trainer zelf niet uitzetten. Wat ontbreekt, vult de trainer zelf aan tot de afsluitdag.
+  - Na de afsluitdag of de afsluiting van de maand ligt de staf van die maand vast. Staat de module uit, dan kan je de staf altijd aanduiden (het telt dan nergens mee).
+  - Opslag: kolom `Staf` in `RO_Aanwezigheden.json` (persoon → aanwezig of leidde). Bestaande aanwezigheden, prestaties en afrekeningen blijven zoals ze zijn; er wordt niets omgezet.
+
 - **Mijn prestaties** (trainers):
   - De app toont de trainingen en wedstrijden van de eigen teams uit de planning, tot vandaag. De trainer vinkt aan waar hij of zij aanwezig was.
   - Iets dat niet in de planning staat (invallen bij een ander team, een stage), voegt de trainer toe als *andere prestatie*.
@@ -727,6 +737,8 @@ De trainers duiden elke maand aan op welke trainingen en wedstrijden ze er waren
   - Kies een dag van 1 tot 28, zodat die in elke maand bestaat.
 - **Afrekening** (clubadministratie):
   - Per trainer staan het aantal trainingen, wedstrijden en andere prestaties, het aantal niet aangeduide activiteiten, het berekende bedrag (aantal maal het tarief), een correctie met verplichte reden en het totaal.
+  - **Team / zelf**: hoeveel prestaties het team onder *Staf* aanduidde tegenover hoeveel de trainer zelf meldde. Verschillen staan eronder: *enkel team* (het team duidde de trainer aan, de trainer meldde niets) en *enkel zelf* (de trainer meldde een activiteit waarvoor het team andere staf aanduidde). Kijk die na vóór je afsluit.
+  - De herinnering via Outlook gaat enkel naar wie een e-mailadres heeft. In de CSV blijft het e-mailadres leeg bij stafleden zonder e-mailadres.
   - **Maand afsluiten** legt de afrekening vast in de map *Financieel*. Daarna kan niemand de prestaties van die maand nog aanpassen. Vóór de afsluitdag vraagt de app eerst om bevestiging.
   - **Heropenen** (recht V) wist de afrekening, zodat de maand opnieuw open staat tot de afsluitdag.
   - Exporteren naar CSV (Excel) met recht E, om de betaling voor te bereiden.
